@@ -23,6 +23,7 @@ def test_rule_timeline() -> None:
     assert not rules_for(2022).top_half_game and not rules_for(2022).reseeds
     assert rules_for(2023).top_half_game and rules_for(2023).reseeds
     assert not rules_for(2024).points_seed and rules_for(2025).points_seed
+    assert not rules_for(2024).pick_weeks and rules_for(2025).pick_weeks
 
 
 if __name__ == "__main__":

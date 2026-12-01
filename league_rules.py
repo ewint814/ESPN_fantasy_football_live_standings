@@ -8,6 +8,7 @@
 - From 2023, the winners' bracket reseeds after the first playoff week.
 - From 2025, the points spot: seeds 1-5 go by record (points for breaks ties) and the
   6 seed is the most points among everyone else.
+- From 2025, weeks 12-14 are pick-your-opponent weeks (pick orders in pick_odds.py).
 - The league's last week is NFL week 16 through 2020 and week 17 from 2021, when the
   NFL went to 18 weeks.
 """
@@ -23,6 +24,7 @@ SIX_TEAM_PLAYOFF_FIRST_YEAR = 2021
 TOP_HALF_FIRST_YEAR = 2023
 RESEED_FIRST_YEAR = 2023
 POINTS_SEED_FIRST_YEAR = 2025
+PICK_WEEKS_FIRST_YEAR = 2025
 NFL_18_WEEKS_FIRST_YEAR = 2021
 TWO_WEEK_PLAYOFF_YEARS = (2011,)
 
@@ -39,6 +41,7 @@ class Rules:
     top_half_game: bool
     reseeds: bool
     points_seed: bool
+    pick_weeks: bool
     last_nfl_week: int
 
 
@@ -60,5 +63,6 @@ def rules_for(year: int) -> Rules:
         top_half_game=year >= TOP_HALF_FIRST_YEAR,
         reseeds=year >= RESEED_FIRST_YEAR,
         points_seed=year >= POINTS_SEED_FIRST_YEAR,
+        pick_weeks=year >= PICK_WEEKS_FIRST_YEAR,
         last_nfl_week=17 if year >= NFL_18_WEEKS_FIRST_YEAR else 16,
     )

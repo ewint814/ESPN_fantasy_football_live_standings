@@ -43,7 +43,7 @@ use it instead of hard-coding years.
   after the first playoff week.
 - 2025 on: seeds 1–5 by record (points for breaks ties), 6 seed is the most points among
   the rest (the points spot).
-- Weeks 12–14 are pick-your-opponent weeks; see `pick_odds.py` for the pick orders.
+- 2025 on: weeks 12–14 are pick-your-opponent weeks; see `pick_odds.py` for the pick orders.
 
 ## Working agreement
 

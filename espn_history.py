@@ -35,6 +35,7 @@ from bracket import (
     winners_six,
 )
 from league_history import champion, sheet_name_for
+from league_rules import rules_for
 from league_stats import (
     GameRecord,
     SeasonRecord,
@@ -289,7 +290,7 @@ def _last_counting_week(year: int) -> int:
     ignored and week 16 is the last week of the league. From 2021 the NFL has
     18 weeks, so week 18 is ignored and week 17 is the last week.
     """
-    return 17 if year >= 2021 else 16
+    return rules_for(year).last_nfl_week
 
 
 def _weekly_points(league: Any) -> WeeklyPoints:
@@ -422,7 +423,7 @@ def _playoff_window(
         return playoff, regular_season_weeks
     if year < 2019:
         return [], None
-    if team_count >= 12 or year >= 2021:
+    if team_count >= 12 or rules_for(year).teams >= 12:
         if len(weeks) < TWELVE_TEAM_PLAYOFF_WEEKS:
             return [], None
         return weeks[-TWELVE_TEAM_PLAYOFF_WEEKS:], indexes[-TWELVE_TEAM_PLAYOFF_WEEKS]
@@ -445,7 +446,7 @@ def _ten_rounds(playoff: list[list[Game]]) -> list[list[Game]] | None:
 def _twelve_seeds(clubs: list[Club], year: int, first_week: list[Game]) -> list[Club]:
     """Winners' seeds. In 2025 the 6 seed is who actually played the 3 seed."""
     seeds = winners_seeds(clubs, year, 6)
-    if year < 2025 or len(seeds) < 6 or not first_week:
+    if not rules_for(year).points_seed or len(seeds) < 6 or not first_week:
         return seeds
     third = seeds[2]
     sixth = seeds[5]
@@ -475,7 +476,7 @@ def _reseeds(year: int) -> bool:
     2022 used the fixed bracket. 2023 and 2024 give the same games either way,
     and 2025 only fits the reseeded bracket.
     """
-    return year >= 2023
+    return rules_for(year).reseeds
 
 
 def _club(seeds: list[Club], team_id: int) -> Club:
@@ -530,7 +531,7 @@ def _score_bonus(teams: list[Any], end: int, year: int) -> dict[int, tuple[int, 
     A score tied with 6th place also wins.
     """
     bonus = {team.team_id: (0, 0) for team in teams}
-    if year < 2023 or len(teams) < 12:
+    if not rules_for(year).top_half_game or len(teams) < 12:
         return bonus
     wins = {team.team_id: 0 for team in teams}
     losses = {team.team_id: 0 for team in teams}

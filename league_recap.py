@@ -13,8 +13,7 @@ from typing import Any
 
 from constants import NON_STARTER_SLOTS
 from league_moves import best_lineup
-
-TOP_HALF_FIRST_YEAR = 2023
+from league_rules import rules_for
 
 
 @dataclass(frozen=True)
@@ -190,7 +189,7 @@ def week_recap(
             f"{_one(close.margin)}."
         )
     parts.append(f"{low.person} bottomed out at {_one(low.score)}.")
-    if year >= TOP_HALF_FIRST_YEAR and week <= regular_season_weeks and len(sides) >= 2:
+    if rules_for(year).top_half_game and week <= regular_season_weeks and len(sides) >= 2:
         ordered = sorted((side.score for side in sides), reverse=True)
         parts.append(f"You needed {_one(ordered[len(ordered) // 2 - 1])} for the top-half win.")
     return Recap(week, " ".join(parts), tuple(cards))

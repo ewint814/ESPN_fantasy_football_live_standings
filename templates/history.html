@@ -474,6 +474,74 @@
             font-weight: 400;
         }
 
+        .streaks {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+            gap: 10px;
+        }
+
+        .streak {
+            padding: 12px 14px;
+            min-width: 0;
+        }
+
+        .streak-top {
+            list-style: none;
+            margin-top: 6px;
+            font-size: 0.9em;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .streak-top li {
+            display: grid;
+            grid-template-columns: 1.6em minmax(0, 1fr) auto;
+            gap: 10px;
+            align-items: baseline;
+            padding: 7px 0;
+            border-bottom: 1px solid #eee;
+        }
+
+        .streak-top li:last-child {
+            border-bottom: none;
+        }
+
+        .streak-unit {
+            color: #777;
+            font-size: 0.82em;
+            font-weight: 400;
+        }
+
+        .live-tag {
+            display: inline-block;
+            margin-left: 4px;
+            padding: 0 6px;
+            border-radius: 3px;
+            background: #e8f5e9;
+            color: #2e7d32;
+            font-size: 0.75em;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .streak-toggle {
+            margin-top: 6px;
+            font: inherit;
+            font-size: 0.85em;
+            font-weight: 600;
+            color: #333;
+            background: none;
+            border: none;
+            padding: 4px 0;
+            cursor: pointer;
+            text-decoration: underline;
+        }
+
+        .streak-note {
+            color: #777;
+            font-size: 0.8em;
+            margin-top: 4px;
+        }
+
         .foes {
             display: grid;
             grid-template-columns: 1fr 1fr;
@@ -911,6 +979,55 @@
         </section>
         {% endif %}
 
+        {% if streaks %}
+        <section class="block" aria-label="Streaks">
+            <div class="section-head"><h2>Streaks</h2></div>
+            <div class="rec-controls">
+                <div class="chips" role="group" aria-label="League size">
+                    <button type="button" class="chip streak-chip" data-size="all" aria-pressed="true">All years</button>
+                    <button type="button" class="chip streak-chip" data-size="10" aria-pressed="false">10-team (2011–20)</button>
+                    <button type="button" class="chip streak-chip" data-size="12" aria-pressed="false">12-team (2021–25)</button>
+                </div>
+                <div class="chips" role="group" aria-label="Streak games">
+                    <button type="button" class="chip streak-chip" data-scope="regular" aria-pressed="true">Regular season</button>
+                    <button type="button" class="chip streak-chip" data-scope="post" aria-pressed="false">Postseason</button>
+                    <button type="button" class="chip streak-chip" data-scope="all" aria-pressed="false">All games</button>
+                </div>
+            </div>
+            {% for size, scopes in streaks.items() %}
+            {% for scope, lists in scopes.items() %}
+            <div class="streaks-view" data-size="{{ size }}" data-scope="{{ scope }}"{% if not (size == "all" and scope == "regular") %} hidden{% endif %}>
+                {% if lists %}
+                <div class="streaks">
+                    {% for item in lists %}
+                    <div class="card streak">
+                        <span class="record-label">{{ item.label }}</span>
+                        <ol class="streak-top">
+                            {% for row in item.rows %}
+                            <li{% if loop.index > shown_streaks %} class="streak-more" hidden{% endif %}>
+                                <span class="top-rank">{{ loop.index }}</span>
+                                <span class="top-who">{{ row.person }}{% if row.live %} <span class="live-tag">Still going</span>{% endif %}<span class="top-when">{{ row.span }}</span></span>
+                                <span class="top-score">{{ row.length }} <span class="streak-unit">{{ item.unit }}</span></span>
+                            </li>
+                            {% endfor %}
+                        </ol>
+                        {% if item.rows|length > shown_streaks %}
+                        <button type="button" class="streak-toggle" aria-expanded="false" data-less="Show top {{ shown_streaks }}">Show top {{ item.rows|length }}</button>
+                        {% endif %}
+                        {% if item.note %}<p class="streak-note">{{ item.note }}</p>{% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="h2h-empty">No games of this kind.</p>
+                {% endif %}
+            </div>
+            {% endfor %}
+            {% endfor %}
+            <p class="note rec-note">Streaks carry over from one season to the next. A tie ends a streak. Winning and losing streaks are head-to-head games only.</p>
+        </section>
+        {% endif %}
+
         {% if stats and stats.people %}
         <section class="block" aria-label="Head to head">
             <div class="section-head"><h2>Head to head</h2></div>
@@ -1135,6 +1252,39 @@
                     card.classList.add("open");
                     button.setAttribute("aria-expanded", "true");
                     card.querySelector(".record-top").hidden = false;
+                });
+            });
+        }
+
+        const streakViews = document.querySelectorAll(".streaks-view");
+        if (streakViews.length) {
+            const streakChips = document.querySelectorAll(".streak-chip");
+            let streakSize = "all";
+            let streakScope = "regular";
+
+            streakChips.forEach((chip) => {
+                chip.addEventListener("click", () => {
+                    if (chip.dataset.size) streakSize = chip.dataset.size;
+                    if (chip.dataset.scope) streakScope = chip.dataset.scope;
+                    streakViews.forEach((view) => {
+                        view.hidden = view.dataset.size !== streakSize || view.dataset.scope !== streakScope;
+                    });
+                    streakChips.forEach((other) => {
+                        const on = other.dataset.size ? other.dataset.size === streakSize : other.dataset.scope === streakScope;
+                        other.setAttribute("aria-pressed", String(on));
+                    });
+                });
+            });
+
+            document.querySelectorAll(".streak-toggle").forEach((button) => {
+                const label = button.textContent;
+                button.addEventListener("click", () => {
+                    const opening = button.getAttribute("aria-expanded") !== "true";
+                    button.closest(".streak").querySelectorAll(".streak-more").forEach((row) => {
+                        row.hidden = !opening;
+                    });
+                    button.setAttribute("aria-expanded", String(opening));
+                    button.textContent = opening ? button.dataset.less : label;
                 });
             });
         }

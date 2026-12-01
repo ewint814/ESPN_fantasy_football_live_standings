@@ -26,6 +26,7 @@ from espn_history import _person, dump_snapshot, load_season, load_snapshot
 from league_history import SEASONS, active_people, finishes, season_views
 from league_moves import dump_moves, load_moves, load_moves_snapshot, moves_view
 from league_stats import stats_view
+from league_streaks import SHOWN_STREAKS, streaks_board
 from pick_odds import (
     GOALS,
     PICKERS,
@@ -852,13 +853,14 @@ class FantasyTracker:
         @self.app.route('/history')
         def history() -> str:
             final_places = finishes(self.espn_titles)
+            active = self._active_owners(final_places)
             return render_template(
                 'history.html',
                 seasons=season_views(final_places),
                 titles=self.espn_titles,
-                stats=stats_view(
-                    self.espn_records, final_places, self._active_owners(final_places)
-                ),
+                stats=stats_view(self.espn_records, final_places, active),
+                streaks=streaks_board(self.espn_records, active),
+                shown_streaks=SHOWN_STREAKS,
                 season_count=len(final_places),
             )
 

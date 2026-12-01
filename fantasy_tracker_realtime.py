@@ -25,7 +25,10 @@ from config import Config
 from espn_history import _person, dump_snapshot, load_season, load_snapshot
 from league_history import SEASONS, active_people, finishes, season_views
 from league_moves import dump_moves, load_moves, load_moves_snapshot, moves_view
+from league_recap import Recap, week_complete, week_recap
+from league_rivals import BOX_SCORE_FIRST_YEAR, matchup_weeks, rivals_json, weeks_to_dict
 from league_stats import stats_view
+from league_streaks import SHOWN_STREAKS, streaks_board
 from pick_odds import (
     GOALS,
     PICKERS,
@@ -55,6 +58,7 @@ from constants import (
     PLAYOFF_CUTOFF,
     MOVES_REFRESH_SECONDS,
     PICKS_REFRESH_SECONDS,
+    RECAP_LEAGUE_SECONDS,
 )
 
 # Finished seasons, saved from /history/data.json so they load without ESPN.
@@ -98,6 +102,14 @@ class FantasyTracker:
         self.pick_state_at: float = 0.0
         self.pick_boards: Dict[str, PickBoard] = {}
         self.pick_lock = threading.Lock()
+        # Finished seasons' leagues and box scores, kept for good: past weeks never change.
+        self.past_leagues: dict[int, League] = {}
+        self.past_boxes: dict[tuple[int, int], list[Any]] = {}
+        self.past_lock = threading.Lock()
+        # Recaps of finished weeks only; ESPN stat corrections after that are rare.
+        self.recaps: dict[tuple[int, int], Recap | None] = {}
+        self.recap_lock = threading.Lock()
+        self.recap_league: tuple[League | None, float] = (None, 0.0)
         
         # Timezone for display
         self.eastern = pytz.timezone('America/New_York')
@@ -852,13 +864,14 @@ class FantasyTracker:
         @self.app.route('/history')
         def history() -> str:
             final_places = finishes(self.espn_titles)
+            active = self._active_owners(final_places)
             return render_template(
                 'history.html',
                 seasons=season_views(final_places),
                 titles=self.espn_titles,
-                stats=stats_view(
-                    self.espn_records, final_places, self._active_owners(final_places)
-                ),
+                stats=stats_view(self.espn_records, final_places, active),
+                streaks=streaks_board(self.espn_records, active),
+                shown_streaks=SHOWN_STREAKS,
                 season_count=len(final_places),
             )
 
@@ -867,6 +880,96 @@ class FantasyTracker:
             return Response(
                 dump_snapshot(self.espn_titles, self.espn_records),
                 mimetype='application/json',
+            )
+
+        @self.app.route('/rivals')
+        def rivals() -> str:
+            final_places = finishes(self.espn_titles)
+            active = self._active_owners(final_places)
+            return render_template(
+                'rivals.html',
+                data=rivals_json(self.espn_records),
+                people=sorted(
+                    {team.person for record in self.espn_records.values() for team in record.teams},
+                    key=lambda person: (person not in active, person),
+                ),
+            )
+
+        @self.app.route('/rivals/game.json')
+        def rivals_game() -> Any:
+            try:
+                year = int(request.args.get('year', ''))
+                team_a = int(request.args.get('a', ''))
+                team_b = int(request.args.get('b', ''))
+                meeting = int(request.args.get('n', '0') or 0)
+            except ValueError:
+                return jsonify({'error': 'Bad game.'}), 400
+            kind = request.args.get('kind', '')
+            label = request.args.get('label', '')
+            if year < BOX_SCORE_FIRST_YEAR or year >= self.nfl_year or year not in self.espn_records:
+                return jsonify({'weeks': []})
+            league = self._past_league(year)
+            if league is None:
+                return jsonify({'error': "ESPN isn't answering right now. Try again in a minute."}), 503
+            try:
+                weeks = matchup_weeks(
+                    league.settings,
+                    lambda week: self._past_box_scores(league, year, week),
+                    kind,
+                    label,
+                    team_a,
+                    team_b,
+                    meeting,
+                )
+            except Exception as exc:
+                logger.warning("Box score %s %s failed: %s", year, label, exc)
+                return jsonify({'error': "ESPN isn't answering right now. Try again in a minute."}), 503
+            return jsonify(weeks_to_dict(weeks))
+
+        @self.app.route('/recap')
+        def recap() -> str:
+            league = self._recap_league()
+            if league is None:
+                return render_template(
+                    'recap.html',
+                    recap=None,
+                    weeks=[],
+                    week=0,
+                    message="ESPN isn't answering right now. Try again in a minute.",
+                )
+            try:
+                weeks = self._finished_weeks(league)
+                if not weeks:
+                    return render_template(
+                        'recap.html',
+                        recap=None,
+                        weeks=[],
+                        week=0,
+                        message="No finished weeks yet this season.",
+                    )
+                try:
+                    week = int(request.args.get('week', ''))
+                except ValueError:
+                    week = weeks[-1]
+                if week not in weeks:
+                    week = weeks[-1]
+                summary = self._week_recap(league, week)
+            except Exception as exc:
+                logger.warning("Recap failed: %s", exc)
+                return render_template(
+                    'recap.html',
+                    recap=None,
+                    weeks=[],
+                    week=0,
+                    message="ESPN isn't answering right now. Try again in a minute.",
+                )
+            return render_template(
+                'recap.html',
+                recap=summary,
+                weeks=weeks,
+                week=week,
+                year=self.nfl_year,
+                message="" if summary else "No games that week.",
             )
 
         @self.app.route('/moves')
@@ -1029,6 +1132,87 @@ class FantasyTracker:
                 if self.pick_state is state:
                     self.pick_boards[key] = board
         return board
+
+    def _past_league(self, year: int) -> League | None:
+        with self.past_lock:
+            league = self.past_leagues.get(year)
+        if league is not None:
+            return league
+        if not self.config.espn_league_id or not self.config.espn_s2 or not self.config.espn_swid:
+            return None
+        try:
+            league = League(
+                league_id=int(self.config.espn_league_id),
+                year=year,
+                espn_s2=self.config.espn_s2,
+                swid=self.config.espn_swid,
+            )
+        except Exception as exc:
+            logger.warning("ESPN %s league failed: %s", year, exc)
+            return None
+        with self.past_lock:
+            self.past_leagues[year] = league
+        return league
+
+    def _past_box_scores(self, league: League, year: int, week: int) -> list[Any]:
+        with self.past_lock:
+            boxes = self.past_boxes.get((year, week))
+        if boxes is None:
+            boxes = league.box_scores(week)
+            with self.past_lock:
+                self.past_boxes[(year, week)] = boxes
+        return boxes
+
+    def _recap_league(self) -> League | None:
+        """This season's league, reconnected hourly so ESPN's current week stays fresh."""
+        with self.recap_lock:
+            league, at = self.recap_league
+        if league is not None and time.time() - at < RECAP_LEAGUE_SECONDS:
+            return league
+        if not self.config.espn_league_id or not self.config.espn_s2 or not self.config.espn_swid:
+            return None
+        try:
+            league = League(
+                league_id=int(self.config.espn_league_id),
+                year=self.nfl_year,
+                espn_s2=self.config.espn_s2,
+                swid=self.config.espn_swid,
+            )
+        except Exception as exc:
+            logger.warning("ESPN recap league failed: %s", exc)
+            return league
+        with self.recap_lock:
+            self.recap_league = (league, time.time())
+        return league
+
+    def _finished_weeks(self, league: League) -> list[int]:
+        """This season's weeks with every started player's game over."""
+        current = int(league.current_week or 0)
+        weeks = list(range(1, current))
+        if current and week_complete(league.box_scores(current)):
+            weeks.append(current)
+        return weeks
+
+    def _week_recap(self, league: League, week: int) -> Recap | None:
+        key = (self.nfl_year, week)
+        with self.recap_lock:
+            if key in self.recaps:
+                return self.recaps[key]
+        periods = getattr(league.settings, 'matchup_periods', {}) or {}
+        weekly_score = not any(
+            week in weeks and len(weeks) > 1 for weeks in periods.values()
+        )
+        summary = week_recap(
+            league.box_scores(week),
+            week,
+            self.nfl_year,
+            int(getattr(league.settings, 'reg_season_count', 0) or 0),
+            weekly_score,
+            _person,
+        )
+        with self.recap_lock:
+            self.recaps[key] = summary
+        return summary
 
     def _active_owners(self, final_places: Any) -> frozenset[str]:
         """People in this season's league, or the newest finished season's if ESPN is down."""

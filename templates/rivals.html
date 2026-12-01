@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Schmacked">
+    <meta name="theme-color" content="#333333">
+    <title>Schmacked Rivals</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+            background: #f5f5f5;
+            min-height: 100vh;
+            color: #333;
+            line-height: 1.5;
+        }
+
+        body.sheet-open {
+            overflow: hidden;
+        }
+
+        .header {
+            background: white;
+            border-bottom: 1px solid #ddd;
+            padding: 24px 20px;
+            text-align: center;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header h1 {
+            font-size: 2em;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .page-link {
+            color: #333;
+            font-weight: 600;
+            font-size: 0.95em;
+        }
+
+        .container {
+            max-width: 720px;
+            margin: 0 auto;
+            padding: 24px 20px 40px;
+        }
+
+        .note {
+            color: #666;
+            font-size: 0.9em;
+        }
+
+        .card {
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.06);
+        }
+
+        .pickers {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 14px;
+        }
+
+        .pickers span {
+            color: #888;
+            font-size: 0.9em;
+        }
+
+        select {
+            font: inherit;
+            font-weight: 600;
+            padding: 8px 10px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            background: white;
+            min-height: 40px;
+            width: 100%;
+        }
+
+        .summary {
+            padding: 14px;
+            margin-bottom: 14px;
+        }
+
+        .tally {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+            align-items: baseline;
+            gap: 12px;
+            text-align: center;
+        }
+
+        .tally .who {
+            font-weight: 600;
+            color: #555;
+        }
+
+        .tally .who:first-child {
+            text-align: right;
+        }
+
+        .tally .who:last-child {
+            text-align: left;
+        }
+
+        .tally .big {
+            font-size: 1.8em;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .tally-sub {
+            text-align: center;
+            color: #777;
+            font-size: 0.85em;
+            margin-bottom: 12px;
+        }
+
+        .splits {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 6px;
+            margin-bottom: 12px;
+        }
+
+        .split {
+            border: 1px solid #eee;
+            border-radius: 4px;
+            padding: 6px 8px;
+        }
+
+        .label {
+            font-size: 0.72em;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: #888;
+            font-weight: 600;
+        }
+
+        .split-value {
+            font-weight: 700;
+            font-size: 1.05em;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .facts {
+            display: grid;
+            grid-template-columns: auto minmax(0, 1fr);
+            gap: 6px 12px;
+            font-size: 0.88em;
+        }
+
+        .facts dt {
+            color: #888;
+        }
+
+        .link-btn {
+            font: inherit;
+            color: #1565c0;
+            background: none;
+            border: none;
+            padding: 0;
+            cursor: pointer;
+            text-align: left;
+        }
+
+        .games {
+            list-style: none;
+        }
+
+        .game-btn {
+            display: grid;
+            grid-template-columns: 3em minmax(0, 1fr) auto 1em;
+            align-items: baseline;
+            gap: 8px;
+            width: 100%;
+            font: inherit;
+            font-size: 0.92em;
+            color: inherit;
+            text-align: left;
+            background: none;
+            border: none;
+            border-top: 1px solid #eee;
+            padding: 9px 14px;
+            cursor: pointer;
+        }
+
+        .games li:first-child .game-btn {
+            border-top: none;
+        }
+
+        .game-year {
+            color: #888;
+        }
+
+        .game-round {
+            color: #555;
+        }
+
+        .game-score {
+            white-space: nowrap;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .game-score.won {
+            font-weight: 700;
+        }
+
+        .chev {
+            color: #bbb;
+        }
+
+        .list-head {
+            margin: 4px 0 8px;
+        }
+
+        .empty {
+            color: #888;
+            font-size: 0.9em;
+            padding: 12px 14px;
+        }
+
+        /* Matchup sheet, laid out like the ESPN fantasy app's matchup screen. */
+        .sheet-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.35);
+            z-index: 200;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+        }
+
+        .sheet-backdrop[hidden] {
+            display: none;
+        }
+
+        .sheet {
+            background: white;
+            width: 100%;
+            max-width: 720px;
+            max-height: 92vh;
+            overflow-y: auto;
+            border-radius: 14px 14px 0 0;
+            padding: 8px 0 24px;
+        }
+
+        .sheet-grip {
+            width: 36px;
+            height: 4px;
+            border-radius: 2px;
+            background: #ccc;
+            margin: 0 auto 6px;
+        }
+
+        .sheet-top {
+            display: flex;
+            align-items: center;
+            padding: 0 14px 6px;
+        }
+
+        .sheet-title {
+            flex: 1;
+            font-weight: 700;
+        }
+
+        .sheet-close {
+            font-size: 1.6em;
+            line-height: 1;
+            background: none;
+            border: none;
+            cursor: pointer;
+            color: #666;
+            padding: 0 4px;
+        }
+
+        .board {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+            align-items: center;
+            gap: 8px;
+            padding: 10px 14px 12px;
+            border-bottom: 1px solid #eee;
+        }
+
+        .board-team {
+            min-width: 0;
+        }
+
+        .board-team.right {
+            text-align: right;
+        }
+
+        .board-name {
+            font-weight: 700;
+            font-size: 0.92em;
+            overflow-wrap: normal;
+            word-break: keep-all;
+        }
+
+        .board-meta {
+            color: #888;
+            font-size: 0.78em;
+        }
+
+        .board-score {
+            font-size: 1.7em;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+            line-height: 1.2;
+        }
+
+        .board-score.lost {
+            color: #999;
+        }
+
+        .board-mid {
+            color: #888;
+            font-size: 0.72em;
+            font-weight: 700;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            text-align: center;
+        }
+
+        .week-tabs {
+            display: flex;
+            gap: 6px;
+            padding: 10px 14px 0;
+        }
+
+        .week-tab {
+            font: inherit;
+            font-size: 0.85em;
+            font-weight: 600;
+            padding: 4px 12px;
+            border: 1px solid #ccc;
+            border-radius: 999px;
+            background: white;
+            color: #333;
+            cursor: pointer;
+        }
+
+        .week-tab[aria-pressed="true"] {
+            background: #333;
+            border-color: #333;
+            color: white;
+        }
+
+        .week-totals {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+            gap: 8px;
+            padding: 8px 14px;
+            font-size: 0.82em;
+            color: #777;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .week-totals .right {
+            text-align: right;
+        }
+
+        .week-totals b {
+            color: #333;
+        }
+
+        .lineup-head {
+            padding: 10px 14px 4px;
+            font-size: 0.72em;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: #888;
+            font-weight: 600;
+            background: #fafafa;
+            border-top: 1px solid #eee;
+            border-bottom: 1px solid #eee;
+        }
+
+        .slot-row {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 3.2em 2.9em 3.2em minmax(0, 1fr);
+            align-items: center;
+            gap: 4px;
+            padding: 7px 10px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .player {
+            min-width: 0;
+        }
+
+        .player.right {
+            text-align: right;
+        }
+
+        .player-name {
+            font-weight: 600;
+            font-size: 0.85em;
+            line-height: 1.25;
+            overflow-wrap: normal;
+            word-break: keep-all;
+        }
+
+        .player-meta {
+            color: #888;
+            font-size: 0.72em;
+            line-height: 1.3;
+        }
+
+        .player-meta span {
+            white-space: nowrap;
+        }
+
+        .pts {
+            text-align: center;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .pts b {
+            display: block;
+            font-size: 1em;
+        }
+
+        .pts small {
+            display: block;
+            color: #999;
+            font-size: 0.7em;
+        }
+
+        .pts.top b {
+            color: #1565c0;
+        }
+
+        .slot {
+            text-align: center;
+            font-size: 0.68em;
+            font-weight: 700;
+            color: #888;
+            background: #f3f3f3;
+            border-radius: 3px;
+            padding: 2px 0;
+        }
+
+        .sheet-note {
+            color: #777;
+            font-size: 0.82em;
+            padding: 12px 14px 0;
+        }
+
+        @media (max-width: 768px) {
+            .header { padding: 16px 12px; }
+            .header h1 { font-size: 1.35em; }
+            .container { padding: 12px 12px 28px; }
+            .slot-row { padding: 7px 6px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>Schmacked Rivals</h1>
+        <a class="page-link" href="/">Standings</a> · <a class="page-link" href="/history">History</a> · <a class="page-link" href="/moves">Moves</a> · <a class="page-link" href="/picks">Picks</a> · <a class="page-link" href="/recap">Recap</a>
+    </div>
+
+    <div class="container">
+        {% if people|length < 2 %}
+        <p class="note">League history is still loading from ESPN. Refresh in a minute.</p>
+        {% else %}
+        <div class="pickers">
+            <select id="personA" aria-label="First person">
+                {% for person in people %}<option value="{{ person }}">{{ person }}</option>{% endfor %}
+            </select>
+            <span>vs</span>
+            <select id="personB" aria-label="Second person">
+                {% for person in people %}<option value="{{ person }}">{{ person }}</option>{% endfor %}
+            </select>
+        </div>
+        <div id="rivalry" aria-live="polite"></div>
+        {% endif %}
+    </div>
+
+    <div class="sheet-backdrop" id="sheet" hidden>
+        <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+            <div class="sheet-grip" aria-hidden="true"></div>
+            <div class="sheet-top">
+                <span class="sheet-title" id="sheetTitle"></span>
+                <button type="button" class="sheet-close" id="sheetClose" aria-label="Close">×</button>
+            </div>
+            <div id="sheetBody"></div>
+        </div>
+    </div>
+
+    <script type="application/json" id="rivalsData">{{ data|safe }}</script>
+    <script>
+        const dataNode = document.getElementById("rivalsData");
+        const rivalry = document.getElementById("rivalry");
+        if (dataNode && rivalry) {
+            const data = JSON.parse(dataNode.textContent);
+            const selectA = document.getElementById("personA");
+            const selectB = document.getElementById("personB");
+            const sheet = document.getElementById("sheet");
+            const sheetTitle = document.getElementById("sheetTitle");
+            const sheetBody = document.getElementById("sheetBody");
+            let current = [];
+            let opened = 0;
+
+            const one = (value) => Number(value).toFixed(1);
+            const esc = (text) => String(text).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+            const team = (year, id) => (data.teams[year] || {})[id] || ["", "", ""];
+            const result = (game) => (game.me > game.them ? "W" : game.me < game.them ? "L" : "T");
+            const roundName = (game) => game.kind === "regular" ? game.label : `${game.kind === "winners" ? "Playoffs" : "Consolation"} · ${game.label}`;
+
+            function meetings(a, b) {
+                const out = [];
+                const postSeen = {};
+                data.games.forEach(([year, kind, label, home, away, homeScore, awayScore]) => {
+                    const homeWho = team(year, home)[1];
+                    const awayWho = team(year, away)[1];
+                    let flip;
+                    if (homeWho === a && awayWho === b) flip = false;
+                    else if (homeWho === b && awayWho === a) flip = true;
+                    else return;
+                    let n = 0;
+                    if (kind !== "regular") {
+                        n = postSeen[year] || 0;
+                        postSeen[year] = n + 1;
+                    }
+                    out.push({
+                        year, kind, label, n,
+                        me: flip ? awayScore : homeScore,
+                        them: flip ? homeScore : awayScore,
+                        mine: flip ? away : home,
+                        theirs: flip ? home : away,
+                    });
+                });
+                return out;
+            }
+
+            function tally(list) {
+                const w = list.filter((g) => result(g) === "W").length;
+                const l = list.filter((g) => result(g) === "L").length;
+                const t = list.length - w - l;
+                return list.length ? (t ? `${w}-${l}-${t}` : `${w}-${l}`) : "—";
+            }
+
+            function gameText(game) {
+                return `${game.year} ${game.label} · ${one(game.me)}–${one(game.them)}`;
+            }
+
+            function render() {
+                const a = selectA.value;
+                const b = selectB.value;
+                const url = new URL(window.location.href);
+                url.searchParams.set("a", a);
+                url.searchParams.set("b", b);
+                window.history.replaceState(null, "", url);
+                current = meetings(a, b);
+                if (a === b) {
+                    rivalry.innerHTML = '<p class="note">Pick two different people.</p>';
+                    return;
+                }
+                if (!current.length) {
+                    rivalry.innerHTML = `<p class="note">${esc(a)} and ${esc(b)} have never played.</p>`;
+                    return;
+                }
+                const wins = current.filter((g) => result(g) === "W").length;
+                const losses = current.filter((g) => result(g) === "L").length;
+                const newest = [...current].reverse();
+                const lastResult = result(newest[0]);
+                let streak = 0;
+                for (const game of newest) {
+                    if (result(game) !== lastResult) break;
+                    streak += 1;
+                }
+                const streakText = lastResult === "T"
+                    ? "Last game was a tie"
+                    : `${lastResult === "W" ? a : b} has won ${streak === 1 ? "the last one" : `${streak} straight`}`;
+                const avg = (key) => current.reduce((sum, g) => sum + g[key], 0) / current.length;
+                const pick = (score, keep) => current.reduce((best, g) => {
+                    const value = score(g);
+                    return keep(value) && (best === null || value > score(best)) ? g : best;
+                }, null);
+                const bigA = pick((g) => g.me - g.them, (v) => v > 0);
+                const bigB = pick((g) => g.them - g.me, (v) => v > 0);
+                const close = pick((g) => -Math.abs(g.me - g.them), (v) => v !== 0);
+                const index = (game) => current.indexOf(game);
+                const factLink = (game, flip) => game
+                    ? `<button type="button" class="link-btn" data-game="${index(game)}">${game.year} ${esc(game.label)} · ${one(flip ? game.them : game.me)}–${one(flip ? game.me : game.them)}</button>`
+                    : "—";
+                const splits = [["Regular", "regular"], ["Playoffs", "winners"], ["Consolation", "losers"]]
+                    .map(([name, kind]) => `<div class="split"><div class="label">${name}</div><div class="split-value">${tally(current.filter((g) => g.kind === kind))}</div></div>`)
+                    .join("");
+                const rows = newest.map((game) => `
+                    <li><button type="button" class="game-btn" data-game="${index(game)}">
+                        <span class="game-year">${game.year}</span>
+                        <span class="game-round">${esc(roundName(game))}</span>
+                        <span class="game-score${result(game) === "W" ? " won" : ""}">${result(game)} ${one(game.me)}–${one(game.them)}</span>
+                        <span class="chev" aria-hidden="true">›</span>
+                    </button></li>`).join("");
+                rivalry.innerHTML = `
+                    <div class="card summary">
+                        <div class="tally">
+                            <span class="who">${esc(a)}</span>
+                            <span class="big">${wins}–${losses}</span>
+                            <span class="who">${esc(b)}</span>
+                        </div>
+                        <p class="tally-sub">${esc(streakText)} · ${current.length} games since ${current[0].year}</p>
+                        <div class="splits">${splits}</div>
+                        <dl class="facts">
+                            <dt>Avg score</dt><dd>${esc(a)} ${one(avg("me"))} · ${esc(b)} ${one(avg("them"))}</dd>
+                            <dt>${esc(a)}'s biggest</dt><dd>${factLink(bigA, false)}</dd>
+                            <dt>${esc(b)}'s biggest</dt><dd>${factLink(bigB, true)}</dd>
+                            <dt>Closest</dt><dd>${factLink(close, false)}</dd>
+                        </dl>
+                    </div>
+                    <p class="label list-head">Every meeting, newest first · tap one</p>
+                    <ul class="card games">${rows}</ul>`;
+            }
+
+            function playerCell(player, right) {
+                if (!player) return `<div class="player${right ? " right" : ""}"><div class="player-meta">Empty</div></div>`;
+                const where = player.game.split(" vs ");
+                const game = where.length === 2
+                    ? `<span>${esc(where[0])}</span> <span>vs ${esc(where[1])}</span>`
+                    : `<span>${esc(player.game)}</span>`;
+                return `<div class="player${right ? " right" : ""}">
+                    <div class="player-name">${esc(player.name)}</div>
+                    <div class="player-meta"><span>${esc(player.position)} · ${esc(player.pro_team)}</span> ${game}</div>
+                </div>`;
+            }
+
+            function ptsCell(player, top) {
+                if (!player) return '<div class="pts"><b>–</b></div>';
+                return `<div class="pts${player.points === top && top > 0 ? " top" : ""}"><b>${one(player.points)}</b><small>${one(player.projected)}</small></div>`;
+            }
+
+            function lineup(rows, top) {
+                return rows.map((row) => `
+                    <div class="slot-row">
+                        ${playerCell(row.a, false)}
+                        ${ptsCell(row.a, top)}
+                        <div class="slot">${esc(row.slot)}</div>
+                        ${ptsCell(row.b, top)}
+                        ${playerCell(row.b, true)}
+                    </div>`).join("");
+            }
+
+            function weekView(week, a, b) {
+                const starters = week.starters.flatMap((row) => [row.a, row.b]).filter(Boolean);
+                const top = Math.max(0, ...starters.map((player) => player.points));
+                return `
+                    <div class="week-totals">
+                        <span><b>${one(week.a_points)}</b> · Proj ${one(week.a_projected)}</span>
+                        <span>Wk ${week.week}</span>
+                        <span class="right">Proj ${one(week.b_projected)} · <b>${one(week.b_points)}</b></span>
+                    </div>
+                    <div class="lineup-head">Starters</div>
+                    ${lineup(week.starters, top)}
+                    ${week.bench.length ? `<div class="lineup-head">Bench</div>${lineup(week.bench, -1)}` : ""}
+                    <p class="sheet-note">Big number is points; small number is ESPN's projection. Blue is the top starter in the matchup. Kickoffs are Eastern.</p>`;
+            }
+
+            function openGame(game) {
+                const a = selectA.value;
+                const b = selectB.value;
+                const mine = team(game.year, game.mine);
+                const theirs = team(game.year, game.theirs);
+                const outcome = result(game);
+                sheetTitle.textContent = `${game.year} · ${roundName(game)}`;
+                sheetBody.innerHTML = `
+                    <div class="board">
+                        <div class="board-team">
+                            <div class="board-name">${esc(mine[0] || a)}</div>
+                            <div class="board-meta">${esc(a)} · ${esc(mine[2])}</div>
+                            <div class="board-score${outcome === "L" ? " lost" : ""}">${one(game.me)}</div>
+                        </div>
+                        <div class="board-mid">Final</div>
+                        <div class="board-team right">
+                            <div class="board-name">${esc(theirs[0] || b)}</div>
+                            <div class="board-meta">${esc(b)} · ${esc(theirs[2])}</div>
+                            <div class="board-score${outcome === "W" ? " lost" : ""}">${one(game.them)}</div>
+                        </div>
+                    </div>
+                    <div id="boxArea"></div>`;
+                sheet.hidden = false;
+                document.body.classList.add("sheet-open");
+                const area = document.getElementById("boxArea");
+                if (game.year < data.boxFrom) {
+                    area.innerHTML = `<p class="sheet-note">ESPN only keeps final scores before ${data.boxFrom}, so there are no lineups for this game.</p>`;
+                    return;
+                }
+                area.innerHTML = '<p class="sheet-note">Loading lineups from ESPN…</p>';
+                const ticket = ++opened;
+                const query = new URLSearchParams({
+                    year: game.year, kind: game.kind, label: game.label, a: game.mine, b: game.theirs, n: game.n,
+                });
+                fetch(`/rivals/game.json?${query}`)
+                    .then((response) => response.json())
+                    .then((box) => {
+                        if (ticket !== opened) return;
+                        if (box.error) {
+                            area.innerHTML = `<p class="sheet-note">${esc(box.error)}</p>`;
+                            return;
+                        }
+                        if (!box.weeks.length) {
+                            area.innerHTML = '<p class="sheet-note">ESPN doesn\'t have lineups for this game.</p>';
+                            return;
+                        }
+                        const tabs = box.weeks.length > 1
+                            ? `<div class="week-tabs" role="group" aria-label="Week">${box.weeks.map((week, i) => `<button type="button" class="week-tab" data-week="${i}" aria-pressed="${i === 0}">Week ${week.week}</button>`).join("")}</div>`
+                            : "";
+                        area.innerHTML = `${tabs}<div id="weekView">${weekView(box.weeks[0], a, b)}</div>`;
+                        area.querySelectorAll(".week-tab").forEach((tab) => {
+                            tab.addEventListener("click", () => {
+                                area.querySelectorAll(".week-tab").forEach((other) => other.setAttribute("aria-pressed", String(other === tab)));
+                                document.getElementById("weekView").innerHTML = weekView(box.weeks[Number(tab.dataset.week)], a, b);
+                            });
+                        });
+                    })
+                    .catch(() => {
+                        if (ticket === opened) area.innerHTML = '<p class="sheet-note">Couldn\'t reach ESPN. Try again in a minute.</p>';
+                    });
+            }
+
+            function closeSheet() {
+                sheet.hidden = true;
+                opened += 1;
+                document.body.classList.remove("sheet-open");
+            }
+
+            rivalry.addEventListener("click", (event) => {
+                const button = event.target.closest("[data-game]");
+                if (button) openGame(current[Number(button.dataset.game)]);
+            });
+            document.getElementById("sheetClose").addEventListener("click", closeSheet);
+            sheet.addEventListener("click", (event) => {
+                if (event.target === sheet) closeSheet();
+            });
+            document.addEventListener("keydown", (event) => {
+                if (event.key === "Escape" && !sheet.hidden) closeSheet();
+            });
+
+            function mostPlayed(a) {
+                const counts = {};
+                data.games.forEach(([year, , , home, away]) => {
+                    const homeWho = team(year, home)[1];
+                    const awayWho = team(year, away)[1];
+                    if (homeWho === a) counts[awayWho] = (counts[awayWho] || 0) + 1;
+                    if (awayWho === a) counts[homeWho] = (counts[homeWho] || 0) + 1;
+                });
+                return Object.keys(counts).sort((x, y) => counts[y] - counts[x])[0];
+            }
+
+            const params = new URLSearchParams(window.location.search);
+            const options = [...selectA.options].map((option) => option.value);
+            selectA.value = options.includes(params.get("a")) ? params.get("a") : options[0];
+            const fallback = mostPlayed(selectA.value) || options.find((p) => p !== selectA.value);
+            selectB.value = options.includes(params.get("b")) ? params.get("b") : fallback;
+            selectA.addEventListener("change", render);
+            selectB.addEventListener("change", render);
+            render();
+        }
+    </script>
+    {% include "_version.html" %}
+</body>
+</html>

@@ -1,0 +1,196 @@
+"""Weekly recap: headline cards and a short write-up built from one week's box scores.
+
+The write-up is a template filled with the week's numbers; nothing is generated
+outside the app. The bench blunder only counts a bench player who could legally
+have filled that starter's slot.
+"""
+
+from __future__ import annotations
+
+from collections import Counter
+from dataclasses import dataclass
+from typing import Any
+
+from constants import NON_STARTER_SLOTS
+from league_moves import best_lineup
+
+TOP_HALF_FIRST_YEAR = 2023
+
+
+@dataclass(frozen=True)
+class RecapCard:
+    label: str
+    big: str
+    small: str
+    wide: bool = False
+
+
+@dataclass(frozen=True)
+class Recap:
+    week: int
+    summary: str
+    cards: tuple[RecapCard, ...]
+
+
+@dataclass(frozen=True)
+class _Side:
+    person: str
+    score: float
+    projected: float
+    lineup: tuple[Any, ...]
+
+
+@dataclass(frozen=True)
+class _Game:
+    win: _Side
+    lose: _Side
+
+    @property
+    def margin(self) -> float:
+        return self.win.score - self.lose.score
+
+
+def _one(value: float) -> str:
+    return f"{value:.1f}"
+
+
+def _points(player: Any) -> float:
+    return float(getattr(player, "points", 0) or 0)
+
+
+def _starters(lineup: tuple[Any, ...]) -> list[Any]:
+    return [player for player in lineup if player.slot_position not in NON_STARTER_SLOTS]
+
+
+def _side(team: Any, score: float, lineup: list[Any], weekly_score: bool, people: Any) -> _Side:
+    starters = _starters(tuple(lineup))
+    if not weekly_score:
+        score = sum(_points(player) for player in starters)
+    projected = sum(float(getattr(player, "projected_points", 0) or 0) for player in starters)
+    return _Side(people(team), round(score, 2), round(projected, 2), tuple(lineup))
+
+
+def week_complete(boxes: list[Any]) -> bool:
+    """Every started player's game is over (players on bye don't count)."""
+    for box in boxes:
+        for lineup in (box.home_lineup, box.away_lineup):
+            for player in _starters(tuple(lineup)):
+                if getattr(player, "on_bye_week", False):
+                    continue
+                if int(getattr(player, "game_played", 100) or 0) < 100:
+                    return False
+    return True
+
+
+def _bench_blunder(side: _Side) -> tuple[float, Any, Any] | None:
+    """(points left on the bench, bench player, starter) for the best legal single swap."""
+    usable = [player for player in side.lineup if player.slot_position not in ("IR", "IR+")]
+    starters = _starters(side.lineup)
+    slots = Counter(player.slot_position for player in starters)
+    best = best_lineup(
+        [(tuple(getattr(player, "eligibleSlots", ()) or ()), _points(player)) for player in usable],
+        dict(slots),
+    )
+    left = round(best - sum(_points(player) for player in starters), 2)
+    swap: tuple[float, Any, Any] | None = None
+    for bench in side.lineup:
+        if bench.slot_position != "BE":
+            continue
+        eligible = tuple(getattr(bench, "eligibleSlots", ()) or ())
+        for starter in starters:
+            gain = _points(bench) - _points(starter)
+            if starter.slot_position in eligible and gain > 0 and (swap is None or gain > swap[0]):
+                swap = (gain, bench, starter)
+    if swap is None or left <= 0:
+        return None
+    return left, swap[1], swap[2]
+
+
+def week_recap(
+    boxes: list[Any],
+    week: int,
+    year: int,
+    regular_season_weeks: int,
+    weekly_score: bool,
+    people: Any,
+) -> Recap | None:
+    """weekly_score: ESPN's matchup score is this week's alone (not a two-week total).
+
+    people: team -> display name.
+    """
+    games: list[_Game] = []
+    sides: list[_Side] = []
+    for box in boxes:
+        if not box.home_team or not box.away_team:
+            continue
+        home = _side(box.home_team, box.home_score, box.home_lineup, weekly_score, people)
+        away = _side(box.away_team, box.away_score, box.away_lineup, weekly_score, people)
+        sides += [home, away]
+        games.append(_Game(home, away) if home.score >= away.score else _Game(away, home))
+    if not games:
+        return None
+
+    top = max(sides, key=lambda side: side.score)
+    low = min(sides, key=lambda side: side.score)
+    blowout = max(games, key=lambda game: game.margin)
+    close = min(games, key=lambda game: game.margin)
+    players = [
+        (player, side) for side in sides for player in _starters(side.lineup)
+    ]
+    star, star_side = max(players, key=lambda item: _points(item[0]))
+    blunders = [
+        (found, side) for side in sides if (found := _bench_blunder(side)) is not None
+    ]
+
+    cards = [
+        RecapCard("Top score", f"{top.person} {_one(top.score)}", "Highest of the week"),
+        RecapCard("Low score", f"{low.person} {_one(low.score)}", "Lowest of the week"),
+        RecapCard(
+            "Blowout",
+            f"{blowout.win.person} by {_one(blowout.margin)}",
+            f"{_one(blowout.win.score)}–{_one(blowout.lose.score)} over {blowout.lose.person}",
+        ),
+        RecapCard(
+            "Nail-biter",
+            f"{close.win.person} by {_one(close.margin)}",
+            f"{_one(close.win.score)}–{_one(close.lose.score)} over {close.lose.person}",
+        ),
+        RecapCard(
+            "Player of the week",
+            f"{star.name} {_one(_points(star))}",
+            f"{star.position} · {star_side.person}",
+        ),
+    ]
+    if blunders:
+        (left, bench, starter), side = max(blunders, key=lambda item: item[0][0])
+        cards.append(
+            RecapCard(
+                "Bench blunder",
+                f"{side.person} left {_one(left)} on the bench",
+                f"{bench.name} ({bench.position}) scored {_one(_points(bench))} on the bench "
+                f"while {starter.name} ({starter.position}) started and scored "
+                f"{_one(_points(starter))}",
+                wide=True,
+            )
+        )
+
+    beat = top.score - top.projected
+    parts = [
+        f"{top.person} put up the week's best score at {_one(top.score)}"
+        + (f", beating ESPN's projection by {_one(beat)}." if beat > 0 else ".")
+    ]
+    if blowout is close:
+        parts.append(
+            f"{blowout.win.person} beat {blowout.lose.person} by {_one(blowout.margin)}."
+        )
+    else:
+        parts.append(
+            f"{blowout.win.person} ran away from {blowout.lose.person} by "
+            f"{_one(blowout.margin)}, while {close.win.person} edged {close.lose.person} by "
+            f"{_one(close.margin)}."
+        )
+    parts.append(f"{low.person} bottomed out at {_one(low.score)}.")
+    if year >= TOP_HALF_FIRST_YEAR and week <= regular_season_weeks and len(sides) >= 2:
+        ordered = sorted((side.score for side in sides), reverse=True)
+        parts.append(f"You needed {_one(ordered[len(ordered) // 2 - 1])} for the top-half win.")
+    return Recap(week, " ".join(parts), tuple(cards))

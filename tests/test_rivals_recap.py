@@ -1,0 +1,167 @@
+"""Rivals box scores and the weekly recap, with stand-ins for espn_api objects."""
+
+import json
+import os
+import sys
+from types import SimpleNamespace
+from typing import Any
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from league_recap import week_complete, week_recap
+from league_rivals import matchup_weeks, rivals_json
+from league_stats import GameRecord, SeasonRecord, TeamRecord
+
+
+def player(
+    name: str,
+    slot: str,
+    points: float,
+    position: str = "WR",
+    eligible: list[str] | None = None,
+    projected: float = 10.0,
+    played: int = 100,
+) -> Any:
+    return SimpleNamespace(
+        name=name,
+        position=position,
+        proTeam="GB",
+        slot_position=slot,
+        points=points,
+        projected_points=projected,
+        eligibleSlots=eligible or [position, "BE"],
+        pro_opponent="CHI",
+        game_date=None,
+        on_bye_week=False,
+        game_played=played,
+    )
+
+
+def box(home: int, away: int, home_lineup: list[Any], away_lineup: list[Any]) -> Any:
+    def total(lineup: list[Any]) -> float:
+        return sum(p.points for p in lineup if p.slot_position not in ("BE", "IR"))
+
+    return SimpleNamespace(
+        home_team=SimpleNamespace(team_id=home, team_name=f"T{home}"),
+        away_team=SimpleNamespace(team_id=away, team_name=f"T{away}"),
+        home_score=total(home_lineup),
+        away_score=total(away_lineup),
+        home_lineup=home_lineup,
+        away_lineup=away_lineup,
+    )
+
+
+def test_rivals_json_lists_games_and_teams() -> None:
+    record = SeasonRecord(
+        2020,
+        (
+            TeamRecord(1, "Ones", "Ann", 1, 0, 0, 100.0),
+            TeamRecord(2, "Twos", "Bob", 0, 1, 0, 90.0),
+        ),
+        (GameRecord("regular", "Week 1", 1, 2, 100.0, 90.0),),
+        (),
+    )
+    data = json.loads(rivals_json({2020: record}))
+    assert data["games"] == [[2020, "regular", "Week 1", 1, 2, 100.0, 90.0]]
+    assert data["teams"]["2020"]["2"] == ["Twos", "Bob", "0-1"]
+
+
+def test_two_week_game_reads_both_weeks_with_team_a_on_the_left() -> None:
+    settings = SimpleNamespace(
+        reg_season_count=13, matchup_periods={"13": [13], "14": [14], "15": [15, 16]}
+    )
+    weeks = {
+        14: [box(1, 2, [player("A", "WR", 1)], [player("B", "WR", 2)])],
+        15: [
+            box(
+                3,
+                4,
+                [player("C", "QB", 30, "QB"), player("D", "BE", 5)],
+                [player("E", "QB", 20, "QB")],
+            )
+        ],
+        16: [box(3, 4, [player("C", "QB", 10, "QB")], [player("E", "QB", 25, "QB")])],
+    }
+    asked: list[int] = []
+
+    def boxes(week: int) -> list[Any]:
+        asked.append(week)
+        return weeks.get(week, [])
+
+    out = matchup_weeks(settings, boxes, "winners", "Final (2 weeks)", 4, 3)
+    assert [week.week for week in out] == [15, 16]
+    assert (out[0].a_points, out[0].b_points) == (20, 30)
+    assert out[0].starters[0].slot == "QB"
+    assert out[0].starters[0].a.name == "E"
+    assert out[0].bench[0].b.name == "D"
+    assert 13 not in asked
+    assert matchup_weeks(settings, boxes, "losers", "Sacko", 7, 8) == []
+
+
+def test_second_meeting_in_one_postseason() -> None:
+    settings = SimpleNamespace(reg_season_count=1, matchup_periods={"2": [2], "3": [3]})
+    weeks = {
+        2: [box(1, 2, [player("A", "WR", 1)], [player("B", "WR", 2)])],
+        3: [box(2, 1, [player("C", "WR", 3)], [player("D", "WR", 4)])],
+    }
+    second = matchup_weeks(settings, lambda week: weeks[week], "losers", "9th place", 1, 2, 1)
+    assert [week.week for week in second] == [3]
+    assert second[0].starters[0].a.name == "D"
+
+
+def test_recap_cards_and_legal_bench_blunder() -> None:
+    kicker_on_bench = player("Kicker", "BE", 25, "K", ["K", "BE"])
+    wr_on_bench = player("Bench WR", "BE", 20, "WR", ["WR", "RB/WR/TE", "BE"])
+    boxes = [
+        box(
+            1,
+            2,
+            [player("Star", "RB", 40, "RB"), player("Dud", "WR", 2), kicker_on_bench, wr_on_bench],
+            [player("Solid", "WR", 30)],
+        ),
+        box(3, 4, [player("Mid", "WR", 31)], [player("Low", "WR", 5)]),
+    ]
+    people = {1: "Ann", 2: "Bob", 3: "Cy", 4: "Di"}
+    recap = week_recap(boxes, 5, 2025, 14, True, lambda team: people[team.team_id])
+    assert recap is not None
+    cards = {card.label: card for card in recap.cards}
+    assert cards["Top score"].big == "Ann 42.0"
+    assert cards["Low score"].big == "Di 5.0"
+    assert cards["Blowout"].big == "Cy by 26.0"
+    assert cards["Nail-biter"].big == "Ann by 12.0"
+    assert cards["Player of the week"].big == "Star 40.0"
+    blunder = cards["Bench blunder"]
+    assert blunder.big == "Ann left 18.0 on the bench"
+    assert "Bench WR (WR) scored 20.0" in blunder.small
+    assert "Kicker" not in blunder.small
+    assert "You needed 31.0 for the top-half win." in recap.summary
+
+
+def test_two_week_recap_scores_the_week_alone_and_old_years_skip_top_half() -> None:
+    game = box(1, 2, [player("A", "WR", 10)], [player("B", "WR", 8)])
+    game.home_score = 300.0
+    recap = week_recap([game], 15, 2020, 13, False, lambda team: f"P{team.team_id}")
+    assert recap is not None
+    assert recap.cards[0].big == "P1 10.0"
+    assert "top-half" not in recap.summary
+
+
+def test_week_complete_waits_for_live_starters() -> None:
+    done = box(1, 2, [player("A", "WR", 1)], [player("B", "WR", 1, played=0)])
+    assert not week_complete([done])
+    done.away_lineup[0].on_bye_week = True
+    assert week_complete([done])
+
+
+def main() -> None:
+    test_rivals_json_lists_games_and_teams()
+    test_two_week_game_reads_both_weeks_with_team_a_on_the_left()
+    test_second_meeting_in_one_postseason()
+    test_recap_cards_and_legal_bench_blunder()
+    test_two_week_recap_scores_the_week_alone_and_old_years_skip_top_half()
+    test_week_complete_waits_for_live_starters()
+    print("rivals and recap ok")
+
+
+if __name__ == "__main__":
+    main()

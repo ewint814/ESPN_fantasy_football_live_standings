@@ -96,7 +96,8 @@ def _game_steps(
     for record in records:
         people = {team.team_id: team.person for team in record.teams}
         games = [game for game in record.games if game.kind in kinds]
-        games.sort(key=lambda game: (game.kind != "regular", _week_number(game)))
+        # Postseason games are already in play order; "Round 1" is not a week number.
+        games.sort(key=lambda game: _week_number(game) if game.kind == "regular" else 10_000)
         for game in games:
             for me, mine, theirs in (
                 (game.home, game.home_score, game.away_score),

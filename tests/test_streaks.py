@@ -64,6 +64,18 @@ def test_scopes_split_regular_and_postseason() -> None:
     assert all(item.label != "Top-half weeks in a row" for item in board["post"])
 
 
+def test_postseason_keeps_play_order() -> None:
+    record = season(2021, [(90, 80)])
+    games = record.games + (
+        GameRecord("winners", "Round 1", 1, 3, 100, 60),
+        GameRecord("winners", "Semifinal", 1, 4, 100, 60),
+        GameRecord("winners", "Final", 1, 3, 100, 60),
+    )
+    records = {2021: SeasonRecord(2021, record.teams, games, record.weeks)}
+    post = card(streaks_board(records)["all"]["post"], "Longest head-to-head winning streak")
+    assert post.rows[0].span == "2021 Round 1 – 2021 Final"
+
+
 def test_top_half_weeks() -> None:
     records = {2011: season(2011, [(90, 40), (90, 40), (40, 90)])}
     half = card(streaks_board(records)["all"]["regular"], "Top-half weeks in a row")
@@ -114,6 +126,7 @@ def test_sizes_only_mark_live_with_the_newest_season() -> None:
 def main() -> None:
     test_wins_carry_across_seasons_and_ties_end_them()
     test_scopes_split_regular_and_postseason()
+    test_postseason_keeps_play_order()
     test_top_half_weeks()
     test_playoff_runs_and_live_marks()
     test_sizes_only_mark_live_with_the_newest_season()

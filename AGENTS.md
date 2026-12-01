@@ -31,6 +31,20 @@ Events, no page reloads. Private league. Phone-first UI.
   not ESPN fantasy's `game_played` heuristic. Overtime counts as playing until final.
 - If ESPN credentials fail, the dashboard shows an error banner — check cookies first.
 
+## League rules
+
+Confirmed by Eli. `league_rules.py` (`rules_for(year)`) is the source of truth;
+use it instead of hard-coding years.
+
+- 2011: 8 teams. 2012–2020: 10 teams. 2021 on: 12 teams.
+- 2011–2020: 4 playoff teams, no byes. 2021 on: 6 playoff teams, seeds 1–2 get byes.
+- 2011 playoff rounds are two weeks added together.
+- 2023 on: a second weekly game, the top-half game (top half of scores win). Bracket reseeds
+  after the first playoff week.
+- 2025 on: seeds 1–5 by record (points for breaks ties), 6 seed is the most points among
+  the rest (the points spot).
+- Weeks 12–14 are pick-your-opponent weeks; see `pick_odds.py` for the pick orders.
+
 ## Working agreement
 
 - Ask before assuming. Change nothing until Eli approves.

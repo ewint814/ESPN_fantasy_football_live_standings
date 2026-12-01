@@ -10,6 +10,7 @@ whose scores are the two weeks added together.
 from dataclasses import dataclass
 
 from league_history import sheet_name_for
+from league_rules import rules_for
 
 
 @dataclass(frozen=True)
@@ -154,7 +155,7 @@ def rank_clubs(clubs: list[Club]) -> list[Club]:
 def winners_seeds(clubs: list[Club], year: int, count: int) -> list[Club]:
     """Playoff seeds. From 2025 the last seed is the points leader among the rest."""
     ranked = rank_clubs(clubs)
-    if year >= 2025 and count == 6:
+    if rules_for(year).points_seed and count == 6:
         top = ranked[:5]
         rest = ranked[5:]
         sixth = max(rest, key=lambda club: (club.points_for, -ranked.index(club)))

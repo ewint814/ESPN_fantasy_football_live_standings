@@ -14,6 +14,7 @@ from dataclasses import asdict, dataclass
 from typing import Any
 
 from league_history import SEASONS, SHEET_ORDER, Season, active_people
+from league_rules import rules_for
 
 KINDS = ("overall", "regular", "winners", "losers")
 
@@ -266,8 +267,6 @@ def careers(
 
 TOP_COUNT = 5
 SIZES = ("all", "10", "12")
-# ESPN labels 2011's playoff games by week, but each one is two weeks added together.
-TWO_WEEK_PLAYOFF_YEARS = (2011,)
 
 
 @dataclass(frozen=True)
@@ -316,7 +315,7 @@ def _size(record: SeasonRecord) -> str:
 def _is_two_week(year: int, game: GameRecord) -> bool:
     if game.kind == "regular":
         return False
-    return "(2 weeks)" in game.label or year in TWO_WEEK_PLAYOFF_YEARS
+    return "(2 weeks)" in game.label or rules_for(year).two_week_rounds
 
 
 def _game_label(year: int, game: GameRecord) -> str:

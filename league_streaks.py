@@ -10,13 +10,15 @@ with the 10s.
 from __future__ import annotations
 
 from collections import defaultdict
+from collections.abc import Callable
 from dataclasses import dataclass
 
-from league_stats import SIZES, GameRecord, SeasonRecord
+from league_stats import SIZES, GameRecord, SeasonRecord, TeamRecord
 
 SCOPES = ("regular", "post", "all")
 TOP_STREAKS = 10
 SHOWN_STREAKS = 3
+HIGH_WEEK = 100.0
 
 _KINDS = {
     "regular": ("regular",),
@@ -111,8 +113,15 @@ def _game_steps(
     return steps
 
 
-def _half_steps(records: list[SeasonRecord]) -> dict[str, list[_Step]]:
-    """Regular-season weeks at or above the line that wins the top-half game."""
+def _top_half(score: float, ordered: list[float]) -> bool:
+    """At or above the line that wins the top-half game."""
+    return score >= ordered[max(len(ordered) // 2 - 1, 0)]
+
+
+def _week_steps(
+    records: list[SeasonRecord], counts: Callable[[float, list[float]], bool]
+) -> dict[str, list[_Step]]:
+    """Regular-season weeks; counts(score, every score that week, high to low)."""
     steps: dict[str, list[_Step]] = defaultdict(list)
     for record in records:
         people = {team.team_id: team.person for team in record.teams}
@@ -120,19 +129,20 @@ def _half_steps(records: list[SeasonRecord]) -> dict[str, list[_Step]]:
             if not week.scores:
                 continue
             ordered = sorted((score for _team, score in week.scores), reverse=True)
-            cut = ordered[max(len(ordered) // 2 - 1, 0)]
             for team_id, score in week.scores:
                 person = people.get(team_id)
                 if person:
-                    steps[person].append((f"{record.year} Wk {week.week}", score >= cut))
+                    steps[person].append((f"{record.year} Wk {week.week}", counts(score, ordered)))
     return steps
 
 
-def _season_steps(records: list[SeasonRecord], made: bool) -> dict[str, list[_Step]]:
+def _season_steps(
+    records: list[SeasonRecord], counts: Callable[[TeamRecord], bool]
+) -> dict[str, list[_Step]]:
     steps: dict[str, list[_Step]] = defaultdict(list)
     for record in records:
         for team in record.teams:
-            steps[team.person].append((str(record.year), bool(team.seed) == made))
+            steps[team.person].append((str(record.year), counts(team)))
     return steps
 
 
@@ -154,26 +164,70 @@ def _lists(
             StreakList(
                 "Top-half weeks in a row",
                 "weeks",
-                _top(_runs(_half_steps(records), live_people)),
+                _top(_runs(_week_steps(records, _top_half), live_people)),
                 "Regular-season weeks in the top half of scores.",
             )
         )
-    out += [
+    out.append(
         StreakList(
             "Longest losing streak",
             "losses",
             _top(_runs(_game_steps(records, kinds, False), live_people)),
             both,
-        ),
+        )
+    )
+    if scope != "post":
+        out += [
+            StreakList(
+                "Winning seasons in a row",
+                "years",
+                _top(_runs(_season_steps(records, lambda t: t.wins > t.losses), live_people)),
+                "Regular-season record, top-half wins included.",
+            ),
+            StreakList(
+                f"{HIGH_WEEK:g}+ point weeks in a row",
+                "weeks",
+                _top(
+                    _runs(
+                        _week_steps(records, lambda score, _all: score >= HIGH_WEEK),
+                        live_people,
+                    )
+                ),
+                "Regular-season weeks.",
+            ),
+            StreakList(
+                "Weekly high scores in a row",
+                "weeks",
+                _top(
+                    _runs(
+                        _week_steps(records, lambda score, ordered: score >= ordered[0]),
+                        live_people,
+                    )
+                ),
+                "Regular-season weeks with the league's top score.",
+            ),
+            StreakList(
+                "Weeks in a row without the low score",
+                "weeks",
+                _top(
+                    _runs(
+                        _week_steps(records, lambda score, ordered: score > ordered[-1]),
+                        live_people,
+                    )
+                ),
+                "Regular-season weeks.",
+            ),
+        ]
+    out += [
         StreakList(
             "Most playoff trips in a row",
             "years",
-            _top(_runs(_season_steps(records, True), live_people)),
+            _top(_runs(_season_steps(records, lambda t: bool(t.seed)), live_people)),
         ),
         StreakList(
             "Longest playoff drought",
             "years",
-            _top(_runs(_season_steps(records, False), live_people)),
+            _top(_runs(_season_steps(records, lambda t: not t.seed), live_people)),
         ),
     ]
     return tuple(item for item in out if item.rows)

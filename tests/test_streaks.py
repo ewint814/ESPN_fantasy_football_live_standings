@@ -85,6 +85,29 @@ def test_top_half_weeks() -> None:
     assert ann.length == 2
 
 
+def test_week_and_season_streaks() -> None:
+    first = season(2011, [(120, 40), (101, 40), (99, 40)])
+    winning = tuple(
+        TeamRecord(t.team_id, t.name, t.person, 2 if t.person == "Ann" else 0, 1, 0, 0.0, t.seed)
+        for t in first.teams
+    )
+    records = {
+        2011: SeasonRecord(2011, winning, first.games, first.weeks),
+        2012: season(2012, [(130, 40)]),
+    }
+    board = streaks_board(records)["all"]
+    assert all(item.label != "Winning seasons in a row" for item in board["post"])
+    lists = board["regular"]
+    hundred = card(lists, "100+ point weeks in a row").rows[0]
+    assert (hundred.person, hundred.length, hundred.span) == ("Ann", 2, "2011 Wk 1 – 2011 Wk 2")
+    high = card(lists, "Weekly high scores in a row").rows[0]
+    assert (high.person, high.length, high.span) == ("Ann", 4, "2011 Wk 1 – 2012 Wk 1")
+    no_low = {row.person: row.length for row in card(lists, "Weeks in a row without the low score").rows}
+    assert no_low["Ann"] == 4 and no_low["Cy"] == 4 and "Bob" not in no_low
+    seasons = card(lists, "Winning seasons in a row").rows
+    assert [(row.person, row.length) for row in seasons] == [("Ann", 1)]
+
+
 def test_playoff_runs_and_live_marks() -> None:
     records = {
         2011: season(2011, [(90, 80)], a_seed=None),
@@ -128,6 +151,7 @@ def main() -> None:
     test_scopes_split_regular_and_postseason()
     test_postseason_keeps_play_order()
     test_top_half_weeks()
+    test_week_and_season_streaks()
     test_playoff_runs_and_live_marks()
     test_sizes_only_mark_live_with_the_newest_season()
     print("streaks ok")

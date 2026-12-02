@@ -549,9 +549,9 @@
         }
 
         function lineChart(target, categories, series, opts) {
-            const width = 560;
+            const width = 400;
             const height = opts.height || 220;
-            const left = 34, right = 10, top = 10, bottom = 24;
+            const left = 38, right = 18, top = 10, bottom = 26;
             const plotW = width - left - right;
             const plotH = height - top - bottom;
             const x = (i) => left + (categories.length > 1 ? (i / (categories.length - 1)) * plotW : plotW / 2);
@@ -559,12 +559,12 @@
             const root = svg('svg', { viewBox: '0 0 ' + width + ' ' + height, role: 'img', 'aria-label': opts.label });
             for (const tick of [0, 25, 50, 75, 100]) {
                 root.appendChild(svg('line', { x1: left, x2: width - right, y1: y(tick), y2: y(tick), stroke: '#eee' }));
-                root.appendChild(svg('text', { x: left - 6, y: y(tick) + 4, 'font-size': 11, 'text-anchor': 'end', fill: '#999' }, tick + '%'));
+                root.appendChild(svg('text', { x: left - 6, y: y(tick) + 4, 'font-size': 13, 'text-anchor': 'end', fill: '#888' }, tick + '%'));
             }
             const step = Math.max(1, Math.ceil(categories.length / 8));
             categories.forEach((label, i) => {
                 if (i % step === 0 || i === categories.length - 1) {
-                    root.appendChild(svg('text', { x: x(i), y: height - 6, 'font-size': 11, 'text-anchor': 'middle', fill: '#999' }, label));
+                    root.appendChild(svg('text', { x: x(i), y: height - 6, 'font-size': 13, 'text-anchor': 'middle', fill: '#888' }, label));
                 }
             });
             for (const line of series) {
@@ -588,7 +588,7 @@
             const top = byWeek.get(current).rows.slice(0, 6);
             const categories = WEEKS.map((w) => (w.week === 0 ? 'Pre' : 'W' + w.week));
             const series = top.map((row, i) => ({ name: row.person, color: COLORS[i], data: teamHistory(row.team, 'title') }));
-            lineChart(document.getElementById('race'), categories, series, { height: 230, label: 'Title odds by week' });
+            lineChart(document.getElementById('race'), categories, series, { height: 200, label: 'Title odds by week' });
             const legend = document.getElementById('race-legend');
             legend.textContent = '';
             for (const line of series) {
@@ -675,7 +675,7 @@
                 lineChart(chart, categories, [
                     { name: 'Playoffs', color: '#1565c0', data: teamHistory(team, 'playoffs') },
                     { name: 'Title', color: '#ef6c00', data: teamHistory(team, 'title') },
-                ], { height: 170, label: row.person + ' odds by week' });
+                ], { height: 150, label: row.person + ' odds by week' });
                 const legend = el('div', { class: 'legend' });
                 for (const [name, color] of [['Playoffs', '#1565c0'], ['Title', '#ef6c00']]) {
                     const item = el('span');
@@ -688,10 +688,12 @@
                 body.appendChild(legend);
             }
             document.getElementById('sheet-back').hidden = false;
+            document.body.style.overflow = 'hidden';
         }
 
         function closeSheet() {
             document.getElementById('sheet-back').hidden = true;
+            document.body.style.overflow = '';
         }
 
         function renderCalibration() {

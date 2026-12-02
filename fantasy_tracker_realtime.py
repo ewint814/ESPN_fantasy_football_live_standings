@@ -44,6 +44,15 @@ from pick_odds import (
     pick_order,
     state_from_league,
 )
+from power_rankings import (
+    CALIBRATION,
+    SIMULATIONS as POWER_SIMULATIONS,
+    WeekView,
+    build as build_power,
+    league_average,
+    season_from_league,
+    to_json as power_json,
+)
 from nfl_utils import NFLSeasonHelper
 from constants import (
     UPDATE_INTERVAL_ACTIVE_GAMES,
@@ -59,6 +68,7 @@ from constants import (
     MOVES_REFRESH_SECONDS,
     PICKS_REFRESH_SECONDS,
     RECAP_LEAGUE_SECONDS,
+    POWER_REFRESH_SECONDS,
 )
 
 # Finished seasons, saved from /history/data.json so they load without ESPN.
@@ -110,6 +120,11 @@ class FantasyTracker:
         self.recaps: dict[tuple[int, int], Recap | None] = {}
         self.recap_lock = threading.Lock()
         self.recap_league: tuple[League | None, float] = (None, 0.0)
+        # Power rankings for each finished week, rebuilt when a week finishes or starts.
+        self.power_views: dict[int, WeekView] = {}
+        self.power_key: tuple[int, int, int] | None = None
+        self.power_building: bool = True
+        self.power_error: str = ''
         
         # Timezone for display
         self.eastern = pytz.timezone('America/New_York')
@@ -1040,6 +1055,22 @@ class FantasyTracker:
                 runs=SIMULATIONS,
             )
 
+        @self.app.route('/power')
+        def power() -> str:
+            views = self.power_views
+            message = ''
+            if not views:
+                message = self.power_error or "Crunching the numbers. Check back in a minute."
+            return render_template(
+                'power.html',
+                weeks=power_json(views),
+                year=self.power_key[0] if self.power_key else self.nfl_year,
+                building=self.power_building or not views,
+                message=message,
+                calibration=CALIBRATION,
+                runs=POWER_SIMULATIONS,
+            )
+
         @self.app.route('/manifest.webmanifest')
         def manifest() -> Response:
             payload = {
@@ -1214,6 +1245,62 @@ class FantasyTracker:
             self.recaps[key] = summary
         return summary
 
+    def _power_loop(self) -> None:
+        while True:
+            try:
+                self._refresh_power()
+            except Exception as exc:
+                logger.warning("Power rankings failed: %s", exc)
+                self.power_error = "ESPN isn't answering right now. Try again in a minute."
+            finally:
+                self.power_building = False
+            time.sleep(POWER_REFRESH_SECONDS)
+
+    def _refresh_power(self) -> None:
+        """Rebuild the power rankings when a week finishes or the next one starts."""
+        league = self._recap_league()
+        if league is None:
+            self.power_error = "ESPN isn't answering right now. Try again in a minute."
+            return
+        finished = self._finished_weeks(league)
+        played = finished[-1] if finished else 0
+        current = int(league.current_week or 0)
+        started = current > played and any(
+            box.home_score or box.away_score for box in league.box_scores(current)
+        )
+        year = int(league.year)
+
+        def boxes(week: int) -> list[Any]:
+            if week <= played:
+                return self._past_box_scores(league, year, week)
+            return list(league.box_scores(week))
+
+        season = season_from_league(
+            league,
+            _person,
+            played,
+            started,
+            boxes,
+            league_average(self.espn_records.get(year - 1)),
+        )
+        key = (season.year, season.played, season.set_weeks)
+        if key == self.power_key:
+            return
+        old_views: dict[int, WeekView] = {}
+        keep: dict[int, WeekView] = {}
+        if self.power_key is not None and self.power_key[0] == season.year:
+            old_views = self.power_views
+            keep = {week: view for week, view in old_views.items() if week < self.power_key[1]}
+        self.power_building = True
+
+        def publish(views: dict[int, WeekView]) -> None:
+            self.power_views = {**old_views, **views}
+
+        self.power_views = build_power(season, publish=publish, keep=keep)
+        self.power_key = key
+        self.power_error = ''
+        logger.info("Power rankings built through week %s", season.played)
+
     def _active_owners(self, final_places: Any) -> frozenset[str]:
         """People in this season's league, or the newest finished season's if ESPN is down."""
         league = self.league
@@ -1223,6 +1310,7 @@ class FantasyTracker:
 
     def _load_espn_history_then_moves(self) -> None:
         self._load_espn_history()
+        threading.Thread(target=self._power_loop, daemon=True).start()
         self._load_espn_moves()
         while True:
             time.sleep(MOVES_REFRESH_SECONDS)

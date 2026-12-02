@@ -23,6 +23,8 @@ MOVES_REFRESH_SECONDS = 3600
 PICKS_REFRESH_SECONDS = 120
 # How long the Recap page reuses its ESPN connection before checking the current week again.
 RECAP_LEAGUE_SECONDS = 3600
+# How often the Power page checks whether a week has finished or started.
+POWER_REFRESH_SECONDS = 1800
 
 # NFL Season configuration
 PLAYOFF_CUTOFF = 6  # Top 6 teams make playoffs

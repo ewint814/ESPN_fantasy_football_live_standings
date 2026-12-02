@@ -10,12 +10,15 @@ The model was tuned on every week of 2011-2025, each season played under its own
 - Weekly scores vary by the spread of each score from its team's strength, widened by
   SPREAD_WIDEN. Before there are enough scores, EARLY_SPREAD stands in.
 - The rest of the regular season and the playoffs are played SIMULATIONS times. Pick-your-
-  opponent weeks that haven't started are simulated with each picker taking the weakest
-  team left.
+  opponent weeks are simulated with each picker taking the weakest team left, until that
+  week starts or ESPN's matchups differ from the saved placeholder (PLACEHOLDER_FILE).
+  The league enters a week's picks all at once, so any change means that week is set.
 """
 
 from __future__ import annotations
 
+import json
+import os
 import random
 import statistics
 from collections.abc import Callable
@@ -39,6 +42,10 @@ SPREAD_MIN_SCORES = 25
 EARLIER_SOLVE_SECONDS = 10
 # Every view uses the same random draws, so differences between views aren't noise.
 SEED = 4242
+# ESPN's placeholder matchups for each season's unpicked pick weeks, saved before any picks.
+PLACEHOLDER_FILE = os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), "pick_placeholders.json"
+)
 
 # Model playoff chance (grouped by 10%) against how often those teams made it,
 # 2019-2025 with this model: [low %, high %, predictions, % that made it].
@@ -71,6 +78,8 @@ class Season:
     # Weeks whose matchups are final: finished weeks plus a started week.
     set_weeks: int = 0
     league_average: float = DEFAULT_LEAGUE_AVERAGE
+    # Pick weeks whose ESPN matchups no longer match the placeholder.
+    picked: frozenset[int] = frozenset()
 
     @property
     def teams(self) -> tuple[int, ...]:
@@ -277,7 +286,7 @@ def simulate(
         pairs: list[tuple[int, int]] | None = [
             (index[home], index[away]) for home, away in season.schedule[week - 1]
         ]
-        if rules.pick_weeks and week in PICK_WEEKS and week > known:
+        if _open_pick(season, upto, week, known):
             pairs = None
         pinned = {index[team]: score for team, score in (fixed or {}).items()}
         plan.append((week, mean, pairs, pinned if week == upto + 1 else {}))
@@ -349,13 +358,21 @@ def _known_through(season: Season, upto: int) -> int:
     return max(upto, season.set_weeks) if upto == season.played else upto
 
 
+def _open_pick(season: Season, upto: int, week: int, known: int) -> bool:
+    """A pick week still to be picked as of ``upto``; entered picks count only for the latest
+    view."""
+    if not (rules_for(season.year).pick_weeks and week in PICK_WEEKS and week > known):
+        return False
+    return not (upto == season.played and week in season.picked)
+
+
 def _race(season: Season, upto: int) -> Race:
     rules = rules_for(season.year)
     start = records(season, rules, upto)
     known = _known_through(season, upto)
     weeks: list[tuple[tuple[int, int], ...] | None] = []
     for week in range(upto + 1, season.regular_weeks + 1):
-        open_picks = rules.pick_weeks and week in PICK_WEEKS and week > known
+        open_picks = _open_pick(season, upto, week, known)
         weeks.append(None if open_picks else season.schedule[week - 1])
     return Race(
         teams=season.teams,
@@ -548,8 +565,11 @@ def season_from_league(
     started: bool,
     boxes: Callable[[int], list[Any]],
     league_average: float,
+    placeholders: dict[int, tuple[tuple[int, int], ...]] | None = None,
 ) -> Season:
-    """This season from ESPN, through the ``finished`` weeks."""
+    """This season from ESPN, through the ``finished`` weeks.
+
+    A week in ``placeholders`` whose ESPN matchups differ from it has its picks entered."""
     regular = int(league.settings.reg_season_count)
     teams = list(league.teams)
     schedule = []
@@ -583,7 +603,29 @@ def season_from_league(
         projected=projected,
         set_weeks=played + 1 if started and played < regular else played,
         league_average=league_average,
+        picked=frozenset(
+            week
+            for week, pairs in (placeholders or {}).items()
+            if 1 <= week <= regular
+            and len(schedule[week - 1]) == len(pairs)
+            and schedule[week - 1] != tuple(sorted(pairs))
+        ),
     )
+
+
+def load_placeholders(
+    year: int, path: str = PLACEHOLDER_FILE
+) -> dict[int, tuple[tuple[int, int], ...]]:
+    """The saved placeholder matchups for ``year``'s pick weeks, or none without a file."""
+    try:
+        with open(path, encoding="utf-8") as handle:
+            weeks = json.load(handle).get(str(year), {})
+    except (OSError, ValueError):
+        return {}
+    return {
+        int(week): tuple(sorted((min(a, b), max(a, b)) for a, b in pairs))
+        for week, pairs in weeks.items()
+    }
 
 
 def to_json(views: dict[int, WeekView]) -> list[dict[str, Any]]:

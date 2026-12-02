@@ -50,6 +50,7 @@ from power_rankings import (
     WeekView,
     build as build_power,
     league_average,
+    load_placeholders,
     season_from_league,
     to_json as power_json,
 )
@@ -120,9 +121,10 @@ class FantasyTracker:
         self.recaps: dict[tuple[int, int], Recap | None] = {}
         self.recap_lock = threading.Lock()
         self.recap_league: tuple[League | None, float] = (None, 0.0)
-        # Power rankings for each finished week, rebuilt when a week finishes or starts.
+        # Power rankings for each finished week, rebuilt when a week finishes or starts, or when
+        # a pick week's picks show up on ESPN.
         self.power_views: dict[int, WeekView] = {}
-        self.power_key: tuple[int, int, int] | None = None
+        self.power_key: tuple[int, int, int, frozenset[int]] | None = None
         self.power_building: bool = True
         self.power_error: str = ''
         
@@ -1282,8 +1284,9 @@ class FantasyTracker:
             started,
             boxes,
             league_average(self.espn_records.get(year - 1)),
+            load_placeholders(year),
         )
-        key = (season.year, season.played, season.set_weeks)
+        key = (season.year, season.played, season.set_weeks, season.picked)
         if key == self.power_key:
             return
         old_views: dict[int, WeekView] = {}

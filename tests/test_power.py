@@ -5,7 +5,9 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+import json
 import tempfile
+from dataclasses import replace
 from datetime import datetime
 from types import SimpleNamespace
 
@@ -24,6 +26,7 @@ from power_rankings import (
     Season,
     build,
     league_average,
+    load_placeholders,
     model,
     records,
     season_from_league,
@@ -131,6 +134,13 @@ def test_pick_weeks_are_simulated_until_set() -> None:
     set_weeks = simulate(state, 11, fit, runs=200, known_through=14)
     assert abs(sum(o.playoffs for o in open_weeks.values()) - 6) < 1e-9
     assert abs(sum(o.playoffs for o in set_weeks.values()) - 6) < 1e-9
+    # Picks entered on ESPN set those weeks, but only for the latest view.
+    picked = replace(state, picked=frozenset({12, 13, 14}))
+    assert simulate(picked, 11, fit, runs=200) == set_weeks
+    earlier = model(state, 10)
+    assert simulate(picked, 10, earlier, runs=200) == simulate(state, 10, earlier, runs=200)
+    one = replace(state, picked=frozenset({13}))
+    assert simulate(one, 11, fit, runs=200) == simulate(state, 11, fit, runs=200, known_through=13)
 
 
 def race(wins: dict, points: dict, weeks: tuple, top_half: bool = False) -> Race:
@@ -235,7 +245,31 @@ def test_season_from_espn() -> None:
     assert sorted(state.projected) == [1, 2, 3, 4, 5, 6]
     assert state.league_average == 123.0
     quiet = season_from_league(league, person, 5, False, league.box_scores, 123.0)
-    assert quiet.set_weeks == 5
+    assert quiet.set_weeks == 5 and quiet.picked == frozenset()
+
+
+def test_picks_show_up_when_espn_changes_the_placeholder() -> None:
+    league = fake_league(11)
+
+    def person(team: SimpleNamespace) -> str:
+        return f"P{team.team_id}"
+
+    same = {13: schedule()[12], 14: schedule()[13]}
+    path = os.path.join(tempfile.mkdtemp(), "placeholders.json")
+    with open(path, "w", encoding="utf-8") as handle:
+        json.dump({"2026": {str(w): [[b, a] for a, b in p] for w, p in same.items()}}, handle)
+    saved = load_placeholders(2026, path)
+    assert load_placeholders(2025, path) == {} and load_placeholders(2026, path + "x") == {}
+    waiting = season_from_league(league, person, 11, False, league.box_scores, 120.0, saved)
+    assert waiting.picked == frozenset()
+    moved = {**saved, 14: schedule()[0]}
+    picked = season_from_league(league, person, 11, False, league.box_scores, 120.0, moved)
+    assert picked.picked == frozenset({14}) and picked.set_weeks == 11
+    # A different number of games (a partial ESPN read) isn't taken as picks.
+    short = {13: saved[13] + ((13, 14),)}
+    assert (
+        season_from_league(league, person, 11, False, league.box_scores, 0, short).picked == set()
+    )
 
 
 def test_power_page() -> None:
@@ -279,6 +313,7 @@ def main() -> None:
     test_settle_only_proves_what_is_certain()
     test_build_and_breakdown()
     test_season_from_espn()
+    test_picks_show_up_when_espn_changes_the_placeholder()
     test_power_page()
     print("power ok")
 

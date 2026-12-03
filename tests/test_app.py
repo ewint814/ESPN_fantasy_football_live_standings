@@ -337,6 +337,56 @@ def test_version_tag() -> bool:
         return False
 
 
+def test_compression():
+    """Pages and JSON go out gzipped; small replies and live streams don't."""
+    print("\n🧪 Testing compression...")
+    try:
+        import gzip
+        import tempfile
+
+        import pytz
+        from flask import Flask, Response
+
+        from fantasy_tracker_realtime import FantasyTracker
+        from visit_log import VisitLog
+
+        eastern = pytz.timezone("America/New_York")
+        tracker = FantasyTracker.__new__(FantasyTracker)
+        tracker.app = Flask(__name__)
+        tracker.eastern = eastern
+        tracker.version = "a2ba9c4"
+        tracker.visit_log = VisitLog(os.path.join(tempfile.mkdtemp(), "visits.log"), eastern)
+        tracker._setup_routes()
+        page = "<tr><td>Team</td></tr>" * 500
+        tracker.app.add_url_rule("/big", "big", lambda: page)
+
+        def live() -> Response:
+            return Response(iter(["data: " + "x" * 2000 + "\n\n"]), mimetype="text/event-stream")
+
+        tracker.app.add_url_rule("/live", "live", live)
+        client = tracker.app.test_client()
+        accepts = {"Accept-Encoding": "gzip, deflate, br"}
+
+        response = client.get("/big", headers=accepts)
+        assert response.headers["Content-Encoding"] == "gzip"
+        assert "Accept-Encoding" in response.headers["Vary"]
+        assert int(response.headers["Content-Length"]) == len(response.data) < len(page) / 10
+        assert gzip.decompress(response.data).decode() == page
+        assert "Content-Encoding" not in client.get("/big").headers
+        assert client.get("/big").get_data(as_text=True) == page
+        small = client.get("/version", headers=accepts)
+        assert "Content-Encoding" not in small.headers
+        assert small.get_json() == {"version": "a2ba9c4"}
+        stream = client.get("/live", headers=accepts)
+        assert "Content-Encoding" not in stream.headers
+        assert stream.get_data(as_text=True).startswith("data: x")
+        print("  ✅ Big replies gzip; small ones, streams and non-gzip clients don't")
+        return True
+    except Exception as e:
+        print(f"  ❌ Compression test failed: {e}")
+        return False
+
+
 def test_config():
     """Test configuration module."""
     print("\n🧪 Testing configuration...")
@@ -407,6 +457,7 @@ def main():
     results.append(("Cut line", test_cut_line()))
     results.append(("History", test_history()))
     results.append(("Version tag", test_version_tag()))
+    results.append(("Compression", test_compression()))
 
     # Print summary
     print("\n" + "=" * 60)

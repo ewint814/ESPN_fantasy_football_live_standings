@@ -15,6 +15,7 @@ from flask import Flask, redirect, render_template, jsonify, request, Response, 
 from visit_log import VisitLog, register_visit_routes
 import threading
 import time
+import gzip
 import json
 from dataclasses import replace
 from espn_api.football import League
@@ -92,6 +93,11 @@ from constants import (
 SNAPSHOT_FILE = 'history_snapshot.json'
 # Finished seasons' moves, saved from /moves/data.json. The current season always comes from ESPN.
 MOVES_SNAPSHOT_FILE = 'moves_snapshot.json'
+# Responses worth gzipping: pages and JSON are 5-20x smaller compressed.
+COMPRESSIBLE = {'text/html', 'application/json', 'text/plain', 'text/css', 'application/javascript'}
+COMPRESS_MIN_BYTES = 1024
+# How often the warm-up thread rebuilds anything that went stale, so clicks never wait on it.
+WARM_SECONDS = 60
 # Finished seasons' rosters and player points, saved from /players/data.json.
 PLAYERS_SNAPSHOT_FILE = 'players_snapshot.json'
 # Draft boards from league_sheet.xlsx and each year's ADP (league_drafts.build_draft_snapshot).
@@ -193,6 +199,7 @@ class FantasyTracker:
         self._start_score_updates()
         threading.Thread(target=self._load_espn_history_then_moves, daemon=True).start()
         threading.Thread(target=self._players_loop, daemon=True).start()
+        threading.Thread(target=self._warm_loop, daemon=True).start()
     
     def _connect_to_espn(self) -> bool:
         """Connect to ESPN Fantasy Football API with timeout."""
@@ -890,6 +897,25 @@ class FantasyTracker:
     
     def _setup_routes(self) -> None:
         """Set up Flask routes with SSE support."""
+
+        @self.app.after_request
+        def compress(response: Response) -> Response:
+            if (
+                response.direct_passthrough
+                or response.is_streamed
+                or not 200 <= response.status_code < 300
+                or 'Content-Encoding' in response.headers
+                or response.mimetype not in COMPRESSIBLE
+                or 'gzip' not in request.headers.get('Accept-Encoding', '').lower()
+            ):
+                return response
+            data = response.get_data()
+            if len(data) < COMPRESS_MIN_BYTES:
+                return response
+            response.set_data(gzip.compress(data, compresslevel=6))
+            response.headers['Content-Encoding'] = 'gzip'
+            response.vary.add('Accept-Encoding')
+            return response
 
         @self.app.context_processor
         def deploy_version() -> Dict[str, str]:
@@ -1607,6 +1633,19 @@ class FantasyTracker:
             finally:
                 self.players_loading = False
             time.sleep(MOVES_REFRESH_SECONDS)
+
+    def _warm_loop(self) -> None:
+        """Build the slow views in the background so the first click doesn't wait for them."""
+        while True:
+            time.sleep(WARM_SECONDS)
+            try:
+                self._drafts_view()
+                self._players_view()
+                state = self._pick_state()
+                if state is not None:
+                    self._pick_board(state, (), Settings.read('', '', ''), False, False)
+            except Exception as exc:
+                logger.warning("Warm-up failed: %s", exc)
 
     def _players_view(self) -> dict[str, Any]:
         """Players and profiles from finished seasons, rebuilt when a season is added."""

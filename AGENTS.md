@@ -14,7 +14,7 @@ Events, no page reloads. Private league. Phone-first UI.
 
 - Tests run as scripts: `python tests/test_app.py`, `python tests/test_game_status.py`,
  `python tests/test_bracket.py`, `python tests/test_stats.py`, `python tests/test_visit_log.py`,
- `python tests/test_moves.py`, `python tests/test_power.py`
+ `python tests/test_moves.py`, `python tests/test_byollm.py`, `python tests/test_power.py`
 - Do NOT use pytest coverage as configured — `pyproject.toml` still points it
   at a `src/` tree that doesn't exist. Flat layout, no `src/` package. Ever.
 - Ruff: line length 100, target py311 (isort + bugbear on, E501 ignored).
@@ -30,6 +30,9 @@ Events, no page reloads. Private league. Phone-first UI.
 - "Currently playing" comes from the ESPN NFL scoreboard + Sleeper live flags —
   not ESPN fantasy's `game_played` heuristic. Overtime counts as playing until final.
 - If ESPN credentials fail, the dashboard shows an error banner — check cookies first.
+- BYOLLM (`/byollm`, `byollm.py`) exports everything the site computes. A new page or a
+ new computed stat gets a section (and read-me text) in `byollm.SECTIONS`;
+ `tests/test_byollm.py` fails while any page template has no section.
 
 ## League rules
 

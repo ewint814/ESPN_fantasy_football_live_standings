@@ -11,7 +11,7 @@ import requests
 from urllib.parse import urlencode
 from datetime import datetime
 from typing import Dict, List, Optional, Any, Generator
-from flask import Flask, render_template, jsonify, request, Response, stream_with_context
+from flask import Flask, redirect, render_template, jsonify, request, Response, stream_with_context
 from visit_log import VisitLog, register_visit_routes
 import threading
 import time
@@ -22,8 +22,9 @@ import pytz
 
 # Import local modules
 from config import Config
-from espn_history import _person, dump_snapshot, load_season, load_snapshot
-from league_history import SEASONS, active_people, finishes, season_views
+from byollm import Sources as ExportSources, export as byollm_export, raw_season
+from espn_history import _person, dump_snapshot, load_season, load_snapshot, read_history
+from league_history import SEASONS, active_people, champion, finishes, season_views
 from league_moves import dump_moves, load_moves, load_moves_snapshot, moves_view
 from league_recap import Recap, week_complete, week_recap
 from league_rivals import BOX_SCORE_FIRST_YEAR, matchup_weeks, rivals_json, weeks_to_dict
@@ -127,6 +128,8 @@ class FantasyTracker:
         self.power_key: tuple[int, int, int, frozenset[int]] | None = None
         self.power_building: bool = True
         self.power_error: str = ''
+        # One raw ESPN download at a time; each is ~20 ESPN requests.
+        self.raw_lock = threading.Lock()
         
         # Timezone for display
         self.eastern = pytz.timezone('America/New_York')
@@ -1073,6 +1076,51 @@ class FantasyTracker:
                 runs=POWER_SIMULATIONS,
             )
 
+        @self.app.route('/byollm')
+        def byollm() -> str:
+            first = min(season.year for season in SEASONS)
+            return render_template(
+                'byollm.html',
+                people=self._export_people(),
+                years=list(range(self.nfl_year, first - 1, -1)),
+                first_year=first,
+                nfl_year=self.nfl_year,
+            )
+
+        @self.app.route('/byollm/league.json')
+        def byollm_league() -> Response:
+            return self._export_response(None)
+
+        @self.app.route('/byollm/team.json')
+        def byollm_team() -> Any:
+            person = request.args.get('person', '')
+            if person not in self._export_people():
+                return jsonify({'error': 'Unknown manager.'}), 404
+            return self._export_response(person)
+
+        @self.app.route('/byollm/raw')
+        def byollm_raw_pick() -> Any:
+            year = request.args.get('year', '')
+            return redirect(f'/byollm/raw/{int(year)}.json' if year.isdigit() else '/byollm')
+
+        @self.app.route('/byollm/raw/<int:year>.json')
+        def byollm_raw(year: int) -> Any:
+            first = min(season.year for season in SEASONS)
+            if not first <= year <= self.nfl_year:
+                return jsonify({'error': 'No such season.'}), 404
+            if not self.config.espn_league_id or not self.config.espn_s2 or not self.config.espn_swid:
+                return jsonify({'error': "ESPN isn't connected."}), 503
+            with self.raw_lock:
+                league = self._past_league(year) if year < self.nfl_year else self._recap_league()
+                if league is None:
+                    return jsonify({'error': "ESPN isn't answering right now. Try again in a minute."}), 503
+                try:
+                    data = raw_season(league.espn_request.league_get, year)
+                except Exception as exc:
+                    logger.warning("Raw ESPN %s failed: %s", year, exc)
+                    return jsonify({'error': "ESPN isn't answering right now. Try again in a minute."}), 503
+            return self._download(data, f'espn_raw_{year}.json')
+
         @self.app.route('/manifest.webmanifest')
         def manifest() -> Response:
             payload = {
@@ -1310,6 +1358,62 @@ class FantasyTracker:
         if league is not None and getattr(league, 'teams', None):
             return frozenset(_person(team) for team in league.teams)
         return active_people(final_places)
+
+    def _export_people(self) -> list[str]:
+        """Managers for the BYOLLM picker: this season's first, then everyone else."""
+        active = self._active_owners(finishes(self.espn_titles))
+        names = {team.person for record in self.espn_records.values() for team in record.teams}
+        return sorted(names | active, key=lambda name: (name not in active, name))
+
+    def _export_sources(self) -> ExportSources:
+        """Everything the pages show, gathered for the BYOLLM download."""
+        current = None
+        recaps: dict[int, Recap | None] = {}
+        league = self._recap_league()
+        if league is not None:
+            year = int(league.year)
+            if year not in self.espn_records:
+                try:
+                    regular = int(getattr(league.settings, 'reg_season_count', 0) or 0) or None
+                    current = read_history(league.teams, year, champion(year), regular)[1]
+                except Exception as exc:
+                    logger.warning("BYOLLM current season failed: %s", exc)
+            try:
+                recaps = {week: self._week_recap(league, week) for week in self._finished_weeks(league)}
+            except Exception as exc:
+                logger.warning("BYOLLM recaps failed: %s", exc)
+        return ExportSources(
+            titles=self.espn_titles,
+            records=self.espn_records,
+            current=current,
+            moves=self.espn_moves,
+            active=self._active_owners(finishes(self.espn_titles)),
+            power=power_json(self.power_views),
+            power_year=self.power_key[0] if self.power_key else self.nfl_year,
+            recaps=recaps,
+            picks=self._pick_state(),
+            live=list(self.live_scores),
+            nfl_year=self.nfl_year,
+            week=self.current_week,
+        )
+
+    def _export_response(self, person: str | None) -> Response:
+        data = byollm_export(
+            self._export_sources(), person, datetime.now(self.eastern), self.version
+        )
+        stamp = datetime.now(self.eastern).strftime('%Y-%m-%d')
+        name = person.lower().replace(' ', '_') if person else 'league'
+        return self._download(data, f'byollm_{name}_{stamp}.json')
+
+    @staticmethod
+    def _download(data: Any, filename: str) -> Response:
+        response = Response(
+            json.dumps(data, ensure_ascii=False, separators=(',', ':')),
+            mimetype='application/json',
+        )
+        response.headers['Content-Disposition'] = f'attachment; filename="{filename}"'
+        response.headers['Cache-Control'] = 'no-store'
+        return response
 
     def _load_espn_history_then_moves(self) -> None:
         self._load_espn_history()

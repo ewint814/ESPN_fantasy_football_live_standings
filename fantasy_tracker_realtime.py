@@ -1464,13 +1464,14 @@ class FantasyTracker:
             old_views = self.power_views
             keep = {week: view for week, view in old_views.items() if week < self.power_key[1]}
         self.power_building = True
+        self.power_season = season
+        self.power_what_ifs = {}
 
         def publish(views: dict[int, WeekView]) -> None:
             self.power_views = {**old_views, **views}
 
         self.power_views = build_power(season, publish=publish, keep=keep)
         self.power_key = key
-        self.power_season = season
         self.power_what_ifs = {}
         self.power_error = ''
         logger.info("Power rankings built through week %s", season.played)

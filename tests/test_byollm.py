@@ -7,6 +7,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import json
 import tempfile
+import threading
 from datetime import datetime
 from typing import Any
 
@@ -15,8 +16,10 @@ from flask import Flask
 
 from byollm import SECTIONS, Sources, export, people, raw_season
 from espn_history import load_snapshot
+from league_drafts import draft_view, load_draft_snapshot
 from league_history import active_people, finishes
 from league_moves import load_moves_snapshot
+from league_players import load_players_snapshot, players_view
 from league_stats import head_to_head
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -29,12 +32,17 @@ def sources() -> Sources:
         titles, records = load_snapshot(handle.read())
     with open(os.path.join(ROOT, "moves_snapshot.json"), encoding="utf-8") as handle:
         moves = load_moves_snapshot(handle.read())
+    with open(os.path.join(ROOT, "players_snapshot.json"), encoding="utf-8") as handle:
+        seasons = load_players_snapshot(handle.read())
+    with open(os.path.join(ROOT, "draft_snapshot.json"), encoding="utf-8") as handle:
+        boards = load_draft_snapshot(handle.read())
+    active = active_people(finishes(titles))
     return Sources(
         titles=titles,
         records=records,
         current=None,
         moves=moves,
-        active=active_people(finishes(titles)),
+        active=active,
         power=[{"week": 1, "rows": [{"person": "Eli", "rank": 2}, {"person": "Noam", "rank": 1}]}],
         power_year=2026,
         recaps={},
@@ -42,6 +50,8 @@ def sources() -> Sources:
         live=[],
         nfl_year=2026,
         week=13,
+        drafts=draft_view(boards, seasons, records, 2026),
+        players=players_view(seasons, titles, records, moves, active),
     )
 
 
@@ -100,6 +110,14 @@ def test_team_export_is_filtered() -> None:
     assert data["head_to_head"] == json.loads(json.dumps(head_to_head(dict(src.records))[person]))
     assert data["power"]["weeks"] == [{"week": 1, "person": "Eli", "rank": 2}]
     assert all(row["of"] >= row["rank"] for row in data["weekly_scores"])
+    assert all(
+        row["person"] == person for teams in data["drafts"]["years"].values() for row in teams
+    )
+    assert all(row["person"] == person for row in data["drafts"]["steals"])
+    assert data["players"]["players"] and all(
+        line["person"] == person for row in data["players"]["players"] for line in row["seasons"]
+    )
+    assert data["players"]["profile"]["top"][0]["points"] > 0
 
 
 def test_raw_season() -> None:
@@ -151,6 +169,13 @@ def test_routes() -> None:
     tracker.power_views = {}
     tracker.power_key = None
     tracker.live_scores = []
+    tracker.espn_players = {}
+    tracker.draft_boards = {}
+    tracker.players_loading = False
+    tracker.players_version = 0
+    tracker.players_lock = threading.Lock()
+    tracker.players_cache = None
+    tracker.drafts_cache = None
     tracker._recap_league = lambda: None  # type: ignore[method-assign]
     tracker._pick_state = lambda: None  # type: ignore[method-assign]
     tracker._setup_routes()

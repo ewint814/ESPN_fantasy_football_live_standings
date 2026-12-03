@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Schmacked">
+    <meta name="theme-color" content="#333333">
+    {% if not view %}<meta http-equiv="refresh" content="20">{% endif %}
+    <title>Schmacked Drafts</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+            background: #f5f5f5;
+            min-height: 100vh;
+            color: #333;
+            line-height: 1.5;
+        }
+
+        .header {
+            background: white;
+            border-bottom: 1px solid #ddd;
+            padding: 24px 20px;
+            text-align: center;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header h1 { font-size: 2em; font-weight: 600; margin-bottom: 8px; }
+        .page-link { color: #333; font-weight: 600; font-size: 0.95em; }
+
+        .container { max-width: 1000px; margin: 0 auto; padding: 24px 20px 40px; }
+        .note { color: #666; font-size: 0.9em; margin-bottom: 14px; }
+        .block { margin: 0 0 26px; }
+        h2 { font-size: 1.05em; margin: 4px 0 10px; }
+
+        .card {
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.06);
+        }
+
+        .pad { padding: 12px 14px; }
+        .fine { color: #888; font-size: 0.78em; margin-top: 6px; }
+
+        .year-pick {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 12px;
+            font-size: 0.9em;
+            color: #666;
+        }
+
+        .year-pick select {
+            font-size: 1em;
+            padding: 4px 8px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            background: white;
+            color: #333;
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 30px;
+            height: 30px;
+            border-radius: 8px;
+            border: 1.5px solid currentColor;
+            font-weight: 800;
+            font-size: 0.82em;
+            flex-shrink: 0;
+        }
+
+        .badge.small { width: 26px; height: 26px; font-size: 0.75em; }
+        .badge.big { width: 42px; height: 42px; font-size: 1.05em; }
+        .g-a { color: #2e7d32; }
+        .g-b { color: #1565c0; }
+        .g-c { color: #ef6c00; }
+        .g-d { color: #c62828; }
+        .up { color: #2e7d32; }
+        .down { color: #c62828; }
+
+        .team {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            width: 100%;
+            padding: 10px 12px;
+            border: none;
+            border-top: 1px solid #eee;
+            background: transparent;
+            text-align: left;
+            font: inherit;
+            color: inherit;
+            cursor: pointer;
+        }
+
+        .team:first-child { border-top: none; }
+        .team:hover { background: #fafafa; }
+        .team-main { flex: 1; min-width: 0; }
+        .team-name { font-weight: 600; white-space: nowrap; }
+        .team-rec { color: #888; font-size: 0.85em; margin-left: 6px; white-space: nowrap; }
+
+        .team-best {
+            display: block;
+            color: #666;
+            font-size: 0.82em;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .team-side { text-align: right; flex-shrink: 0; }
+        .team-val { display: block; font-weight: 700; font-size: 0.9em; white-space: nowrap; }
+        .team-day { display: block; color: #888; font-size: 0.75em; white-space: nowrap; }
+
+        .table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.88em;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .table th,
+        .table td {
+            padding: 7px 8px;
+            border-bottom: 1px solid #eee;
+            text-align: left;
+            white-space: nowrap;
+        }
+
+        .table th {
+            font-size: 0.75em;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            color: #888;
+            font-weight: 600;
+        }
+
+        .table tr:last-child td { border-bottom: none; }
+
+        .toggle {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.9em;
+            color: #555;
+            margin-bottom: 12px;
+            cursor: pointer;
+        }
+
+        .toggle input { width: 18px; height: 18px; }
+
+        .two {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+            gap: 18px;
+        }
+
+        .hit {
+            display: flex;
+            gap: 8px;
+            align-items: baseline;
+            padding: 6px 0;
+            border-top: 1px solid #eee;
+            font-size: 0.86em;
+        }
+
+        .hit-year { width: 36px; color: #888; flex-shrink: 0; }
+        .hit-main { flex: 1; min-width: 0; }
+        .hit-name { font-weight: 600; white-space: nowrap; }
+        .hit-sub { color: #888; white-space: nowrap; }
+        .hit-val { font-weight: 700; flex-shrink: 0; }
+
+        .more {
+            margin-top: 8px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            background: white;
+            color: #333;
+            font: inherit;
+            font-size: 0.85em;
+            padding: 4px 10px;
+            cursor: pointer;
+        }
+
+        .chart svg { display: block; width: 100%; height: auto; }
+
+        details summary {
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 1.05em;
+        }
+
+        .bullets {
+            padding-left: 18px;
+            font-size: 0.88em;
+            color: #555;
+            margin-top: 10px;
+        }
+
+        .bullets li { margin-bottom: 6px; }
+
+        .sheet-back {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.35);
+            z-index: 300;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+        }
+
+        .sheet-back[hidden] { display: none; }
+
+        .sheet {
+            background: white;
+            width: 100%;
+            max-width: 560px;
+            max-height: 90vh;
+            overflow-y: auto;
+            border-radius: 16px 16px 0 0;
+            padding: 8px 14px 22px;
+        }
+
+        .sheet-grip {
+            width: 36px;
+            height: 4px;
+            border-radius: 2px;
+            background: #ccc;
+            margin: 0 auto 10px;
+        }
+
+        .sheet-top { display: flex; align-items: center; margin-bottom: 6px; }
+        .sheet-top h2 { flex: 1; margin: 0; }
+
+        .close {
+            border: none;
+            background: transparent;
+            font-size: 1.6em;
+            line-height: 1;
+            color: #666;
+            cursor: pointer;
+            padding: 0 4px;
+        }
+
+        .board-top { display: flex; gap: 10px; align-items: center; margin-bottom: 8px; }
+        .board-top div { font-size: 0.82em; color: #555; }
+
+        .pick {
+            display: grid;
+            grid-template-columns: 38px minmax(0, 1fr) 40px 62px;
+            gap: 6px;
+            align-items: center;
+            padding: 6px 0;
+            border-top: 1px solid #eee;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .pick.head {
+            font-size: 0.66em;
+            color: #888;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            border-top: none;
+        }
+
+        .pick-no { font-size: 0.75em; color: #888; }
+        .pick-name {
+            display: block;
+            font-weight: 600;
+            font-size: 0.9em;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .pick-sub { display: block; font-size: 0.7em; color: #888; }
+        .pick-split { display: block; font-size: 0.7em; color: #555; }
+        .pick-pts { font-size: 0.82em; color: #555; text-align: right; }
+        .pick-val { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+        .pick-val b { font-size: 0.78em; }
+
+        .bar {
+            position: relative;
+            width: 56px;
+            height: 5px;
+            background: #f0f0f0;
+            border-radius: 3px;
+        }
+
+        .bar .mid {
+            position: absolute;
+            left: 50%;
+            top: -2px;
+            width: 1px;
+            height: 9px;
+            background: #bbb;
+        }
+
+        .bar .fill { position: absolute; top: 0; height: 5px; border-radius: 3px; }
+
+        @media (max-width: 768px) {
+            .header { padding: 16px 12px; }
+            .header h1 { font-size: 1.35em; }
+            .container { padding: 12px 12px 28px; }
+            .two { grid-template-columns: minmax(0, 1fr); }
+            .table th, .table td { padding: 7px 5px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>Schmacked Drafts</h1>
+        <a class="page-link" href="/">Standings</a> · <a class="page-link" href="/history">History</a> · <a class="page-link" href="/moves">Moves</a> · <a class="page-link" href="/picks">Picks</a> · <a class="page-link" href="/power">Power</a> · <a class="page-link" href="/recap">Recap</a> · <a class="page-link" href="/rivals">Rivals</a> · <a class="page-link" href="/players">Players</a> · <a class="page-link" href="/byollm">BYOLLM</a>
+    </div>
+
+    <div class="container">
+        {% if not view %}
+        <p class="note">{% if loading %}Loading the draft boards and player points. Check back in a minute.{% else %}ESPN isn't answering right now. Try again in a minute.{% endif %}</p>
+        {% else %}
+        <div class="block">
+            <div class="year-pick">
+                <label for="year">Draft</label>
+                <select id="year"></select>
+                <span id="year-note"></span>
+            </div>
+            <div class="card" id="teams"></div>
+            <p class="fine">Letter and number = what the draft added (points per week) vs the league's average draft that year. Day = the draft-day grade from ADP alone, before any games. Tap a team for its board.</p>
+        </div>
+
+        <div class="block">
+            <h2 id="career-title"></h2>
+            <div class="card">
+                <table class="table">
+                    <thead>
+                        <tr><th>#</th><th>Drafter</th><th>Avg</th><th>Day</th><th>A drafts</th><th>Best</th></tr>
+                    </thead>
+                    <tbody id="career"></tbody>
+                </table>
+            </div>
+            <p class="fine">Avg = average draft grade. Day = average draft-day grade (ADP only, no injury or breakout luck).</p>
+        </div>
+
+        <div class="block">
+            <h2>Does the draft decide the season?</h2>
+            <div class="card pad">
+                <div class="chart" id="scatter"></div>
+                <p class="fine" id="scatter-note"></p>
+            </div>
+        </div>
+
+        <div class="block">
+            <label class="toggle"><input type="checkbox" id="hide-qb"> Hide QBs</label>
+            <div class="two">
+                <div class="card pad" id="list-steals"></div>
+                <div class="card pad" id="list-busts"></div>
+                <div class="card pad" id="list-values"></div>
+                <div class="card pad" id="list-reaches"></div>
+            </div>
+        </div>
+
+        <div class="block">
+            <div class="card pad">
+                <details>
+                    <summary>How each pick is graded</summary>
+                    <ul class="bullets">
+                        <li>Each player's season points become points per week above a replacement player at his position (the best one left after every team fills its starting lineup, flex included).</li>
+                        <li>Each draft slot has an expected value, learned from every pick in finished seasons (QB/RB/WR/TE and D/ST/K on separate curves, since late rounds are mostly D/ST and K). A pick's grade is what the player gave minus what that slot usually gives, so a 1st-rounder has to be great to score well, and a 12th-round hit counts big.</li>
+                        <li>ADP splits that grade in two, adding up exactly: <b>Day</b> = what a player at that ADP and position usually gives, minus what the slot gives (a steal or a reach on draft night, no luck), and <b>Market</b> = what he gave minus what his ADP predicted (injuries and breakouts). ADP is full-PPR, 12-team, from Fantasy Football Calculator, with half-PPR and standard filling in missing names.</li>
+                        <li>The draft-day grade adds up Day for a team's QB/RB/WR/TE picks. D/ST and K have no ADP split. Players nobody took in public mock drafts count as going just past the end of that year's ADP list.</li>
+                        <li>Per game (/G) is the same value per game played instead of per week, so an injured player's games count but his missed weeks don't. Shown for 4+ games; the grade stays per week, because missed weeks cost the team.</li>
+                        <li>A team's draft is the sum of its picks, compared with the league average that year. Letters: A+ is about 1.5 standard deviations above average; B is average; D and F are well below.</li>
+                        <li>Traded picks count for whoever made the pick. This season's grades use points so far and move every week.</li>
+                    </ul>
+                </details>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="sheet-back" id="sheet-back" hidden>
+        <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+            <div class="sheet-grip"></div>
+            <div class="sheet-top">
+                <h2 id="sheet-title"></h2>
+                <button type="button" class="close" id="sheet-close" aria-label="Close">×</button>
+            </div>
+            <div id="sheet-body"></div>
+        </div>
+    </div>
+
+    {% include "_version.html" %}
+    {% if view %}
+    <script>
+        const DATA = {{ view|tojson }};
+        const SHORT = 8;
+        const LONG = 20;
+        const years = Object.keys(DATA.years).map(Number).sort((a, b) => b - a);
+        const finished = years.filter((y) => y < DATA.current);
+        const select = document.getElementById('year');
+        const shown = { steals: SHORT, busts: SHORT, values: SHORT, reaches: SHORT };
+        let hideQb = false;
+
+        function el(tag, attrs, ...kids) {
+            const node = document.createElement(tag);
+            for (const [key, value] of Object.entries(attrs || {})) node.setAttribute(key, value);
+            for (const kid of kids) {
+                if (kid === null || kid === undefined || kid === '') continue;
+                node.append(kid instanceof Node ? kid : String(kid));
+            }
+            return node;
+        }
+
+        function signed(v) {
+            if (v === null || v === undefined) return '';
+            return Math.abs(v) < 0.05 ? '0.0' : (v > 0 ? '+' : '−') + Math.abs(v).toFixed(1);
+        }
+
+        function tone(v) { return v > 0.05 ? 'up' : v < -0.05 ? 'down' : ''; }
+
+        function badge(grade, size) {
+            const cls = grade[0] === 'A' ? 'g-a' : grade[0] === 'B' ? 'g-b' : grade[0] === 'C' ? 'g-c' : 'g-d';
+            return el('span', { class: `badge ${size || ''} ${cls}` }, grade);
+        }
+
+        function bar(v) {
+            const width = Math.min(50, (Math.abs(v) / 12) * 50);
+            const fill = el('div', { class: 'fill' });
+            fill.style.background = v > 0.05 ? '#2e7d32' : v < -0.05 ? '#c62828' : '#bbb';
+            fill.style.left = v >= 0 ? '50%' : `${50 - width}%`;
+            fill.style.width = `${width}%`;
+            return el('div', { class: 'bar' }, el('div', { class: 'mid' }), fill);
+        }
+
+        function teamPicks(year, index) {
+            return DATA.years[year].picks.filter((p) => p[0] === index);
+        }
+
+        function best(picks) { return picks.reduce((a, b) => (b[6] > a[6] ? b : a)); }
+        function worst(picks) { return picks.reduce((a, b) => (b[6] < a[6] ? b : a)); }
+
+        function renderTeams() {
+            const year = Number(select.value);
+            const live = year === DATA.current;
+            const box = document.getElementById('teams');
+            box.replaceChildren();
+            DATA.years[year].teams.forEach((team, index) => {
+                const picks = teamPicks(year, index);
+                const top = picks.length ? best(picks) : null;
+                const row = el('button', { type: 'button', class: 'team' },
+                    badge(team.grade),
+                    el('span', { class: 'team-main' },
+                        el('span', { class: 'team-name' }, team.person),
+                        !live && team.wins !== null ? el('span', { class: 'team-rec' }, `${team.wins}-${team.losses}`) : '',
+                        top ? el('span', { class: 'team-best' }, `Best pick: ${top[3]}, Rd ${top[1]}`) : ''),
+                    el('span', { class: 'team-side' },
+                        el('span', { class: `team-val ${tone(team.value)}` }, signed(team.value)),
+                        el('span', { class: 'team-day' }, `Day ${team.day_grade}`)));
+                row.addEventListener('click', () => openBoard(year, index));
+                box.append(row);
+            });
+            document.getElementById('year-note').textContent = live
+                ? `Through week ${DATA.weeks}. Grades still moving.`
+                : `${DATA.years[year].teams.length} teams · final`;
+        }
+
+        function openBoard(year, index) {
+            const team = DATA.years[year].teams[index];
+            const size = DATA.years[year].size;
+            const picks = teamPicks(year, index);
+            const body = document.getElementById('sheet-body');
+            body.replaceChildren();
+            const high = best(picks);
+            const low = worst(picks);
+            body.append(el('div', { class: 'board-top' }, badge(team.grade, 'big'),
+                el('div', {},
+                    `#${index + 1} of ${DATA.years[year].teams.length} in ${year}. ${signed(team.value)} pts/wk vs the league's average draft.`,
+                    el('br'),
+                    'Draft-day grade ', el('b', {}, team.day_grade), ` (${signed(team.day)} pts/wk on ADP alone).`,
+                    el('br'),
+                    `Best: ${high[3]} (Rd ${high[1]}). Worst: ${low[3]} (Rd ${low[1]}).`)));
+            body.append(el('div', { class: 'pick head' }, el('span', {}, 'Pick'), el('span', {}, 'Player'),
+                el('span', { style: 'text-align:right' }, 'Pts'), el('span', { style: 'text-align:right' }, 'vs slot')));
+            for (const p of picks) {
+                const [, round, overall, name, pos, pts, value, traded, adp, day, market, games, perGame] = p;
+                const kicker = pos === 'D/ST' || pos === 'K';
+                const sub = [pos];
+                if (adp !== null) sub.push(adp ? `ADP ${adp}` : 'no ADP');
+                if (!kicker) sub.push(`${games} G`);
+                if (traded) sub.push('via trade');
+                const split = day !== null && market !== null ? el('span', { class: 'pick-split' },
+                    'Day ', el('b', { class: tone(day) }, signed(day)),
+                    ' · Market ', el('b', { class: tone(market) }, signed(market)),
+                    perGame !== null ? ` · ${signed(perGame)}/G` : '') : '';
+                const slot = overall - (round - 1) * size;
+                body.append(el('div', { class: 'pick' },
+                    el('span', { class: 'pick-no' }, `${round}.${String(slot).padStart(2, '0')}`),
+                    el('span', {}, el('span', { class: 'pick-name' }, name),
+                        el('span', { class: 'pick-sub' }, sub.join(' · ')), split),
+                    el('span', { class: 'pick-pts' }, pts),
+                    el('span', { class: 'pick-val' }, el('b', { class: tone(value) }, signed(value)), bar(value))));
+            }
+            const live = year === DATA.current;
+            body.append(el('p', { class: 'fine' },
+                `Pick = round.pick (snake). Pts = ${live ? `points so far (${DATA.weeks} weeks)` : 'full-season points'}. vs slot = points per week above replacement, minus what that draft slot usually returns. Day + Market = vs slot. /G = vs slot per game played (4+ games).`));
+            document.getElementById('sheet-title').textContent = `${team.person}'s ${year} draft`;
+            document.getElementById('sheet-back').hidden = false;
+        }
+
+        function closeSheet() { document.getElementById('sheet-back').hidden = true; }
+        document.getElementById('sheet-close').addEventListener('click', closeSheet);
+        document.getElementById('sheet-back').addEventListener('click', (event) => {
+            if (event.target.id === 'sheet-back') closeSheet();
+        });
+        document.addEventListener('keydown', (event) => { if (event.key === 'Escape') closeSheet(); });
+
+        function renderCareer() {
+            const span = finished.length ? `${finished[finished.length - 1]}–${finished[0]}` : '';
+            document.getElementById('career-title').textContent = `Best drafters, ${span}`;
+            const body = document.getElementById('career');
+            body.replaceChildren();
+            DATA.career.forEach(([person, avg, day, drafts, aDrafts, bestGrade, bestYear], i) => {
+                body.append(el('tr', {},
+                    el('td', {}, i + 1),
+                    el('td', {}, el('b', {}, person)),
+                    el('td', {}, badge(avg, 'small')),
+                    el('td', {}, badge(day, 'small')),
+                    el('td', {}, `${aDrafts} of ${drafts}`),
+                    el('td', {}, `${bestGrade} in ${bestYear}`)));
+            });
+        }
+
+        function renderScatter() {
+            const W = 520, H = 260, L = 38, B = 34, T = 10, R = 10;
+            const xr = Math.max(45, ...DATA.scatter.map((d) => Math.abs(d[0])));
+            const yr = Math.max(25, ...DATA.scatter.map((d) => Math.abs(d[1])));
+            const x = (v) => L + ((v + xr) / (2 * xr)) * (W - L - R);
+            const y = (v) => T + (1 - (v + yr) / (2 * yr)) * (H - T - B);
+            const ns = 'http://www.w3.org/2000/svg';
+            const svg = document.createElementNS(ns, 'svg');
+            svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+            function add(tag, attrs, text) {
+                const node = document.createElementNS(ns, tag);
+                for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+                if (text !== undefined) node.textContent = text;
+                svg.append(node);
+            }
+            const step = (r) => (r > 30 ? 20 : 10);
+            for (let v = -Math.floor(yr / step(yr)) * step(yr); v <= yr; v += step(yr)) {
+                add('line', { x1: L, x2: W - R, y1: y(v), y2: y(v), stroke: v === 0 ? '#bbb' : '#eee' });
+                add('text', { x: L - 5, y: y(v) + 3, 'font-size': 10, 'text-anchor': 'end', fill: '#888' }, v > 0 ? `+${v}` : v);
+            }
+            for (let v = -Math.floor(xr / step(xr)) * step(xr); v <= xr; v += step(xr)) {
+                add('line', { x1: x(v), x2: x(v), y1: T, y2: H - B, stroke: v === 0 ? '#bbb' : '#eee' });
+                add('text', { x: x(v), y: H - B + 13, 'font-size': 10, 'text-anchor': 'middle', fill: '#888' }, v > 0 ? `+${v}` : v);
+            }
+            for (const [a, b] of DATA.scatter) {
+                add('circle', { cx: x(a), cy: y(b), r: 4, fill: '#1565c0', opacity: 0.65 });
+            }
+            add('text', { x: (L + W - R) / 2, y: H - 4, 'font-size': 11, 'text-anchor': 'middle', fill: '#555' }, "Draft value (pts/wk vs that year's league)");
+            document.getElementById('scatter').replaceChildren(svg);
+            const span = finished.length ? `${finished[finished.length - 1]}–${finished[0]}` : '';
+            const share = Math.round(DATA.r_pf * DATA.r_pf * 100);
+            document.getElementById('scatter-note').textContent =
+                `Up and down: the team's weekly scoring vs league average that season. One dot per team-season, ${span} (${DATA.scatter.length}). Correlation ${DATA.r_pf.toFixed(2)} with scoring, ${DATA.r_win.toFixed(2)} with win %: the draft explains about ${share}% of scoring; waivers, trades, lineups and luck do the rest.`;
+        }
+
+        const LISTS = [
+            ['steals', 'Biggest steals'],
+            ['busts', 'Biggest early busts (rounds 1–3)'],
+            ['values', 'Best draft-day values (vs ADP)'],
+            ['reaches', 'Biggest reaches (vs ADP)'],
+        ];
+
+        function renderLists() {
+            for (const [key, title] of LISTS) {
+                const rows = DATA.lists[hideQb ? `${key}_no_qb` : key] || [];
+                const box = document.getElementById(`list-${key}`);
+                box.replaceChildren(el('h2', {}, title));
+                for (const [year, person, round, name, pos, value, adp] of rows.slice(0, shown[key])) {
+                    box.append(el('div', { class: 'hit' },
+                        el('span', { class: 'hit-year' }, year),
+                        el('span', { class: 'hit-main' },
+                            el('span', { class: 'hit-name' }, name), ' ',
+                            el('span', { class: 'hit-sub' }, `${pos} · Rd ${round}${adp ? ` (ADP ${adp})` : ' (no ADP)'} · ${person}`)),
+                        el('span', { class: `hit-val ${tone(value)}` }, signed(value))));
+                }
+                if (rows.length > SHORT) {
+                    const more = el('button', { type: 'button', class: 'more' },
+                        shown[key] > SHORT ? `Show top ${SHORT}` : `Show top ${Math.min(LONG, rows.length)}`);
+                    more.addEventListener('click', () => {
+                        shown[key] = shown[key] > SHORT ? SHORT : LONG;
+                        renderLists();
+                    });
+                    box.append(more);
+                }
+            }
+        }
+
+        for (const year of years) {
+            select.append(el('option', { value: year }, year === DATA.current ? `${year} (so far)` : year));
+        }
+        select.value = years[0];
+        select.addEventListener('change', renderTeams);
+        document.getElementById('hide-qb').addEventListener('change', (event) => {
+            hideQb = event.target.checked;
+            renderLists();
+        });
+        renderTeams();
+        renderCareer();
+        renderScatter();
+        renderLists();
+    </script>
+    {% endif %}
+</body>
+</html>

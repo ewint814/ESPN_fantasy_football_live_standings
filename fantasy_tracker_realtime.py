@@ -25,7 +25,15 @@ from config import Config
 from byollm import Sources as ExportSources, export as byollm_export, raw_season
 from espn_history import _person, dump_snapshot, load_season, load_snapshot, read_history
 from league_history import SEASONS, active_people, champion, finishes, season_views
+from league_drafts import draft_view, load_draft_snapshot
 from league_moves import dump_moves, load_moves, load_moves_snapshot, moves_view
+from league_players import (
+    PlayerSeason,
+    dump_players,
+    load_player_season,
+    load_players_snapshot,
+    players_view,
+)
 from league_recap import Recap, week_complete, week_recap
 from league_rules import rules_for
 from league_rivals import BOX_SCORE_FIRST_YEAR, matchup_weeks, rivals_json, weeks_to_dict
@@ -78,6 +86,10 @@ from constants import (
 SNAPSHOT_FILE = 'history_snapshot.json'
 # Finished seasons' moves, saved from /moves/data.json. The current season always comes from ESPN.
 MOVES_SNAPSHOT_FILE = 'moves_snapshot.json'
+# Finished seasons' rosters and player points, saved from /players/data.json.
+PLAYERS_SNAPSHOT_FILE = 'players_snapshot.json'
+# Draft boards from league_sheet.xlsx and each year's ADP (league_drafts.build_draft_snapshot).
+DRAFT_SNAPSHOT_FILE = 'draft_snapshot.json'
 
 # Load environment variables
 load_dotenv()
@@ -129,6 +141,14 @@ class FantasyTracker:
         self.power_key: tuple[int, int, int, frozenset[int]] | None = None
         self.power_building: bool = True
         self.power_error: str = ''
+        # Finished seasons' players from the snapshot; this season's refreshed hourly.
+        self.espn_players: dict[int, PlayerSeason] = {}
+        self.draft_boards: dict[str, Any] = {}
+        self.players_loading: bool = True
+        self.players_version: int = 0
+        self.players_lock = threading.Lock()
+        self.players_cache: tuple[tuple[int, ...], dict[str, Any]] | None = None
+        self.drafts_cache: tuple[tuple[int, ...], dict[str, Any]] | None = None
         # One raw ESPN download at a time; each is ~20 ESPN requests.
         self.raw_lock = threading.Lock()
         
@@ -164,6 +184,7 @@ class FantasyTracker:
         # Start aggressive background updates for real-time experience
         self._start_score_updates()
         threading.Thread(target=self._load_espn_history_then_moves, daemon=True).start()
+        threading.Thread(target=self._players_loop, daemon=True).start()
     
     def _connect_to_espn(self) -> bool:
         """Connect to ESPN Fantasy Football API with timeout."""
@@ -1081,6 +1102,38 @@ class FantasyTracker:
                 runs=POWER_SIMULATIONS,
             )
 
+        @self.app.route('/drafts')
+        def drafts() -> str:
+            return render_template(
+                'drafts.html',
+                view=self._drafts_view(),
+                loading=self.players_loading,
+                nfl_year=self.nfl_year,
+            )
+
+        @self.app.route('/players')
+        def players() -> str:
+            view = self._players_view()
+            return render_template(
+                'players.html',
+                players=view.get('players', []),
+                people=sorted(view.get('profiles', {})),
+                teams=view.get('teams', {}),
+                years=sorted(year for year in self.espn_players if year < self.nfl_year),
+                loading=self.players_loading,
+            )
+
+        @self.app.route('/players/profiles.json')
+        def players_profiles() -> Response:
+            return jsonify(self._players_view().get('profiles', {}))
+
+        @self.app.route('/players/data.json')
+        def players_data() -> Response:
+            finished = {
+                year: season for year, season in self.espn_players.items() if year < self.nfl_year
+            }
+            return Response(dump_players(finished), mimetype='application/json')
+
         @self.app.route('/byollm')
         def byollm() -> str:
             first = min(season.year for season in SEASONS)
@@ -1400,6 +1453,8 @@ class FantasyTracker:
             live=list(self.live_scores),
             nfl_year=self.nfl_year,
             week=self.current_week,
+            drafts=self._drafts_view(),
+            players=self._players_view(),
         )
 
     def _export_response(self, person: str | None) -> Response:
@@ -1428,6 +1483,83 @@ class FantasyTracker:
             time.sleep(MOVES_REFRESH_SECONDS)
             self._load_moves_year(self.nfl_year)
             self._load_history_year(self.nfl_year)
+
+    def _players_loop(self) -> None:
+        """Snapshots first, then ESPN for missing finished seasons and this season, hourly."""
+        root = os.path.dirname(os.path.abspath(__file__))
+        try:
+            with open(os.path.join(root, DRAFT_SNAPSHOT_FILE), encoding='utf-8') as handle:
+                self.draft_boards = load_draft_snapshot(handle.read())
+        except Exception as exc:
+            logger.warning("Draft snapshot failed: %s", exc)
+        try:
+            with open(os.path.join(root, PLAYERS_SNAPSHOT_FILE), encoding='utf-8') as handle:
+                saved = load_players_snapshot(handle.read())
+            self.espn_players = {year: season for year, season in saved.items() if year < self.nfl_year}
+        except Exception as exc:
+            logger.warning("Players snapshot failed: %s", exc)
+        while True:
+            try:
+                if self.config.espn_league_id and self.config.espn_s2 and self.config.espn_swid:
+                    first = min(season.year for season in SEASONS)
+                    for year in range(first, self.nfl_year + 1):
+                        if year in self.espn_players and year < self.nfl_year:
+                            continue
+                        season = load_player_season(
+                            int(self.config.espn_league_id),
+                            self.config.espn_s2,
+                            self.config.espn_swid,
+                            year,
+                        )
+                        if season is not None:
+                            self.espn_players = {**self.espn_players, year: season}
+                            self.players_version += 1
+            except Exception as exc:
+                logger.warning("ESPN players failed: %s", exc)
+            finally:
+                self.players_loading = False
+            time.sleep(MOVES_REFRESH_SECONDS)
+
+    def _players_view(self) -> dict[str, Any]:
+        """Players and profiles from finished seasons, rebuilt when a season is added."""
+        finished = {
+            year: season for year, season in self.espn_players.items() if year < self.nfl_year
+        }
+        key = (*sorted(finished), *sorted(self.espn_records), len(self.espn_moves))
+        with self.players_lock:
+            if self.players_cache is not None and self.players_cache[0] == key:
+                return self.players_cache[1]
+        try:
+            view = players_view(
+                finished,
+                self.espn_titles,
+                self.espn_records,
+                self.espn_moves,
+                self._active_owners(finishes(self.espn_titles)),
+            )
+        except Exception as exc:
+            logger.warning("Players view failed: %s", exc)
+            return {}
+        with self.players_lock:
+            self.players_cache = (key, view)
+        return view
+
+    def _drafts_view(self) -> dict[str, Any]:
+        """Draft grades, rebuilt when this season's player points refresh."""
+        key = (*sorted(self.espn_records), self.players_version, len(self.espn_players))
+        with self.players_lock:
+            if self.drafts_cache is not None and self.drafts_cache[0] == key:
+                return self.drafts_cache[1]
+        if not self.draft_boards or not self.espn_players:
+            return {}
+        try:
+            view = draft_view(self.draft_boards, self.espn_players, self.espn_records, self.nfl_year)
+        except Exception as exc:
+            logger.warning("Draft grades failed: %s", exc)
+            return {}
+        with self.players_lock:
+            self.drafts_cache = (key, view)
+        return view
 
     def _load_history_year(self, year: int) -> None:
         """This season's final places, once ESPN has every playoff game.

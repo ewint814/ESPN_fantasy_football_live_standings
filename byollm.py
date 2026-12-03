@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass, fields, is_dataclass
+from dataclasses import dataclass, field, fields, is_dataclass
 from datetime import date, datetime
 from typing import Any
 
@@ -46,6 +46,15 @@ FIELDS: dict[str, str] = {
     "standings.rank": "Order by wins, then losses, then points. Playoff seeding has its own "
     "rules by year (see league.rules); the power section has playoff odds.",
     "seed": "Playoff seed, when the team made the winners' bracket.",
+    "value_vs_slot": "Draft pick's points per week above a replacement player, minus what "
+    "that draft slot usually returns. day + market = value_vs_slot.",
+    "day": "What a player at that ADP usually returns minus what the slot returns "
+    "(a steal or reach on draft night).",
+    "market": "What the player returned minus what his ADP predicted.",
+    "outcomes": "title, last (last place), loserfinal (losers' final), missed (missed playoffs).",
+    "late": "First on that roster in the championship week.",
+    "points_missed": "Players who got away: each later week, his points minus the weakest "
+    "starter he could have replaced, never below 0.",
 }
 
 
@@ -65,6 +74,8 @@ class Sources:
     live: list[dict[str, Any]]
     nfl_year: int
     week: int
+    drafts: Mapping[str, Any] = field(default_factory=dict)  # league_drafts.draft_view
+    players: Mapping[str, Any] = field(default_factory=dict)  # league_players.players_view
 
 
 @dataclass(frozen=True)
@@ -483,6 +494,117 @@ def _team_power(src: Sources, person: str) -> dict[str, Any]:
     return {"year": src.power_year, "weeks": weeks}
 
 
+DRAFT_PICK_FIELDS = (
+    "round", "overall", "player", "position", "points", "value_vs_slot", "via_trade", "adp",
+    "day", "market", "games", "value_per_game",
+)
+OUTCOMES = {"C": "title", "L": "last", "F": "loserfinal", "M": "missed"}
+
+
+def _draft_years(src: Sources, person: str | None) -> dict[str, Any]:
+    years = {}
+    for year, view in (src.drafts.get("years") or {}).items():
+        teams = view["teams"]
+        picks: dict[str, list[dict[str, Any]]] = {team["person"]: [] for team in teams}
+        for row in view["picks"]:
+            owner = teams[row[0]]["person"]
+            picks[owner].append(dict(zip(DRAFT_PICK_FIELDS, row[1:13], strict=True)))
+        years[year] = [
+            {**team, "picks": picks[team["person"]]}
+            for team in teams
+            if person is None or team["person"] == person
+        ]
+    return years
+
+
+def _hits(rows: list[list[Any]], value: str) -> list[dict[str, Any]]:
+    keys = ("year", "person", "round", "player", "position", value, "adp")
+    return [dict(zip(keys, row[:7], strict=True)) for row in rows]
+
+
+def _drafts(src: Sources) -> dict[str, Any]:
+    lists = src.drafts.get("lists") or {}
+    return {
+        "years": _draft_years(src, None),
+        "career": [
+            dict(zip(("person", "average_grade", "day_grade", "drafts", "a_drafts",
+                      "best_grade", "best_year"), row[:7], strict=True))
+            for row in src.drafts.get("career") or []
+        ],
+        "steals": _hits(lists.get("steals", []), "value_vs_slot"),
+        "early_busts": _hits(lists.get("busts", []), "value_vs_slot"),
+        "draft_day_values": _hits(lists.get("values", []), "day"),
+        "reaches": _hits(lists.get("reaches", []), "day"),
+        "draft_vs_scoring_correlation": src.drafts.get("r_pf"),
+        "draft_vs_win_pct_correlation": src.drafts.get("r_win"),
+    }
+
+
+def _team_drafts(src: Sources, person: str) -> dict[str, Any]:
+    whole = _drafts(src)
+    return {
+        "years": _draft_years(src, person),
+        "career": [row for row in whole["career"] if row["person"] == person],
+        **{
+            key: [row for row in whole[key] if row["person"] == person]
+            for key in ("steals", "early_busts", "draft_day_values", "reaches")
+        },
+    }
+
+
+def _player_rows(src: Sources, person: str | None) -> list[dict[str, Any]]:
+    rows = []
+    for player in src.players.get("players") or []:
+        seasons = [
+            {"year": year, "person": who,
+             "outcomes": [OUTCOMES[code] for code in codes], "late": bool(late)}
+            for year, who, codes, late in player["s"]
+            if person is None or who == person
+        ]
+        if seasons:
+            rows.append({"player": player["n"], "position": player["p"],
+                         "start_points": player["pts"], "seasons": seasons})
+    return rows
+
+
+PROFILE_FIELDS = {
+    "top": ("player", "position", "points", "weeks_started", "points_per_week"),
+    "per_week": ("player", "position", "points_per_week", "weeks_started", "points"),
+    "week": ("player", "position", "points", "year", "week"),
+    "bench": ("player", "position", "points", "weeks"),
+    "away": ("year", "player", "position", "how", "left_week", "went_to", "points_missed",
+             "weeks_better", "games_flipped"),
+}
+
+
+def _profile(profile: Mapping[str, Any]) -> dict[str, Any]:
+    views = profile["views"]
+    out: dict[str, Any] = {"titles": profile["titles"]}
+    for key, names in PROFILE_FIELDS.items():
+        out[key] = [dict(zip(names, row, strict=False)) for row in views["all-all"][key]]
+    out["most_seasons"] = [
+        dict(zip(("player", "position", "seasons", "years"), row, strict=False))
+        for row in views["seasons-all"]
+    ]
+    return out
+
+
+def _players(src: Sources) -> dict[str, Any]:
+    profiles = src.players.get("profiles") or {}
+    return {
+        "players": _player_rows(src, None),
+        "profiles": {who: _profile(profile) for who, profile in profiles.items()},
+    }
+
+
+def _team_players(src: Sources, person: str) -> dict[str, Any]:
+    profile = (src.players.get("profiles") or {}).get(person)
+    return {
+        "players": _player_rows(src, person),
+        "profile": _profile(profile) if profile else None,
+    }
+
+
 def _live(src: Sources) -> dict[str, Any]:
     return {"year": src.nfl_year, "week": src.week, "teams": src.live}
 
@@ -573,6 +695,22 @@ SECTIONS: tuple[Section, ...] = (
         "Power rankings and simulated playoff/bye/title odds by week.",
         _power,
         _team_power,
+    ),
+    Section(
+        "drafts",
+        "drafts",
+        "Draft grades 2019 on: every pick from the league sheet's boards, graded against "
+        "what that draft slot usually returns, with ADP splitting it into day and market.",
+        _drafts,
+        _team_drafts,
+    ),
+    Section(
+        "players",
+        "players",
+        "NFL players on end-of-season rosters 2011 on, with how those seasons ended, and each "
+        "manager's player profile (top scorers, best weeks, bench, players who got away).",
+        _players,
+        _team_players,
     ),
     Section("live", "dashboard", "This week's live scores and projections.", _live, _team_live),
 )

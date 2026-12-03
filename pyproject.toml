@@ -25,6 +25,7 @@ dependencies = [
     "python-dotenv>=1.0.1",
     "gunicorn>=22.0.0",
     "pytz>=2024.1",
+    "pulp>=2.9.0",
 ]
 
 [project.optional-dependencies]
@@ -73,7 +74,7 @@ warn_no_return = true
 follow_imports = "normal"
 
 [[tool.mypy.overrides]]
-module = ["espn_api.*"]
+module = ["espn_api.*", "pulp.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

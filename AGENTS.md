@@ -14,7 +14,8 @@ Events, no page reloads. Private league. Phone-first UI.
 
 - Tests run as scripts: `python tests/test_app.py`, `python tests/test_game_status.py`,
  `python tests/test_bracket.py`, `python tests/test_stats.py`, `python tests/test_visit_log.py`,
- `python tests/test_moves.py`
+ `python tests/test_moves.py`, `python tests/test_byollm.py`, `python tests/test_power.py`,
+ `python tests/test_players.py`, `python tests/test_drafts.py`
 - Do NOT use pytest coverage as configured — `pyproject.toml` still points it
   at a `src/` tree that doesn't exist. Flat layout, no `src/` package. Ever.
 - Ruff: line length 100, target py311 (isort + bugbear on, E501 ignored).
@@ -30,6 +31,31 @@ Events, no page reloads. Private league. Phone-first UI.
 - "Currently playing" comes from the ESPN NFL scoreboard + Sleeper live flags —
   not ESPN fantasy's `game_played` heuristic. Overtime counts as playing until final.
 - If ESPN credentials fail, the dashboard shows an error banner — check cookies first.
+- BYOLLM (`/byollm`, `byollm.py`) exports everything the site computes. A new page or a
+ new computed stat gets a section (and read-me text) in `byollm.SECTIONS`;
+ `tests/test_byollm.py` fails while any page template has no section.
+- Players (`/players`, `league_players.py`) and Drafts (`/drafts`, `league_drafts.py`) read
+ finished seasons from `players_snapshot.json` and `draft_snapshot.json`; the current season
+ comes from ESPN hourly. Refresh the players snapshot from `/players/data.json` after a season
+ ends. The draft snapshot is built offline with `league_drafts.build_draft_snapshot` from the
+ league's draft sheet (`league_sheet.xlsx`, needs `openpyxl`, not a runtime dependency) and
+ Fantasy Football Calculator ADP.
+- Power pick weeks: `power_rankings.PICK_TEMPERATURE` is fit on the league's real picks.
+ Refit it when a season's pick weeks finish.
+
+## League rules
+
+Confirmed by Eli. `league_rules.py` (`rules_for(year)`) is the source of truth;
+use it instead of hard-coding years.
+
+- 2011: 8 teams. 2012–2020: 10 teams. 2021 on: 12 teams.
+- 2011–2020: 4 playoff teams, no byes. 2021 on: 6 playoff teams, seeds 1–2 get byes.
+- 2011 playoff rounds are two weeks added together.
+- 2023 on: a second weekly game, the top-half game (top half of scores win). Bracket reseeds
+  after the first playoff week.
+- 2025 on: seeds 1–5 by record (points for breaks ties), 6 seed is the most points among
+  the rest (the points spot).
+- 2025 on: weeks 12–14 are pick-your-opponent weeks; see `pick_odds.py` for the pick orders.
 
 ## Working agreement
 

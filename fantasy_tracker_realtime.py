@@ -11,21 +11,32 @@ import requests
 from urllib.parse import urlencode
 from datetime import datetime
 from typing import Dict, List, Optional, Any, Generator
-from flask import Flask, render_template, jsonify, request, Response, stream_with_context
+from flask import Flask, redirect, render_template, jsonify, request, Response, stream_with_context
 from visit_log import VisitLog, register_visit_routes
 import threading
 import time
 import json
+from dataclasses import replace
 from espn_api.football import League
 from dotenv import load_dotenv
 import pytz
 
 # Import local modules
 from config import Config
-from espn_history import _person, dump_snapshot, load_season, load_snapshot
-from league_history import SEASONS, active_people, finishes, season_views
+from byollm import Sources as ExportSources, export as byollm_export, raw_season
+from espn_history import _person, dump_snapshot, load_season, load_snapshot, read_history
+from league_history import SEASONS, active_people, champion, finishes, season_views
+from league_drafts import draft_view, load_draft_snapshot
 from league_moves import dump_moves, load_moves, load_moves_snapshot, moves_view
+from league_players import (
+    PlayerSeason,
+    dump_players,
+    load_player_season,
+    load_players_snapshot,
+    players_view,
+)
 from league_recap import Recap, week_complete, week_recap
+from league_rules import rules_for
 from league_rivals import BOX_SCORE_FIRST_YEAR, matchup_weeks, rivals_json, weeks_to_dict
 from league_stats import stats_view
 from league_streaks import SHOWN_STREAKS, streaks_board
@@ -37,12 +48,27 @@ from pick_odds import (
     PickBoard,
     PickState,
     Settings,
+    lineup_projection,
     made_from_pairs,
     made_text,
     parse_made,
     pick_board,
     pick_order,
     state_from_league,
+)
+from power_rankings import (
+    CALIBRATION,
+    PICK_TEMPERATURE,
+    SIMULATIONS as POWER_SIMULATIONS,
+    Season as PowerSeason,
+    WeekView,
+    build as build_power,
+    league_average,
+    load_placeholders,
+    open_pick_weeks,
+    season_from_league,
+    to_json as power_json,
+    what_if,
 )
 from nfl_utils import NFLSeasonHelper
 from constants import (
@@ -59,12 +85,17 @@ from constants import (
     MOVES_REFRESH_SECONDS,
     PICKS_REFRESH_SECONDS,
     RECAP_LEAGUE_SECONDS,
+    POWER_REFRESH_SECONDS,
 )
 
 # Finished seasons, saved from /history/data.json so they load without ESPN.
 SNAPSHOT_FILE = 'history_snapshot.json'
 # Finished seasons' moves, saved from /moves/data.json. The current season always comes from ESPN.
 MOVES_SNAPSHOT_FILE = 'moves_snapshot.json'
+# Finished seasons' rosters and player points, saved from /players/data.json.
+PLAYERS_SNAPSHOT_FILE = 'players_snapshot.json'
+# Draft boards from league_sheet.xlsx and each year's ADP (league_drafts.build_draft_snapshot).
+DRAFT_SNAPSHOT_FILE = 'draft_snapshot.json'
 
 # Load environment variables
 load_dotenv()
@@ -110,6 +141,24 @@ class FantasyTracker:
         self.recaps: dict[tuple[int, int], Recap | None] = {}
         self.recap_lock = threading.Lock()
         self.recap_league: tuple[League | None, float] = (None, 0.0)
+        # Power rankings for each finished week, rebuilt when a week finishes or starts, or when
+        # a pick week's picks show up on ESPN.
+        self.power_views: dict[int, WeekView] = {}
+        self.power_key: tuple[Any, ...] | None = None
+        self.power_season: PowerSeason | None = None
+        self.power_what_ifs: dict[tuple[Any, ...], dict[str, Any]] = {}
+        self.power_building: bool = True
+        self.power_error: str = ''
+        # Finished seasons' players from the snapshot; this season's refreshed hourly.
+        self.espn_players: dict[int, PlayerSeason] = {}
+        self.draft_boards: dict[str, Any] = {}
+        self.players_loading: bool = True
+        self.players_version: int = 0
+        self.players_lock = threading.Lock()
+        self.players_cache: tuple[tuple[int, ...], dict[str, Any]] | None = None
+        self.drafts_cache: tuple[tuple[int, ...], dict[str, Any]] | None = None
+        # One raw ESPN download at a time; each is ~20 ESPN requests.
+        self.raw_lock = threading.Lock()
         
         # Timezone for display
         self.eastern = pytz.timezone('America/New_York')
@@ -143,6 +192,7 @@ class FantasyTracker:
         # Start aggressive background updates for real-time experience
         self._start_score_updates()
         threading.Thread(target=self._load_espn_history_then_moves, daemon=True).start()
+        threading.Thread(target=self._players_loop, daemon=True).start()
     
     def _connect_to_espn(self) -> bool:
         """Connect to ESPN Fantasy Football API with timeout."""
@@ -1040,6 +1090,145 @@ class FantasyTracker:
                 runs=SIMULATIONS,
             )
 
+        @self.app.route('/power')
+        def power() -> str:
+            views = self.power_views
+            message = ''
+            if not views:
+                message = self.power_error or "Crunching the numbers. Check back in a minute."
+            year = self.power_key[0] if self.power_key else self.nfl_year
+            rules = rules_for(year)
+            return render_template(
+                'power.html',
+                weeks=power_json(views),
+                year=year,
+                byes=rules.byes > 0,
+                spot=rules.points_seed and rules.playoff_teams == 6,
+                building=self.power_building or not views,
+                message=message,
+                calibration=CALIBRATION,
+                runs=POWER_SIMULATIONS,
+                temperature=PICK_TEMPERATURE,
+                what_if=self._what_if_weeks(),
+            )
+
+        @self.app.route('/power/whatif.json')
+        def power_what_if() -> tuple[Response, int] | Response:
+            season = self.power_season
+            if season is None or not self.power_views:
+                return jsonify({'error': 'Still crunching. Try again in a minute.'}), 503
+            try:
+                week = int(request.args.get('week', '0'))
+                pairs = tuple(
+                    (int(home), int(away))
+                    for home, away in (
+                        part.split('-') for part in request.args.get('pairs', '').split(',') if part
+                    )
+                )
+            except ValueError:
+                return jsonify({'error': 'Bad matchups'}), 400
+            key = (self.power_key, week, tuple(sorted(tuple(sorted(pair)) for pair in pairs)))
+            cached = self.power_what_ifs.get(key)
+            if cached is None:
+                try:
+                    odds = what_if(season, week, pairs)
+                except ValueError as exc:
+                    return jsonify({'error': str(exc)}), 400
+                cached = {
+                    'week': week,
+                    'odds': {
+                        str(team): {
+                            'playoffs': round(100 * chance.playoffs, 1),
+                            'bye': round(100 * chance.bye, 1),
+                            'title': round(100 * chance.title, 1),
+                            'top_five': round(100 * chance.top_five, 1),
+                            'points_spot': round(100 * chance.points_spot, 1),
+                        }
+                        for team, chance in odds.items()
+                    },
+                }
+                if len(self.power_what_ifs) >= 64:
+                    self.power_what_ifs.clear()
+                self.power_what_ifs[key] = cached
+            return jsonify(cached)
+
+        @self.app.route('/drafts')
+        def drafts() -> str:
+            return render_template(
+                'drafts.html',
+                view=self._drafts_view(),
+                loading=self.players_loading,
+                nfl_year=self.nfl_year,
+            )
+
+        @self.app.route('/players')
+        def players() -> str:
+            view = self._players_view()
+            return render_template(
+                'players.html',
+                players=view.get('players', []),
+                people=sorted(view.get('profiles', {})),
+                teams=view.get('teams', {}),
+                years=sorted(year for year in self.espn_players if year < self.nfl_year),
+                loading=self.players_loading,
+            )
+
+        @self.app.route('/players/profiles.json')
+        def players_profiles() -> Response:
+            return jsonify(self._players_view().get('profiles', {}))
+
+        @self.app.route('/players/data.json')
+        def players_data() -> Response:
+            finished = {
+                year: season for year, season in self.espn_players.items() if year < self.nfl_year
+            }
+            return Response(dump_players(finished), mimetype='application/json')
+
+        @self.app.route('/byollm')
+        def byollm() -> str:
+            first = min(season.year for season in SEASONS)
+            return render_template(
+                'byollm.html',
+                people=self._export_people(),
+                years=list(range(self.nfl_year, first - 1, -1)),
+                first_year=first,
+                nfl_year=self.nfl_year,
+            )
+
+        @self.app.route('/byollm/league.json')
+        def byollm_league() -> Response:
+            return self._export_response(None)
+
+        @self.app.route('/byollm/team.json')
+        def byollm_team() -> Any:
+            person = request.args.get('person', '')
+            if person not in self._export_people():
+                return jsonify({'error': 'Unknown manager.'}), 404
+            return self._export_response(person)
+
+        @self.app.route('/byollm/raw')
+        def byollm_raw_pick() -> Any:
+            year = request.args.get('year', '')
+            return redirect(f'/byollm/raw/{int(year)}.json' if year.isdigit() else '/byollm')
+
+        @self.app.route('/byollm/raw/<int:year>.json')
+        def byollm_raw(year: int) -> Any:
+            first = min(season.year for season in SEASONS)
+            if not first <= year <= self.nfl_year:
+                return jsonify({'error': 'No such season.'}), 404
+            if not self.config.espn_league_id or not self.config.espn_s2 or not self.config.espn_swid:
+                return jsonify({'error': "ESPN isn't connected."}), 503
+            with self.raw_lock:
+                league = self._past_league(year) if year < self.nfl_year else self._recap_league()
+                if league is None:
+                    return jsonify({'error': "ESPN isn't answering right now. Try again in a minute."}), 503
+                try:
+                    data = raw_season(league.espn_request.league_get, year)
+                except Exception as exc:
+                    logger.warning("Raw ESPN %s failed: %s", year, exc)
+                    return jsonify({'error': "ESPN isn't answering right now. Try again in a minute."}), 503
+            return self._download(data, f'espn_raw_{year}.json')
+
         @self.app.route('/manifest.webmanifest')
         def manifest() -> Response:
             payload = {
@@ -1214,6 +1403,101 @@ class FantasyTracker:
             self.recaps[key] = summary
         return summary
 
+    def _power_loop(self) -> None:
+        while True:
+            try:
+                self._refresh_power()
+            except Exception as exc:
+                logger.warning("Power rankings failed: %s", exc)
+                self.power_error = "ESPN isn't answering right now. Try again in a minute."
+            finally:
+                self.power_building = False
+            time.sleep(POWER_REFRESH_SECONDS)
+
+    def _refresh_power(self) -> None:
+        """Rebuild the power rankings when a week finishes or the next one starts."""
+        league = self._recap_league()
+        if league is None:
+            self.power_error = "ESPN isn't answering right now. Try again in a minute."
+            return
+        finished = self._finished_weeks(league)
+        played = finished[-1] if finished else 0
+        current = int(league.current_week or 0)
+        started = current > played and any(
+            box.home_score or box.away_score for box in league.box_scores(current)
+        )
+        year = int(league.year)
+
+        def boxes(week: int) -> list[Any]:
+            if week <= played:
+                return self._past_box_scores(league, year, week)
+            return list(league.box_scores(week))
+
+        season = season_from_league(
+            league,
+            _person,
+            played,
+            started,
+            boxes,
+            league_average(self.espn_records.get(year - 1)),
+            load_placeholders(year),
+        )
+        slots = dict(getattr(league.settings, 'position_slot_counts', {}) or {})
+        rest = {
+            week: {
+                int(team.team_id): lineup_projection(list(team.roster), slots, week, False)
+                for team in league.teams
+            }
+            for week in range(season.played + 2, season.regular_weeks + 1)
+        }
+        season = replace(season, rest=rest)
+        rest_key = tuple(
+            (week, team, round(value)) for week, teams in sorted(rest.items())
+            for team, value in sorted(teams.items())
+        )
+        key = (season.year, season.played, season.set_weeks, season.picked, rest_key)
+        if key == self.power_key:
+            return
+        old_views: dict[int, WeekView] = {}
+        keep: dict[int, WeekView] = {}
+        if self.power_key is not None and self.power_key[0] == season.year:
+            old_views = self.power_views
+            keep = {week: view for week, view in old_views.items() if week < self.power_key[1]}
+        self.power_building = True
+        self.power_season = season
+        self.power_what_ifs = {}
+
+        def publish(views: dict[int, WeekView]) -> None:
+            self.power_views = {**old_views, **views}
+
+        self.power_views = build_power(season, publish=publish, keep=keep)
+        self.power_key = key
+        self.power_what_ifs = {}
+        self.power_error = ''
+        logger.info("Power rankings built through week %s", season.played)
+
+    def _what_if_weeks(self) -> dict[str, Any] | None:
+        """The next open pick week's teams in its projected pick order, for the what-if."""
+        season = self.power_season
+        if season is None or not self.power_views:
+            return None
+        weeks = open_pick_weeks(season)
+        if not weeks:
+            return None
+        latest = self.power_views[max(self.power_views)]
+        standings = tuple(
+            row.team for row in sorted(
+                latest.rows,
+                key=lambda row: (-row.record.standing_wins, -row.record.points_for),
+            )
+        )
+        week = weeks[0]
+        return {
+            'week': week,
+            'order': list(pick_order(week, standings)),
+            'final': week == season.played + 1,
+        }
+
     def _active_owners(self, final_places: Any) -> frozenset[str]:
         """People in this season's league, or the newest finished season's if ESPN is down."""
         league = self.league
@@ -1221,13 +1505,149 @@ class FantasyTracker:
             return frozenset(_person(team) for team in league.teams)
         return active_people(final_places)
 
+    def _export_people(self) -> list[str]:
+        """Managers for the BYOLLM picker: this season's first, then everyone else."""
+        active = self._active_owners(finishes(self.espn_titles))
+        names = {team.person for record in self.espn_records.values() for team in record.teams}
+        return sorted(names | active, key=lambda name: (name not in active, name))
+
+    def _export_sources(self) -> ExportSources:
+        """Everything the pages show, gathered for the BYOLLM download."""
+        current = None
+        recaps: dict[int, Recap | None] = {}
+        league = self._recap_league()
+        if league is not None:
+            year = int(league.year)
+            if year not in self.espn_records:
+                try:
+                    regular = int(getattr(league.settings, 'reg_season_count', 0) or 0) or None
+                    current = read_history(league.teams, year, champion(year), regular)[1]
+                except Exception as exc:
+                    logger.warning("BYOLLM current season failed: %s", exc)
+            try:
+                recaps = {week: self._week_recap(league, week) for week in self._finished_weeks(league)}
+            except Exception as exc:
+                logger.warning("BYOLLM recaps failed: %s", exc)
+        return ExportSources(
+            titles=self.espn_titles,
+            records=self.espn_records,
+            current=current,
+            moves=self.espn_moves,
+            active=self._active_owners(finishes(self.espn_titles)),
+            power=power_json(self.power_views),
+            power_year=self.power_key[0] if self.power_key else self.nfl_year,
+            recaps=recaps,
+            picks=self._pick_state(),
+            live=list(self.live_scores),
+            nfl_year=self.nfl_year,
+            week=self.current_week,
+            drafts=self._drafts_view(),
+            players=self._players_view(),
+        )
+
+    def _export_response(self, person: str | None) -> Response:
+        data = byollm_export(
+            self._export_sources(), person, datetime.now(self.eastern), self.version
+        )
+        stamp = datetime.now(self.eastern).strftime('%Y-%m-%d')
+        name = person.lower().replace(' ', '_') if person else 'league'
+        return self._download(data, f'byollm_{name}_{stamp}.json')
+
+    @staticmethod
+    def _download(data: Any, filename: str) -> Response:
+        response = Response(
+            json.dumps(data, ensure_ascii=False, separators=(',', ':')),
+            mimetype='application/json',
+        )
+        response.headers['Content-Disposition'] = f'attachment; filename="{filename}"'
+        response.headers['Cache-Control'] = 'no-store'
+        return response
+
     def _load_espn_history_then_moves(self) -> None:
         self._load_espn_history()
+        threading.Thread(target=self._power_loop, daemon=True).start()
         self._load_espn_moves()
         while True:
             time.sleep(MOVES_REFRESH_SECONDS)
             self._load_moves_year(self.nfl_year)
             self._load_history_year(self.nfl_year)
+
+    def _players_loop(self) -> None:
+        """Snapshots first, then ESPN for missing finished seasons and this season, hourly."""
+        root = os.path.dirname(os.path.abspath(__file__))
+        try:
+            with open(os.path.join(root, DRAFT_SNAPSHOT_FILE), encoding='utf-8') as handle:
+                self.draft_boards = load_draft_snapshot(handle.read())
+        except Exception as exc:
+            logger.warning("Draft snapshot failed: %s", exc)
+        try:
+            with open(os.path.join(root, PLAYERS_SNAPSHOT_FILE), encoding='utf-8') as handle:
+                saved = load_players_snapshot(handle.read())
+            self.espn_players = {year: season for year, season in saved.items() if year < self.nfl_year}
+        except Exception as exc:
+            logger.warning("Players snapshot failed: %s", exc)
+        while True:
+            try:
+                if self.config.espn_league_id and self.config.espn_s2 and self.config.espn_swid:
+                    first = min(season.year for season in SEASONS)
+                    for year in range(first, self.nfl_year + 1):
+                        if year in self.espn_players and year < self.nfl_year:
+                            continue
+                        season = load_player_season(
+                            int(self.config.espn_league_id),
+                            self.config.espn_s2,
+                            self.config.espn_swid,
+                            year,
+                        )
+                        if season is not None:
+                            self.espn_players = {**self.espn_players, year: season}
+                            self.players_version += 1
+            except Exception as exc:
+                logger.warning("ESPN players failed: %s", exc)
+            finally:
+                self.players_loading = False
+            time.sleep(MOVES_REFRESH_SECONDS)
+
+    def _players_view(self) -> dict[str, Any]:
+        """Players and profiles from finished seasons, rebuilt when a season is added."""
+        finished = {
+            year: season for year, season in self.espn_players.items() if year < self.nfl_year
+        }
+        key = (*sorted(finished), *sorted(self.espn_records), len(self.espn_moves))
+        with self.players_lock:
+            if self.players_cache is not None and self.players_cache[0] == key:
+                return self.players_cache[1]
+        try:
+            view = players_view(
+                finished,
+                self.espn_titles,
+                self.espn_records,
+                self.espn_moves,
+                self._active_owners(finishes(self.espn_titles)),
+            )
+        except Exception as exc:
+            logger.warning("Players view failed: %s", exc)
+            return {}
+        with self.players_lock:
+            self.players_cache = (key, view)
+        return view
+
+    def _drafts_view(self) -> dict[str, Any]:
+        """Draft grades, rebuilt when this season's player points refresh."""
+        key = (*sorted(self.espn_records), self.players_version, len(self.espn_players))
+        with self.players_lock:
+            if self.drafts_cache is not None and self.drafts_cache[0] == key:
+                return self.drafts_cache[1]
+        if not self.draft_boards or not self.espn_players:
+            return {}
+        try:
+            view = draft_view(self.draft_boards, self.espn_players, self.espn_records, self.nfl_year)
+        except Exception as exc:
+            logger.warning("Draft grades failed: %s", exc)
+            return {}
+        with self.players_lock:
+            self.drafts_cache = (key, view)
+        return view
 
     def _load_history_year(self, year: int) -> None:
         """This season's final places, once ESPN has every playoff game.

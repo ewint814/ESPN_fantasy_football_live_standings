@@ -1,0 +1,68 @@
+"""League rules by season, confirmed by the commissioner. Change rules here, not in callers.
+
+- 2011: 8 teams. 2012-2020: 10 teams. From 2021: 12 teams.
+- 2011-2020: 4 playoff teams, no byes. From 2021: 6 playoff teams, seeds 1-2 get byes.
+- 2011's playoff rounds are two weeks added together.
+- From 2023, every regular-season week has a second game, the top-half game: the top
+  half of that week's scores get a win, the rest a loss. Points are not added again.
+- From 2023, the winners' bracket reseeds after the first playoff week.
+- From 2025, the points spot: seeds 1-5 go by record (points for breaks ties) and the
+  6 seed is the most points among everyone else.
+- From 2025, weeks 12-14 are pick-your-opponent weeks (pick orders in pick_odds.py).
+- The league's last week is NFL week 16 through 2020 and week 17 from 2021, when the
+  NFL went to 18 weeks.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+FIRST_SEASON = 2011
+TEN_TEAMS_FIRST_YEAR = 2012
+TWELVE_TEAMS_FIRST_YEAR = 2021
+SIX_TEAM_PLAYOFF_FIRST_YEAR = 2021
+TOP_HALF_FIRST_YEAR = 2023
+RESEED_FIRST_YEAR = 2023
+POINTS_SEED_FIRST_YEAR = 2025
+PICK_WEEKS_FIRST_YEAR = 2025
+NFL_18_WEEKS_FIRST_YEAR = 2021
+TWO_WEEK_PLAYOFF_YEARS = (2011,)
+
+
+@dataclass(frozen=True)
+class Rules:
+    """One season's rules."""
+
+    year: int
+    teams: int
+    playoff_teams: int
+    byes: int
+    two_week_rounds: bool
+    top_half_game: bool
+    reseeds: bool
+    points_seed: bool
+    pick_weeks: bool
+    last_nfl_week: int
+
+
+def rules_for(year: int) -> Rules:
+    """The rules a season was played under."""
+    if year >= TWELVE_TEAMS_FIRST_YEAR:
+        teams = 12
+    elif year >= TEN_TEAMS_FIRST_YEAR:
+        teams = 10
+    else:
+        teams = 8
+    six = year >= SIX_TEAM_PLAYOFF_FIRST_YEAR
+    return Rules(
+        year=year,
+        teams=teams,
+        playoff_teams=6 if six else 4,
+        byes=2 if six else 0,
+        two_week_rounds=year in TWO_WEEK_PLAYOFF_YEARS,
+        top_half_game=year >= TOP_HALF_FIRST_YEAR,
+        reseeds=year >= RESEED_FIRST_YEAR,
+        points_seed=year >= POINTS_SEED_FIRST_YEAR,
+        pick_weeks=year >= PICK_WEEKS_FIRST_YEAR,
+        last_nfl_week=17 if year >= NFL_18_WEEKS_FIRST_YEAR else 16,
+    )

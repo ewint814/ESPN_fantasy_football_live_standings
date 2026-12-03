@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Schmacked">
+    <meta name="theme-color" content="#333333">
+    {% if not players %}<meta http-equiv="refresh" content="20">{% endif %}
+    <title>Schmacked Players</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+            background: #f5f5f5;
+            min-height: 100vh;
+            color: #333;
+            line-height: 1.5;
+        }
+
+        .header {
+            background: white;
+            border-bottom: 1px solid #ddd;
+            padding: 24px 20px;
+            text-align: center;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header h1 { font-size: 2em; font-weight: 600; margin-bottom: 8px; }
+        .page-link { color: #333; font-weight: 600; font-size: 0.95em; }
+
+        .container { max-width: 1000px; margin: 0 auto; padding: 24px 20px 40px; }
+        .note { color: #666; font-size: 0.9em; margin-bottom: 14px; }
+        .fine { color: #888; font-size: 0.78em; margin-top: 6px; }
+        h2 { font-size: 1.05em; margin: 0 0 8px; }
+
+        .card {
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.06);
+        }
+
+        .pad { padding: 12px 14px; }
+
+        .switch { display: flex; gap: 6px; margin-bottom: 14px; }
+
+        .pill {
+            border: 1px solid #ccc;
+            border-radius: 999px;
+            background: white;
+            color: #333;
+            font: inherit;
+            font-size: 0.88em;
+            padding: 4px 14px;
+            cursor: pointer;
+        }
+
+        .pill.on { background: #333; border-color: #333; color: white; }
+
+        .filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+
+        select, input[type="search"] {
+            font: inherit;
+            font-size: 0.95em;
+            padding: 6px 10px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            background: white;
+            color: #333;
+        }
+
+        input[type="search"] { width: 100%; margin-bottom: 10px; }
+
+        .toggle {
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+            font-size: 0.86em;
+            color: #555;
+            margin-bottom: 12px;
+            cursor: pointer;
+        }
+
+        .toggle input { width: 18px; height: 18px; flex-shrink: 0; margin-top: 2px; }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 22px minmax(0, 1fr) repeat(4, 44px) 58px;
+            gap: 4px;
+            align-items: center;
+            padding: 8px 10px;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .grid.head { border-bottom: 1px solid #ddd; padding-top: 6px; padding-bottom: 6px; }
+
+        .sort {
+            border: none;
+            background: transparent;
+            font: inherit;
+            font-size: 0.72em;
+            font-weight: 600;
+            line-height: 1.15;
+            color: #888;
+            text-align: center;
+            cursor: pointer;
+            padding: 2px 0;
+        }
+
+        .sort.on { color: #1565c0; }
+        .label { font-size: 0.72em; color: #888; font-weight: 600; }
+
+        .player { border-bottom: 1px solid #eee; }
+        .player:last-child { border-bottom: none; }
+        .player .grid { cursor: pointer; }
+        .player .grid:hover { background: #fafafa; }
+        .rank { font-size: 0.75em; color: #888; }
+        .name { display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .sub { display: block; font-size: 0.75em; color: #888; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .num { text-align: center; font-weight: 600; }
+        .num.zero { color: #ccc; font-weight: 400; }
+        .num.hot { color: #1565c0; }
+        .num.pts { font-size: 0.82em; font-weight: 400; color: #555; }
+
+        .lines { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 10px 10px 36px; }
+
+        .line {
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            padding: 2px 7px;
+            font-size: 0.78em;
+            white-space: nowrap;
+        }
+
+        .line.title { border-color: #1565c0; }
+        .line.off { opacity: 0.5; }
+        .line span { color: #888; }
+
+        .more {
+            display: block;
+            margin: 12px auto 0;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            background: white;
+            color: #333;
+            font: inherit;
+            font-size: 0.88em;
+            padding: 6px 16px;
+            cursor: pointer;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+
+        .stat { display: flex; gap: 10px; align-items: center; padding: 10px 12px; min-width: 0; }
+        .stat-body { min-width: 0; }
+        .stat-label { font-size: 0.72em; color: #888; text-transform: uppercase; letter-spacing: 0.04em; }
+        .stat-value { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .stat-sub { font-size: 0.8em; color: #666; white-space: nowrap; }
+
+        .face {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            object-fit: cover;
+            background: #f0f0f0;
+            flex-shrink: 0;
+        }
+
+        .face.small { width: 26px; height: 26px; }
+
+        .lists {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+            gap: 16px;
+        }
+
+        .list-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+        .list-head h2 { flex: 1; }
+
+        .table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.86em;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .table th,
+        .table td {
+            padding: 6px 5px;
+            border-bottom: 1px solid #eee;
+            text-align: right;
+            white-space: nowrap;
+        }
+
+        .table th {
+            font-size: 0.72em;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            color: #888;
+            font-weight: 600;
+        }
+
+        .table th:first-child, .table td:first-child { text-align: left; }
+        .table tr:last-child td { border-bottom: none; }
+        .who { display: flex; align-items: center; gap: 6px; }
+        .who b { font-weight: 600; }
+        .who i { font-style: normal; color: #888; font-size: 0.85em; }
+        .wide { grid-column: 1 / -1; }
+        td.years-cell { white-space: normal; min-width: 72px; }
+        .years span { white-space: nowrap; }
+        .scroll { overflow-x: auto; }
+        .empty { color: #888; font-size: 0.86em; padding: 6px 0; }
+
+        @media (max-width: 768px) {
+            .header { padding: 16px 12px; }
+            .header h1 { font-size: 1.35em; }
+            .container { padding: 12px 12px 28px; }
+            .lists { grid-template-columns: minmax(0, 1fr); }
+            .stats { grid-template-columns: minmax(0, 1fr); }
+            .grid { grid-template-columns: 16px minmax(0, 1fr) repeat(4, 38px) 44px; gap: 3px; padding: 8px 6px; }
+            .lines { padding-left: 26px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>Schmacked Players</h1>
+        <a class="page-link" href="/">Standings</a> · <a class="page-link" href="/history">History</a> · <a class="page-link" href="/moves">Moves</a> · <a class="page-link" href="/picks">Picks</a> · <a class="page-link" href="/power">Power</a> · <a class="page-link" href="/recap">Recap</a> · <a class="page-link" href="/rivals">Rivals</a> · <a class="page-link" href="/drafts">Drafts</a> · <a class="page-link" href="/byollm">BYOLLM</a>
+    </div>
+
+    <div class="container">
+        {% if not players %}
+        <p class="note">{% if loading %}Loading rosters and player points. Check back in a minute.{% else %}ESPN isn't answering right now. Try again in a minute.{% endif %}</p>
+        {% else %}
+        <div class="switch">
+            <button type="button" class="pill on" id="show-players">Players</button>
+            <button type="button" class="pill" id="show-profiles">Profiles</button>
+        </div>
+
+        <div id="players-view">
+            <p class="note">Every NFL player on a league roster at season's end, and how those seasons ended.</p>
+            <input type="search" id="search" placeholder="Search any player" autocomplete="off">
+            <label class="toggle"><input type="checkbox" id="late" checked> <span id="late-label"></span></label>
+            <div class="card">
+                <div class="grid head" id="sort-head">
+                    <span class="label">#</span>
+                    <span class="label">Player</span>
+                    <button type="button" class="sort" data-key="C">Titles</button>
+                    <button type="button" class="sort" data-key="L">Last</button>
+                    <button type="button" class="sort" data-key="F">Losers' final</button>
+                    <button type="button" class="sort" data-key="M">Missed</button>
+                    <button type="button" class="sort" data-key="pts">Start pts</button>
+                </div>
+                <div id="rows"></div>
+            </div>
+            <button type="button" class="more" id="more">Load 25 more</button>
+            <p class="fine">Tap a column to sort, tap a player for his seasons. Titles, Last, Losers' final and Missed (playoffs) count end-of-season rosters, {{ years[0] }}–{{ years[-1] }}. Start pts = points in league starting lineups, from 2018, when weekly lineups begin.</p>
+        </div>
+
+        <div id="profiles-view" hidden>
+            <div class="filters">
+                <select id="person" aria-label="Person">
+                    {% for person in people %}<option value="{{ person }}">{{ person }}</option>{% endfor %}
+                </select>
+                <select id="phase" aria-label="Games">
+                    <option value="all">All games</option>
+                    <option value="regular">Regular season</option>
+                    <option value="playoffs">Playoffs</option>
+                    <option value="consolation">Consolation</option>
+                </select>
+                <select id="size" aria-label="League size">
+                    <option value="all">All seasons</option>
+                    <option value="10">10-team years</option>
+                    <option value="12">12-team years</option>
+                </select>
+            </div>
+            <div id="profile"><p class="note">Loading profiles…</p></div>
+        </div>
+        {% endif %}
+    </div>
+
+    {% include "_version.html" %}
+    {% if players %}
+    <script>
+        const PLAYERS = {{ players|tojson }};
+        const TEAMS = {{ teams|tojson }};
+        const YEARS = {{ years|tojson }};
+        const WEEKLY = `${Math.max(YEARS[0], 2018)}–${YEARS[YEARS.length - 1]}`;
+        const PAGE = 25;
+        const OUT = { C: 'Title', L: 'Last place', F: "Losers' final", M: 'Missed playoffs' };
+        const PHASE_NOTE = { all: '', regular: ', regular season', playoffs: ', playoffs', consolation: ', consolation games' };
+        let sortKey = 'C';
+        let ascending = false;
+        let limit = PAGE;
+        let open = null;
+        let profiles = null;
+
+        function el(tag, attrs, ...kids) {
+            const node = document.createElement(tag);
+            for (const [key, value] of Object.entries(attrs || {})) node.setAttribute(key, value);
+            for (const kid of kids) {
+                if (kid === null || kid === undefined || kid === '') continue;
+                node.append(kid instanceof Node ? kid : String(kid));
+            }
+            return node;
+        }
+
+        function counted(player, countLate) {
+            const c = { C: 0, L: 0, F: 0, M: 0 };
+            for (const [, , codes, late] of player.s) {
+                if (late && !countLate) continue;
+                for (const k of codes) c[k] += 1;
+            }
+            return { ...player, ...c };
+        }
+
+        function renderPlayers() {
+            const countLate = document.getElementById('late').checked;
+            const query = document.getElementById('search').value.trim().toLowerCase();
+            const all = PLAYERS.map((p) => counted(p, countLate));
+            const value = (p) => (sortKey === 'pts' ? p.pts : p[sortKey]);
+            const list = (query ? all.filter((p) => p.n.toLowerCase().includes(query)) : all)
+                .sort((a, b) => (ascending ? value(a) - value(b) : value(b) - value(a))
+                    || b.C - a.C || b.s.length - a.s.length || a.n.localeCompare(b.n));
+            const box = document.getElementById('rows');
+            box.replaceChildren();
+            list.slice(0, limit).forEach((p, i) => {
+                const seasons = p.s.length;
+                const num = (v, hot) => el('span', { class: `num ${v ? (hot ? 'hot' : '') : 'zero'}` }, v);
+                const row = el('div', { class: 'grid' },
+                    el('span', { class: 'rank' }, i + 1),
+                    el('span', {}, el('span', { class: 'name' }, p.n),
+                        el('span', { class: 'sub' }, `${p.p} · ${seasons} season${seasons === 1 ? '' : 's'}`)),
+                    num(p.C, true), num(p.L), num(p.F), num(p.M),
+                    el('span', { class: 'num pts' }, p.pts.toLocaleString()));
+                const wrap = el('div', { class: 'player' }, row);
+                if (open === p.id) {
+                    const lines = el('div', { class: 'lines' });
+                    for (const [year, who, codes, late] of p.s) {
+                        const off = late && !countLate;
+                        const text = codes ? codes.split('').map((k) => OUT[k]).join(', ') : 'Playoffs';
+                        lines.append(el('span', { class: `line ${codes.includes('C') && !off ? 'title' : ''} ${off ? 'off' : ''}` },
+                            el('b', {}, `${year} ${who || '?'}`),
+                            el('span', {}, ` · ${text}${late ? ' · added championship week' : ''}`)));
+                    }
+                    wrap.append(lines);
+                }
+                row.addEventListener('click', () => {
+                    open = open === p.id ? null : p.id;
+                    renderPlayers();
+                });
+                box.append(wrap);
+            });
+            if (!list.length) box.append(el('p', { class: 'empty pad' }, 'No player matches.'));
+            document.getElementById('more').hidden = list.length <= limit;
+            for (const button of document.querySelectorAll('.sort')) {
+                const on = button.dataset.key === sortKey;
+                button.classList.toggle('on', on);
+                button.textContent = button.dataset.label + (on ? (ascending ? ' ▲' : ' ▼') : '');
+            }
+        }
+
+        const lateTitles = PLAYERS.reduce((n, p) => n + p.s.filter(([, , codes, late]) => late && codes.includes('C')).length, 0);
+        document.getElementById('late-label').textContent =
+            `Count players first added in the championship week (${lateTitles} on title rosters)`;
+        for (const button of document.querySelectorAll('.sort')) {
+            button.dataset.label = button.textContent;
+            button.addEventListener('click', () => {
+                ascending = sortKey === button.dataset.key ? !ascending : false;
+                sortKey = button.dataset.key;
+                limit = PAGE;
+                renderPlayers();
+            });
+        }
+        document.getElementById('search').addEventListener('input', () => { limit = PAGE; renderPlayers(); });
+        document.getElementById('late').addEventListener('change', renderPlayers);
+        document.getElementById('more').addEventListener('click', () => { limit += PAGE; renderPlayers(); });
+
+        function face(id, size) {
+            let src;
+            if (id < 0) {
+                const abbr = TEAMS[-16000 - id];
+                if (!abbr) return '';
+                src = `https://a.espncdn.com/i/teamlogos/nfl/500/${abbr}.png`;
+            } else {
+                src = `https://a.espncdn.com/i/headshots/nfl/players/full/${id}.png`;
+            }
+            const img = el('img', { class: `face ${size || ''}`, src, alt: '', loading: 'lazy' });
+            img.addEventListener('error', () => { img.style.visibility = 'hidden'; });
+            return img;
+        }
+
+        function who(name, pos, id) {
+            return el('span', { class: 'who' }, face(id, 'small'), el('b', {}, name), el('i', {}, pos));
+        }
+
+        function yearList(text) {
+            const box = el('span', { class: 'years' });
+            text.split(', ').forEach((part, i) => box.append(i ? ', ' : '', el('span', {}, part)));
+            return box;
+        }
+
+        function stat(label, value, sub, id) {
+            return el('div', { class: 'card stat' }, id === undefined ? '' : face(id),
+                el('div', { class: 'stat-body' },
+                    el('div', { class: 'stat-label' }, label),
+                    el('div', { class: 'stat-value' }, value),
+                    sub ? el('div', { class: 'stat-sub' }, sub) : ''));
+        }
+
+        function list(title, note, headers, rows, extra, wide) {
+            const box = el('div', { class: `card pad ${wide ? 'wide' : ''}` });
+            box.append(el('div', { class: 'list-head' }, el('h2', {}, title), extra || ''));
+            if (!rows.length) {
+                box.append(el('p', { class: 'empty' }, 'Nothing here for these filters.'));
+            } else {
+                const table = el('table', { class: 'table' },
+                    el('thead', {}, el('tr', {}, ...headers.map((h) => el('th', {}, h)))),
+                    el('tbody', {}, ...rows.map((cells) => el('tr', {}, ...cells.map((c) =>
+                        el('td', c instanceof Node && c.classList.contains('years') ? { class: 'years-cell' } : {}, c))))));
+                box.append(wide ? el('div', { class: 'scroll' }, table) : table);
+            }
+            box.append(el('p', { class: 'fine' }, note));
+            return box;
+        }
+
+        let hideKickers = false;
+
+        function renderProfile() {
+            const box = document.getElementById('profile');
+            if (!profiles) return;
+            const person = document.getElementById('person').value;
+            const phase = document.getElementById('phase').value;
+            const size = document.getElementById('size').value;
+            const profile = profiles[person];
+            if (!profile) {
+                box.replaceChildren(el('p', { class: 'note' }, 'No profile for this person yet.'));
+                return;
+            }
+            const view = profile.views[`${phase}-${size}`] || {};
+            const top = view.top || [];
+            const best = (view.week || [])[0];
+            const span = `${WEEKLY}${PHASE_NOTE[phase]}${size === 'all' ? '' : `, ${size}-team years`}`;
+            const pts = (v) => v.toLocaleString(undefined, { maximumFractionDigits: 1, minimumFractionDigits: 1 });
+
+            const stats = el('div', { class: 'stats' },
+                stat('Titles', profile.titles.length, profile.titles.join(', ')),
+                top.length ? stat('Top scorer for you', top[0][0], `${pts(top[0][2])} pts in ${top[0][3]} starts`, top[0][5])
+                    : stat('Top scorer for you', '–'),
+                best ? stat('Best single week', best[0], `${pts(best[2])} pts · ${best[3]} wk ${best[4]}`, best[5])
+                    : stat('Best single week', '–'));
+
+            const seasonsKey = `${hideKickers ? 'seasons_skill' : 'seasons'}-${size}`;
+            const kickerToggle = el('label', { class: 'toggle', style: 'margin:0' },
+                el('input', Object.assign({ type: 'checkbox', id: 'hide-k' }, hideKickers ? { checked: '' } : {})),
+                'Hide D/ST and K');
+            kickerToggle.querySelector('input').addEventListener('change', (event) => {
+                hideKickers = event.target.checked;
+                renderProfile();
+            });
+
+            const lists = el('div', { class: 'lists' },
+                list('Top scorers for you', `Points while in ${person}'s starting lineup, ${span}.`,
+                    ['Player', 'Wks', 'Pts/wk', 'Pts'],
+                    top.map(([n, p, total, weeks, ppw, id]) => [who(n, p, id), weeks, pts(ppw), pts(total)])),
+                list('Best points per week', `Average per start, 5+ starts, ${span}.`,
+                    ['Player', 'Wks', 'Pts/wk'],
+                    (view.per_week || []).map(([n, p, ppw, weeks, , id]) => [who(n, p, id), weeks, pts(ppw)])),
+                list('Best single weeks', `Starting slots, ${span}.`,
+                    ['Player', 'Year · Wk', 'Pts'],
+                    (view.week || []).map(([n, p, total, year, week, id]) => [who(n, p, id), `${year} · ${week}`, pts(total)])),
+                list('Most points left on the bench', `Bench points, ${span}.`,
+                    ['Player', 'Wks', 'Pts'],
+                    (view.bench || []).map(([n, p, total, weeks, id]) => [who(n, p, id), weeks, pts(total)])),
+                list('Most seasons on the team', `Any week on the roster, ${YEARS[0]}–${YEARS[YEARS.length - 1]}${size === 'all' ? '' : `, ${size}-team years`}. Weekly rosters start in 2018; before that, end-of-season rosters.`,
+                    ['Player', 'Seasons', 'Years'],
+                    (profile.views[seasonsKey] || []).map(([n, p, count, years, id]) => [who(n, p, id), count, yearList(years)]),
+                    kickerToggle),
+                list('Players who got away',
+                    `Left ${person}'s roster mid-season (dropped or traded). Missed = each later week, his points over the weakest starter he could have replaced, added up. Flipped = losses that would have been wins. ${span}.`,
+                    ['Player', 'Missed', 'Flipped', 'Wks', 'Year · Left', 'How', 'Went to'],
+                    (view.away || []).map(([year, n, p, how, left, to, missed, weeks, flipped, id]) =>
+                        [who(n, p, id), pts(missed), flipped, weeks, `${year} · wk ${left}`, how, to || '–']),
+                    '', true));
+            box.replaceChildren(stats, lists);
+        }
+
+        async function showProfiles() {
+            document.getElementById('players-view').hidden = true;
+            document.getElementById('profiles-view').hidden = false;
+            document.getElementById('show-players').classList.remove('on');
+            document.getElementById('show-profiles').classList.add('on');
+            if (location.hash !== '#profiles') history.replaceState(null, '', '#profiles');
+            if (!profiles) {
+                try {
+                    const response = await fetch('/players/profiles.json');
+                    profiles = await response.json();
+                } catch (error) {
+                    document.getElementById('profile').replaceChildren(
+                        el('p', { class: 'note' }, "Couldn't load profiles. Refresh to try again."));
+                    return;
+                }
+            }
+            renderProfile();
+        }
+
+        function showPlayers() {
+            document.getElementById('players-view').hidden = false;
+            document.getElementById('profiles-view').hidden = true;
+            document.getElementById('show-players').classList.add('on');
+            document.getElementById('show-profiles').classList.remove('on');
+            history.replaceState(null, '', location.pathname);
+        }
+
+        document.getElementById('show-players').addEventListener('click', showPlayers);
+        document.getElementById('show-profiles').addEventListener('click', showProfiles);
+        for (const id of ['person', 'phase', 'size']) {
+            document.getElementById(id).addEventListener('change', renderProfile);
+        }
+        renderPlayers();
+        if (location.hash === '#profiles') showProfiles();
+    </script>
+    {% endif %}
+</body>
+</html>

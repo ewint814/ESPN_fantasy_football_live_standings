@@ -14,7 +14,8 @@ Events, no page reloads. Private league. Phone-first UI.
 
 - Tests run as scripts: `python tests/test_app.py`, `python tests/test_game_status.py`,
  `python tests/test_bracket.py`, `python tests/test_stats.py`, `python tests/test_visit_log.py`,
- `python tests/test_moves.py`, `python tests/test_byollm.py`, `python tests/test_power.py`
+ `python tests/test_moves.py`, `python tests/test_byollm.py`, `python tests/test_power.py`,
+ `python tests/test_players.py`, `python tests/test_drafts.py`
 - Do NOT use pytest coverage as configured — `pyproject.toml` still points it
   at a `src/` tree that doesn't exist. Flat layout, no `src/` package. Ever.
 - Ruff: line length 100, target py311 (isort + bugbear on, E501 ignored).
@@ -33,6 +34,14 @@ Events, no page reloads. Private league. Phone-first UI.
 - BYOLLM (`/byollm`, `byollm.py`) exports everything the site computes. A new page or a
  new computed stat gets a section (and read-me text) in `byollm.SECTIONS`;
  `tests/test_byollm.py` fails while any page template has no section.
+- Players (`/players`, `league_players.py`) and Drafts (`/drafts`, `league_drafts.py`) read
+ finished seasons from `players_snapshot.json` and `draft_snapshot.json`; the current season
+ comes from ESPN hourly. Refresh the players snapshot from `/players/data.json` after a season
+ ends. The draft snapshot is built offline with `league_drafts.build_draft_snapshot` from the
+ league's draft sheet (`league_sheet.xlsx`, needs `openpyxl`, not a runtime dependency) and
+ Fantasy Football Calculator ADP.
+- Power pick weeks: `power_rankings.PICK_TEMPERATURE` is fit on the league's real picks.
+ Refit it when a season's pick weeks finish.
 
 ## League rules
 

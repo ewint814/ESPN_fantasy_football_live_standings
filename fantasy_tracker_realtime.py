@@ -27,6 +27,7 @@ from espn_history import _person, dump_snapshot, load_season, load_snapshot, rea
 from league_history import SEASONS, active_people, champion, finishes, season_views
 from league_moves import dump_moves, load_moves, load_moves_snapshot, moves_view
 from league_recap import Recap, week_complete, week_recap
+from league_rules import rules_for
 from league_rivals import BOX_SCORE_FIRST_YEAR, matchup_weeks, rivals_json, weeks_to_dict
 from league_stats import stats_view
 from league_streaks import SHOWN_STREAKS, streaks_board
@@ -1066,10 +1067,14 @@ class FantasyTracker:
             message = ''
             if not views:
                 message = self.power_error or "Crunching the numbers. Check back in a minute."
+            year = self.power_key[0] if self.power_key else self.nfl_year
+            rules = rules_for(year)
             return render_template(
                 'power.html',
                 weeks=power_json(views),
-                year=self.power_key[0] if self.power_key else self.nfl_year,
+                year=year,
+                byes=rules.byes > 0,
+                spot=rules.points_seed and rules.playoff_teams == 6,
                 building=self.power_building or not views,
                 message=message,
                 calibration=CALIBRATION,

@@ -99,6 +99,9 @@ class Odds:
     playoffs: float
     bye: float
     title: float
+    # With the points spot (2025-): seeds 1-5 by record, and the 6 seed by points.
+    top_five: float = 0.0
+    points_spot: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -298,6 +301,9 @@ def simulate(
     made = [0] * count
     byes = [0] * count
     titles = [0] * count
+    top_five = [0] * count
+    points_spot = [0] * count
+    spot_seed = rules.points_seed and rules.playoff_teams == 6
 
     def game(first: int, second: int) -> int:
         return first if gauss(late[first], spread) > gauss(late[second], spread) else second
@@ -328,9 +334,21 @@ def simulate(
             made[team] += 1
             if place < rules.byes:
                 byes[team] += 1
+            if spot_seed:
+                if place < 5:
+                    top_five[team] += 1
+                else:
+                    points_spot[team] += 1
         titles[_bracket(rules, seeds, game)] += 1
     return {
-        team: Odds(made[i] / runs, byes[i] / runs, titles[i] / runs) for i, team in enumerate(teams)
+        team: Odds(
+            made[i] / runs,
+            byes[i] / runs,
+            titles[i] / runs,
+            top_five[i] / runs,
+            points_spot[i] / runs,
+        )
+        for i, team in enumerate(teams)
     }
 
 
@@ -643,6 +661,8 @@ def to_json(views: dict[int, WeekView]) -> list[dict[str, Any]]:
                 "playoffs": _points(row.odds.playoffs),
                 "bye": _points(row.odds.bye),
                 "title": _points(row.odds.title),
+                "top_five": _points(row.odds.top_five),
+                "points_spot": _points(row.odds.points_spot),
                 "wins": row.record.wins,
                 "losses": row.record.losses,
                 "ties": row.record.ties,

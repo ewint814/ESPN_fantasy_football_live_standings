@@ -103,19 +103,17 @@
             border: none;
             background: transparent;
             font: inherit;
-            font-size: 0.66em;
+            font-size: 0.72em;
             font-weight: 600;
+            line-height: 1.15;
             color: #888;
-            text-transform: uppercase;
-            letter-spacing: 0.03em;
             text-align: center;
             cursor: pointer;
             padding: 2px 0;
-            white-space: nowrap;
         }
 
         .sort.on { color: #1565c0; }
-        .label { font-size: 0.66em; color: #888; text-transform: uppercase; letter-spacing: 0.03em; font-weight: 600; }
+        .label { font-size: 0.72em; color: #888; font-weight: 600; }
 
         .player { border-bottom: 1px solid #eee; }
         .player:last-child { border-bottom: none; }
@@ -218,6 +216,8 @@
         .who b { font-weight: 600; }
         .who i { font-style: normal; color: #888; font-size: 0.85em; }
         .wide { grid-column: 1 / -1; }
+        td.years-cell { white-space: normal; min-width: 72px; }
+        .years span { white-space: nowrap; }
         .scroll { overflow-x: auto; }
         .empty { color: #888; font-size: 0.86em; padding: 6px 0; }
 
@@ -227,7 +227,7 @@
             .container { padding: 12px 12px 28px; }
             .lists { grid-template-columns: minmax(0, 1fr); }
             .stats { grid-template-columns: minmax(0, 1fr); }
-            .grid { grid-template-columns: 18px minmax(0, 1fr) repeat(4, 34px) 46px; gap: 3px; padding: 8px 6px; }
+            .grid { grid-template-columns: 16px minmax(0, 1fr) repeat(4, 38px) 44px; gap: 3px; padding: 8px 6px; }
             .lines { padding-left: 26px; }
         }
     </style>
@@ -257,14 +257,14 @@
                     <span class="label">Player</span>
                     <button type="button" class="sort" data-key="C">Titles</button>
                     <button type="button" class="sort" data-key="L">Last</button>
-                    <button type="button" class="sort" data-key="F">L. final</button>
+                    <button type="button" class="sort" data-key="F">Losers' final</button>
                     <button type="button" class="sort" data-key="M">Missed</button>
                     <button type="button" class="sort" data-key="pts">Start pts</button>
                 </div>
                 <div id="rows"></div>
             </div>
             <button type="button" class="more" id="more">Load 25 more</button>
-            <p class="fine">Tap a column to sort, tap a player for his seasons. Titles, Last, L. final (losers' final) and Missed (playoffs) count end-of-season rosters, {{ years[0] }}–{{ years[-1] }}. Start pts = points in league starting lineups, from 2018, when weekly lineups begin.</p>
+            <p class="fine">Tap a column to sort, tap a player for his seasons. Titles, Last, Losers' final and Missed (playoffs) count end-of-season rosters, {{ years[0] }}–{{ years[-1] }}. Start pts = points in league starting lineups, from 2018, when weekly lineups begin.</p>
         </div>
 
         <div id="profiles-view" hidden>
@@ -404,6 +404,12 @@
             return el('span', { class: 'who' }, face(id, 'small'), el('b', {}, name), el('i', {}, pos));
         }
 
+        function yearList(text) {
+            const box = el('span', { class: 'years' });
+            text.split(', ').forEach((part, i) => box.append(i ? ', ' : '', el('span', {}, part)));
+            return box;
+        }
+
         function stat(label, value, sub, id) {
             return el('div', { class: 'card stat' }, id === undefined ? '' : face(id),
                 el('div', { class: 'stat-body' },
@@ -420,7 +426,8 @@
             } else {
                 const table = el('table', { class: 'table' },
                     el('thead', {}, el('tr', {}, ...headers.map((h) => el('th', {}, h)))),
-                    el('tbody', {}, ...rows.map((cells) => el('tr', {}, ...cells.map((c) => el('td', {}, c))))));
+                    el('tbody', {}, ...rows.map((cells) => el('tr', {}, ...cells.map((c) =>
+                        el('td', c instanceof Node && c.classList.contains('years') ? { class: 'years-cell' } : {}, c))))));
                 box.append(wide ? el('div', { class: 'scroll' }, table) : table);
             }
             box.append(el('p', { class: 'fine' }, note));
@@ -477,13 +484,13 @@
                     (view.bench || []).map(([n, p, total, weeks, id]) => [who(n, p, id), weeks, pts(total)])),
                 list('Most seasons on the team', `Any week on the roster, ${YEARS[0]}–${YEARS[YEARS.length - 1]}${size === 'all' ? '' : `, ${size}-team years`}. Weekly rosters start in 2018; before that, end-of-season rosters.`,
                     ['Player', 'Seasons', 'Years'],
-                    (profile.views[seasonsKey] || []).map(([n, p, count, years, id]) => [who(n, p, id), count, years]),
+                    (profile.views[seasonsKey] || []).map(([n, p, count, years, id]) => [who(n, p, id), count, yearList(years)]),
                     kickerToggle),
                 list('Players who got away',
                     `Left ${person}'s roster mid-season (dropped or traded). Missed = each later week, his points over the weakest starter he could have replaced, added up. Flipped = losses that would have been wins. ${span}.`,
-                    ['Player', 'Year · Left', 'How', 'Went to', 'Missed', 'Wks', 'Flipped'],
+                    ['Player', 'Missed', 'Flipped', 'Wks', 'Year · Left', 'How', 'Went to'],
                     (view.away || []).map(([year, n, p, how, left, to, missed, weeks, flipped, id]) =>
-                        [who(n, p, id), `${year} · wk ${left}`, how, to || '–', pts(missed), weeks, flipped]),
+                        [who(n, p, id), pts(missed), flipped, weeks, `${year} · wk ${left}`, how, to || '–']),
                     '', true));
             box.replaceChildren(stats, lists);
         }

@@ -16,6 +16,7 @@ from visit_log import VisitLog, register_visit_routes
 import threading
 import time
 import json
+from dataclasses import replace
 from espn_api.football import League
 from dotenv import load_dotenv
 import pytz
@@ -47,6 +48,7 @@ from pick_odds import (
     PickBoard,
     PickState,
     Settings,
+    lineup_projection,
     made_from_pairs,
     made_text,
     parse_made,
@@ -56,13 +58,17 @@ from pick_odds import (
 )
 from power_rankings import (
     CALIBRATION,
+    PICK_TEMPERATURE,
     SIMULATIONS as POWER_SIMULATIONS,
+    Season as PowerSeason,
     WeekView,
     build as build_power,
     league_average,
     load_placeholders,
+    open_pick_weeks,
     season_from_league,
     to_json as power_json,
+    what_if,
 )
 from nfl_utils import NFLSeasonHelper
 from constants import (
@@ -138,7 +144,9 @@ class FantasyTracker:
         # Power rankings for each finished week, rebuilt when a week finishes or starts, or when
         # a pick week's picks show up on ESPN.
         self.power_views: dict[int, WeekView] = {}
-        self.power_key: tuple[int, int, int, frozenset[int]] | None = None
+        self.power_key: tuple[Any, ...] | None = None
+        self.power_season: PowerSeason | None = None
+        self.power_what_ifs: dict[tuple[Any, ...], dict[str, Any]] = {}
         self.power_building: bool = True
         self.power_error: str = ''
         # Finished seasons' players from the snapshot; this season's refreshed hourly.
@@ -1100,7 +1108,49 @@ class FantasyTracker:
                 message=message,
                 calibration=CALIBRATION,
                 runs=POWER_SIMULATIONS,
+                temperature=PICK_TEMPERATURE,
+                what_if=self._what_if_weeks(),
             )
+
+        @self.app.route('/power/whatif.json')
+        def power_what_if() -> tuple[Response, int] | Response:
+            season = self.power_season
+            if season is None or not self.power_views:
+                return jsonify({'error': 'Still crunching. Try again in a minute.'}), 503
+            try:
+                week = int(request.args.get('week', '0'))
+                pairs = tuple(
+                    (int(home), int(away))
+                    for home, away in (
+                        part.split('-') for part in request.args.get('pairs', '').split(',') if part
+                    )
+                )
+            except ValueError:
+                return jsonify({'error': 'Bad matchups'}), 400
+            key = (self.power_key, week, tuple(sorted(tuple(sorted(pair)) for pair in pairs)))
+            cached = self.power_what_ifs.get(key)
+            if cached is None:
+                try:
+                    odds = what_if(season, week, pairs)
+                except ValueError as exc:
+                    return jsonify({'error': str(exc)}), 400
+                cached = {
+                    'week': week,
+                    'odds': {
+                        str(team): {
+                            'playoffs': round(100 * chance.playoffs, 1),
+                            'bye': round(100 * chance.bye, 1),
+                            'title': round(100 * chance.title, 1),
+                            'top_five': round(100 * chance.top_five, 1),
+                            'points_spot': round(100 * chance.points_spot, 1),
+                        }
+                        for team, chance in odds.items()
+                    },
+                }
+                if len(self.power_what_ifs) >= 64:
+                    self.power_what_ifs.clear()
+                self.power_what_ifs[key] = cached
+            return jsonify(cached)
 
         @self.app.route('/drafts')
         def drafts() -> str:
@@ -1392,7 +1442,20 @@ class FantasyTracker:
             league_average(self.espn_records.get(year - 1)),
             load_placeholders(year),
         )
-        key = (season.year, season.played, season.set_weeks, season.picked)
+        slots = dict(getattr(league.settings, 'position_slot_counts', {}) or {})
+        rest = {
+            week: {
+                int(team.team_id): lineup_projection(list(team.roster), slots, week, False)
+                for team in league.teams
+            }
+            for week in range(season.played + 2, season.regular_weeks + 1)
+        }
+        season = replace(season, rest=rest)
+        rest_key = tuple(
+            (week, team, round(value)) for week, teams in sorted(rest.items())
+            for team, value in sorted(teams.items())
+        )
+        key = (season.year, season.played, season.set_weeks, season.picked, rest_key)
         if key == self.power_key:
             return
         old_views: dict[int, WeekView] = {}
@@ -1407,8 +1470,32 @@ class FantasyTracker:
 
         self.power_views = build_power(season, publish=publish, keep=keep)
         self.power_key = key
+        self.power_season = season
+        self.power_what_ifs = {}
         self.power_error = ''
         logger.info("Power rankings built through week %s", season.played)
+
+    def _what_if_weeks(self) -> dict[str, Any] | None:
+        """The next open pick week's teams in its projected pick order, for the what-if."""
+        season = self.power_season
+        if season is None or not self.power_views:
+            return None
+        weeks = open_pick_weeks(season)
+        if not weeks:
+            return None
+        latest = self.power_views[max(self.power_views)]
+        standings = tuple(
+            row.team for row in sorted(
+                latest.rows,
+                key=lambda row: (-row.record.standing_wins, -row.record.points_for),
+            )
+        )
+        week = weeks[0]
+        return {
+            'week': week,
+            'order': list(pick_order(week, standings)),
+            'final': week == season.played + 1,
+        }
 
     def _active_owners(self, final_places: Any) -> frozenset[str]:
         """People in this season's league, or the newest finished season's if ESPN is down."""

@@ -6,18 +6,23 @@ The model was tuned on every week of 2011-2025, each season played under its own
   blended in. Week 0 uses last season's league average for everyone.
 - ESPN's projection for next week is blended in (ESPN_NEXT_WEEK for next week,
   ESPN_LATER_WEEKS for every week after it). Tested on 2019-2025, the years ESPN
-  keeps projections for.
+  keeps projections for. For the latest week only, the weeks after next use each
+  roster's best lineup from ESPN's rest-of-season projections instead (injured reserve and
+  suspended players left out); ESPN doesn't keep those for past weeks, so that part is
+  untested.
 - Weekly scores vary by the spread of each score from its team's strength, widened by
   SPREAD_WIDEN. Before there are enough scores, EARLY_SPREAD stands in.
 - The rest of the regular season and the playoffs are played SIMULATIONS times. Pick-your-
-  opponent weeks are simulated with each picker taking the weakest team left, until that
-  week starts or ESPN's matchups differ from the saved placeholder (PLACEHOLDER_FILE).
-  The league enters a week's picks all at once, so any change means that week is set.
+  opponent weeks are simulated until that week starts or ESPN's matchups differ from the
+  saved placeholder (PLACEHOLDER_FILE); the league enters a week's picks all at once, so any
+  change means that week is set. Each picker takes a team left with chance proportional to
+  exp(-expected score / PICK_TEMPERATURE), so weaker teams go first but not always.
 """
 
 from __future__ import annotations
 
 import json
+import math
 import os
 import random
 import statistics
@@ -35,6 +40,9 @@ EARLY_SPREAD = 26.0
 SPREAD_WIDEN = 1.15
 ESPN_NEXT_WEEK = 0.85
 ESPN_LATER_WEEKS = 0.3
+# Points. Fit by maximum likelihood on the league's 25 real picks (2025 weeks 12-14,
+# 2026 weeks 12-13): a team 7 points weaker is e (2.7x) as likely to be picked.
+PICK_TEMPERATURE = 7.0
 DEFAULT_LEAGUE_AVERAGE = 120.0
 # Scores needed before the league's own spread replaces EARLY_SPREAD.
 SPREAD_MIN_SCORES = 25
@@ -80,6 +88,8 @@ class Season:
     league_average: float = DEFAULT_LEAGUE_AVERAGE
     # Pick weeks whose ESPN matchups no longer match the placeholder.
     picked: frozenset[int] = frozenset()
+    # Best-lineup points from ESPN's rest-of-season projections, by week, as of now.
+    rest: dict[int, dict[int, float]] = field(default_factory=dict)
 
     @property
     def teams(self) -> tuple[int, ...]:
@@ -234,9 +244,12 @@ def model(season: Season, upto: int) -> Model:
     means: dict[int, dict[int, float]] = {}
     for week in range(upto + 1, season.regular_weeks + 1):
         weight = ESPN_NEXT_WEEK if week == upto + 1 else ESPN_LATER_WEEKS
+        espn = nxt
+        if week > upto + 1 and upto == season.played and season.rest.get(week):
+            espn = season.rest[week]
         means[week] = {
-            team: weight * nxt[team] + (1 - weight) * strength[team]
-            if nxt.get(team)
+            team: weight * espn[team] + (1 - weight) * strength[team]
+            if espn.get(team)
             else strength[team]
             for team in season.teams
         }
@@ -269,11 +282,13 @@ def simulate(
     runs: int = SIMULATIONS,
     fixed: dict[int, float] | None = None,
     known_through: int | None = None,
+    chosen: dict[int, tuple[tuple[int, int], ...]] | None = None,
 ) -> dict[int, Odds]:
     """Play the rest of the regular season and the playoffs ``runs`` times.
 
     ``fixed`` sets some teams' scores for week ``upto + 1``. Pick weeks after
-    ``known_through`` (default ``upto``) are simulated instead of using ESPN's matchups.
+    ``known_through`` (default ``upto``) are simulated instead of using ESPN's matchups;
+    ``chosen`` sets some of an open pick week's matchups, and the rest are still picked.
     """
     rules = rules_for(season.year)
     teams = list(season.teams)
@@ -283,16 +298,20 @@ def simulate(
     start = records(season, rules, upto)
     base_wins = [start[team].standing_wins for team in teams]
     base_points = [start[team].points_for for team in teams]
-    plan: list[tuple[int, list[float], list[tuple[int, int]] | None, dict[int, float]]] = []
+    plan: list[_Week] = []
     for week in range(upto + 1, season.regular_weeks + 1):
         mean = [fit.means[week][team] for team in teams]
-        pairs: list[tuple[int, int]] | None = [
-            (index[home], index[away]) for home, away in season.schedule[week - 1]
-        ]
+        pairs = [(index[home], index[away]) for home, away in season.schedule[week - 1]]
+        preset: list[tuple[int, int]] = []
+        weights: list[float] = []
         if _open_pick(season, upto, week, known):
-            pairs = None
+            preset = [(index[a], index[b]) for a, b in (chosen or {}).get(week, ())]
+            pairs = preset
+            if len(preset) * 2 < count:
+                low = min(mean)
+                weights = [math.exp((low - value) / PICK_TEMPERATURE) for value in mean]
         pinned = {index[team]: score for team, score in (fixed or {}).items()}
-        plan.append((week, mean, pairs, pinned if week == upto + 1 else {}))
+        plan.append(_Week(week, mean, pairs, preset, weights, pinned if week == upto + 1 else {}))
     late = [fit.late[team] for team in teams]
     spread = fit.spread
     rng = random.Random(SEED)
@@ -311,11 +330,15 @@ def simulate(
     for _ in range(runs):
         wins = base_wins[:]
         points = base_points[:]
-        for week, mean, pairs, pinned in plan:
-            scores = [gauss(value, spread) for value in mean]
-            for position, score in pinned.items():
+        for step in plan:
+            scores = [gauss(value, spread) for value in step.mean]
+            for position, score in step.pinned.items():
                 scores[position] = score
-            matchups = pairs if pairs is not None else _picks(week, teams, wins, points, mean)
+            matchups = (
+                _picks(step.week, teams, wins, points, step.weights, step.preset, rng.random)
+                if step.weights
+                else step.pairs
+            )
             for home, away in matchups:
                 if scores[home] > scores[away]:
                     wins[home] += 1
@@ -352,21 +375,47 @@ def simulate(
     }
 
 
+@dataclass(frozen=True)
+class _Week:
+    week: int
+    mean: list[float]
+    # Every matchup when they're known; empty when the week is still to be picked.
+    pairs: list[tuple[int, int]]
+    # Matchups set ahead of an open pick week's picks.
+    preset: list[tuple[int, int]]
+    # Each team's chance weight of being picked; empty when no picks are left to make.
+    weights: list[float]
+    pinned: dict[int, float]
+
+
 def _picks(
-    week: int, teams: list[int], wins: list[float], points: list[float], mean: list[float]
+    week: int,
+    teams: list[int],
+    wins: list[float],
+    points: list[float],
+    weights: list[float],
+    preset: list[tuple[int, int]],
+    draw: Callable[[], float],
 ) -> list[tuple[int, int]]:
-    """A pick week where each team on the clock takes the weakest team left."""
+    """A pick week: each team on the clock takes a team left, weaker teams more often."""
     order = sorted(range(len(teams)), key=lambda team: (-wins[team], -points[team], teams[team]))
     position = {team: spot for spot, team in enumerate(teams)}
-    left = set(range(len(teams)))
-    pairs = []
+    pairs = list(preset)
+    taken = {team for pair in preset for team in pair}
+    left = [spot for spot in range(len(teams)) if spot not in taken]
     for team in pick_order(week, tuple(teams[spot] for spot in order)):
         picker = position[team]
         if picker not in left:
             continue
-        left.discard(picker)
-        opponent = min(left, key=lambda other: mean[other])
-        left.discard(opponent)
+        left.remove(picker)
+        target = draw() * sum(weights[other] for other in left)
+        opponent = left[-1]
+        for other in left:
+            target -= weights[other]
+            if target <= 0:
+                opponent = other
+                break
+        left.remove(opponent)
         pairs.append((picker, opponent))
     return pairs
 
@@ -382,6 +431,37 @@ def _open_pick(season: Season, upto: int, week: int, known: int) -> bool:
     if not (rules_for(season.year).pick_weeks and week in PICK_WEEKS and week > known):
         return False
     return not (upto == season.played and week in season.picked)
+
+
+def open_pick_weeks(season: Season) -> list[int]:
+    """Pick weeks still to be picked as of the latest week."""
+    upto = season.played
+    known = _known_through(season, upto)
+    return [
+        week
+        for week in range(upto + 1, season.regular_weeks + 1)
+        if _open_pick(season, upto, week, known)
+    ]
+
+
+def what_if(
+    season: Season, week: int, pairs: tuple[tuple[int, int], ...], runs: int = SIMULATIONS
+) -> dict[int, Odds]:
+    """The latest week's odds with some of an open pick week's matchups set."""
+    if week not in open_pick_weeks(season):
+        raise ValueError(f"Week {week} isn't an open pick week")
+    seen = [team for pair in pairs for team in pair]
+    if len(seen) != len(set(seen)) or not set(seen) <= set(season.teams):
+        raise ValueError("Each team can only be in one matchup")
+    upto = season.played
+    return simulate(
+        season,
+        upto,
+        model(season, upto),
+        runs,
+        known_through=_known_through(season, upto),
+        chosen={week: pairs},
+    )
 
 
 def _race(season: Season, upto: int) -> Race:

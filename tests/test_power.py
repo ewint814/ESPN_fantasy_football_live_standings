@@ -6,6 +6,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import json
+import random
 import tempfile
 from dataclasses import replace
 from datetime import datetime
@@ -20,19 +21,23 @@ from power_rankings import (
     DEFAULT_LEAGUE_AVERAGE,
     ESPN_LATER_WEEKS,
     ESPN_NEXT_WEEK,
+    PICK_TEMPERATURE,
     SHRINK_WEEKS,
     SPREAD_WIDEN,
     Odds,
     Season,
+    _picks,
     build,
     league_average,
     load_placeholders,
     model,
+    open_pick_weeks,
     records,
     season_from_league,
     settle,
     simulate,
     to_json,
+    what_if,
 )
 
 TEAMS = tuple(range(1, 13))
@@ -140,7 +145,57 @@ def test_pick_weeks_are_simulated_until_set() -> None:
     earlier = model(state, 10)
     assert simulate(picked, 10, earlier, runs=200) == simulate(state, 10, earlier, runs=200)
     one = replace(state, picked=frozenset({13}))
-    assert simulate(one, 11, fit, runs=200) == simulate(state, 11, fit, runs=200, known_through=13)
+    week_13 = {13: state.schedule[12]}
+    assert simulate(one, 11, fit, runs=200) == simulate(state, 11, fit, runs=200, chosen=week_13)
+    assert simulate(one, 11, fit, runs=200) != open_weeks
+
+
+def test_picks_vary_toward_weaker_teams() -> None:
+    teams = [1, 2, 3, 4]
+    wins = [3.0, 2.0, 1.0, 0.0]
+    points = [400.0, 300.0, 200.0, 100.0]
+    # Team 4 is one temperature weaker than team 3, which is far weaker than team 2.
+    weights = [0.0, 1e-9, 1.0, 2.718281828]
+    draw = random.Random(1).random
+    first = [_picks(12, teams, wins, points, weights, [], draw)[0] for _ in range(4000)]
+    took_weakest = sum(1 for pair in first if pair == (0, 3)) / len(first)
+    assert 0.68 < took_weakest < 0.78
+    assert all(pair[0] == 0 and pair[1] in (2, 3) for pair in first)
+    # Set matchups stay; the rest are picked from who's left.
+    for _ in range(50):
+        pairs = _picks(12, teams, wins, points, weights, [(0, 1)], draw)
+        assert pairs[0] == (0, 1) and sorted(pairs[1]) == [2, 3]
+    assert PICK_TEMPERATURE == 7.0
+
+
+def test_what_if() -> None:
+    state = season(11)
+    assert open_pick_weeks(state) == [12, 13, 14]
+    assert open_pick_weeks(replace(state, set_weeks=12, picked=frozenset({13}))) == [14]
+    fit = model(state, 11)
+    usual = simulate(state, 11, fit, runs=300)
+    one = what_if(state, 12, ((1, 2),), runs=300)
+    assert one != usual and abs(sum(o.playoffs for o in one.values()) - 6) < 1e-9
+    whole = what_if(state, 12, state.schedule[11], runs=300)
+    assert whole == simulate(state, 11, fit, runs=300, chosen={12: state.schedule[11]})
+    for week, pairs in ((11, ((1, 2),)), (12, ((1, 2), (2, 3))), (12, ((1, 99),))):
+        try:
+            what_if(state, week, pairs, runs=10)
+        except ValueError:
+            continue
+        raise AssertionError((week, pairs))
+
+
+def test_rest_of_season_only_for_the_latest_week() -> None:
+    projected = {11: dict.fromkeys(TEAMS, 100.0), 12: dict.fromkeys(TEAMS, 100.0)}
+    rest = {13: dict.fromkeys(TEAMS, 50.0), 14: dict.fromkeys(TEAMS, 50.0)}
+    state = replace(season(11, projected=projected), rest=rest)
+    latest = model(state, 11)
+    strength = latest.strength[1]
+    assert abs(latest.means[12][1] - (ESPN_NEXT_WEEK * 100 + (1 - ESPN_NEXT_WEEK) * strength)) < 1e-9
+    assert abs(latest.means[13][1] - (ESPN_LATER_WEEKS * 50 + (1 - ESPN_LATER_WEEKS) * strength)) < 1e-9
+    earlier = model(state, 10)
+    assert earlier == model(season(11, projected=projected), 10)
 
 
 def race(wins: dict, points: dict, weeks: tuple, top_half: bool = False) -> Race:
@@ -287,6 +342,8 @@ def test_power_page() -> None:
     tracker.nfl_year = 2026
     tracker.power_views = {}
     tracker.power_key = None
+    tracker.power_season = None
+    tracker.power_what_ifs = {}
     tracker.power_building = True
     tracker.power_error = ""
     tracker._setup_routes()
@@ -299,6 +356,23 @@ def test_power_page() -> None:
     page = client.get("/power").get_data(as_text=True)
     assert "Schmacked Power" in page and "const WEEKS" in page and '"person": "P1"' in page
     assert "Title odds race, 2026" in page and "refresh" not in page.split("<body>")[0]
+    assert "const WHAT_IF = null" in page
+    assert client.get("/power/whatif.json?week=12&pairs=1-2").status_code == 503
+
+    tracker.power_season = season(11)
+    tracker.power_views = build(tracker.power_season, runs=100, exact=False)
+    tracker.power_key = (2026, 11, 11)
+    page = client.get("/power").get_data(as_text=True)
+    assert "What if: week 12 picks" in page and "7 points weaker" in page
+    answer = client.get("/power/whatif.json?week=12&pairs=1-2,3-4")
+    assert answer.status_code == 200
+    odds = answer.get_json()["odds"]
+    assert set(odds) == {str(team) for team in TEAMS}
+    assert abs(sum(row["playoffs"] for row in odds.values()) - 600) < 0.5
+    assert client.get("/power/whatif.json?week=12&pairs=1-2").get_json() != answer.get_json()
+    assert client.get("/power/whatif.json?week=12&pairs=1-1").status_code == 400
+    assert client.get("/power/whatif.json?week=9&pairs=1-2").status_code == 400
+    assert client.get("/power/whatif.json?week=12&pairs=x").status_code == 400
     for name in ("dashboard", "history", "moves", "picks", "recap", "rivals"):
         with open(os.path.join(root, "templates", f"{name}.html"), encoding="utf-8") as handle:
             assert 'href="/power"' in handle.read(), name
@@ -309,6 +383,9 @@ def main() -> None:
     test_model_shrinks_and_blends_espn()
     test_simulated_odds_add_up()
     test_pick_weeks_are_simulated_until_set()
+    test_picks_vary_toward_weaker_teams()
+    test_what_if()
+    test_rest_of_season_only_for_the_latest_week()
     test_clinch_checks()
     test_settle_only_proves_what_is_certain()
     test_build_and_breakdown()

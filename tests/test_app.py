@@ -4,9 +4,9 @@ Test script for Fantasy Football Tracker
 Tests the app without requiring ESPN credentials
 """
 
-import sys
-import os
 import importlib.util
+import os
+import sys
 
 # Add parent directory to path for imports
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -19,6 +19,7 @@ def test_imports():
     try:
         import config
 
+        assert config.Config is not None
         print("  ✅ config.py imports successfully")
     except Exception as e:
         print(f"  ❌ config.py failed: {e}")
@@ -27,6 +28,7 @@ def test_imports():
     try:
         import nfl_utils
 
+        assert nfl_utils.NFLSeasonHelper is not None
         print("  ✅ nfl_utils.py imports successfully")
     except Exception as e:
         print(f"  ❌ nfl_utils.py failed: {e}")
@@ -36,6 +38,7 @@ def test_imports():
         # Test importing fantasy_tracker without running it
         spec = importlib.util.spec_from_file_location("fantasy_tracker", "fantasy_tracker.py")
         module = importlib.util.module_from_spec(spec)
+        assert module is not None
         print("  ✅ fantasy_tracker.py imports successfully")
     except Exception as e:
         print(f"  ❌ fantasy_tracker.py failed: {e}")
@@ -49,8 +52,9 @@ def test_nfl_utils():
     print("\n🧪 Testing NFL utilities...")
 
     try:
-        from nfl_utils import NFLSeasonHelper
         from datetime import datetime
+
+        from nfl_utils import NFLSeasonHelper
 
         # Test year detection
         year = NFLSeasonHelper.get_current_nfl_year()
@@ -268,8 +272,9 @@ def test_history() -> bool:
         assert full.count('class="toggle-btn') == 0
         assert 'href="/moves"' in full
 
-        from league_moves import moves_view, read_season
         from test_moves import FakeLeague
+
+        from league_moves import moves_view, read_season
 
         with app.app_context():
             empty_moves = render_template(

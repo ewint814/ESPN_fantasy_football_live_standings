@@ -13,7 +13,7 @@ from dataclasses import asdict, dataclass
 from datetime import datetime
 from typing import Any
 
-import pytz  # type: ignore[import-untyped]
+import pytz
 
 from constants import NON_STARTER_SLOTS
 from league_stats import SeasonRecord

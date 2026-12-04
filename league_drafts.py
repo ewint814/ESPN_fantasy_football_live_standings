@@ -221,7 +221,7 @@ def _matcher(players: list[tuple[int, str, str, float]]) -> Any:
 
 def fetch_adp(year: int) -> list[list[Any]]:
     """PPR ADP, with half-PPR then standard filling in players the PPR list lacks."""
-    import requests  # type: ignore[import-untyped]
+    import requests
 
     listed: dict[str, list[Any]] = {}
     for fmt in ADP_FORMATS:

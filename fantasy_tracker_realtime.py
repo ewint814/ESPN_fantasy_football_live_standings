@@ -5,29 +5,50 @@ Provides INSTANT updates as scores change - no more waiting!
 Uses SSE (Server-Sent Events) for push-based real-time updates.
 """
 
-import os
-import logging
-import requests
-from urllib.parse import urlencode
-from datetime import date, datetime, timedelta
-from typing import Dict, List, Optional, Any, Generator
-from flask import Flask, redirect, render_template, jsonify, request, Response, stream_with_context
-from visit_log import VisitLog, register_visit_routes
-import threading
-import time
 import gzip
 import json
+import logging
+import os
+import threading
+import time
+from collections.abc import Generator
 from dataclasses import replace
-from espn_api.football import League
-from dotenv import load_dotenv
+from datetime import date, datetime, timedelta
+from typing import Any, cast
+from urllib.parse import urlencode
+
 import pytz
+import requests
+from dotenv import load_dotenv
+from espn_api.football import League
+from flask import Flask, Response, jsonify, redirect, render_template, request, stream_with_context
+
+from byollm import Sources as ExportSources
+from byollm import export as byollm_export
+from byollm import raw_season
 
 # Import local modules
 from config import Config
-from byollm import Sources as ExportSources, export as byollm_export, raw_season
+from constants import (
+    GAME_TIME_END_HOUR,
+    GAME_TIME_START_HOUR,
+    LATE_NIGHT_END_HOUR,
+    MAX_CONSECUTIVE_FAILURES,
+    MOVES_REFRESH_SECONDS,
+    NON_STARTER_SLOTS,
+    PICKS_REFRESH_SECONDS,
+    PLAYOFF_CUTOFF,
+    POWER_REFRESH_SECONDS,
+    RECAP_LEAGUE_SECONDS,
+    RETRY_BASE_DELAY,
+    RETRY_MAX_DELAY,
+    UPDATE_INTERVAL_ACTIVE_GAMES,
+    UPDATE_INTERVAL_NO_GAMES,
+    UPDATE_INTERVAL_OFF_HOURS,
+)
 from espn_history import _person, dump_snapshot, load_season, load_snapshot, read_history
-from league_history import SEASONS, active_people, champion, finishes, season_views
 from league_drafts import draft_view, load_draft_snapshot
+from league_history import SEASONS, active_people, champion, finishes, season_views
 from league_moves import dump_moves, load_moves, load_moves_snapshot, moves_view
 from league_players import (
     PlayerSeason,
@@ -37,10 +58,11 @@ from league_players import (
     players_view,
 )
 from league_recap import Recap, week_complete, week_recap
-from league_rules import rules_for
 from league_rivals import BOX_SCORE_FIRST_YEAR, matchup_weeks, rivals_json, weeks_to_dict
+from league_rules import rules_for
 from league_stats import stats_view
 from league_streaks import SHOWN_STREAKS, streaks_board
+from nfl_utils import NFLSeasonHelper
 from pick_odds import (
     GOALS,
     PICKERS,
@@ -60,35 +82,26 @@ from pick_odds import (
 from power_rankings import (
     CALIBRATION,
     PICK_TEMPERATURE,
-    SIMULATIONS as POWER_SIMULATIONS,
-    Season as PowerSeason,
     WeekView,
-    build as build_power,
     league_average,
     load_placeholders,
     open_pick_weeks,
     season_from_league,
-    to_json as power_json,
     what_if,
 )
-from nfl_utils import NFLSeasonHelper
-from constants import (
-    UPDATE_INTERVAL_ACTIVE_GAMES,
-    UPDATE_INTERVAL_OFF_HOURS,
-    UPDATE_INTERVAL_NO_GAMES,
-    GAME_TIME_END_HOUR,
-    GAME_TIME_START_HOUR,
-    LATE_NIGHT_END_HOUR,
-    MAX_CONSECUTIVE_FAILURES,
-    RETRY_BASE_DELAY,
-    RETRY_MAX_DELAY,
-    NON_STARTER_SLOTS,
-    PLAYOFF_CUTOFF,
-    MOVES_REFRESH_SECONDS,
-    PICKS_REFRESH_SECONDS,
-    RECAP_LEAGUE_SECONDS,
-    POWER_REFRESH_SECONDS,
+from power_rankings import (
+    SIMULATIONS as POWER_SIMULATIONS,
 )
+from power_rankings import (
+    Season as PowerSeason,
+)
+from power_rankings import (
+    build as build_power,
+)
+from power_rankings import (
+    to_json as power_json,
+)
+from visit_log import VisitLog, register_visit_routes
 
 # Finished seasons, saved from /history/data.json so they load without ESPN.
 SNAPSHOT_FILE = 'history_snapshot.json'
@@ -140,27 +153,27 @@ def in_fast_window(now_et: datetime) -> bool:
 
 class FantasyTracker:
     """Main Fantasy Football tracking application with real-time updates."""
-    
-    def __init__(self, config: Optional[Config] = None) -> None:
+
+    def __init__(self, config: Config | None = None) -> None:
         """Initialize the Fantasy Tracker with real-time capabilities."""
         self.config = config or Config.from_env()
         self.app: Flask = Flask(__name__)
-        self.league: Optional[League] = None
-        self.live_scores: List[Dict[str, Any]] = []
-        self.last_update: Optional[datetime] = None
+        self.league: League | None = None
+        self.live_scores: list[dict[str, Any]] = []
+        self.last_update: datetime | None = None
         self.nfl_year: int = NFLSeasonHelper.get_current_nfl_year()
         self.current_week: int = self._get_current_week()
-        self.game_clocks: Dict[str, Dict[str, Any]] = {}
-        self.api_error: Optional[str] = None
-        self.espn_titles: Dict[int, Any] = {}
-        self.espn_records: Dict[int, Any] = {}
-        self.espn_moves: Dict[int, Any] = {}
+        self.game_clocks: dict[str, dict[str, Any]] = {}
+        self.api_error: str | None = None
+        self.espn_titles: dict[int, Any] = {}
+        self.espn_records: dict[int, Any] = {}
+        self.espn_moves: dict[int, Any] = {}
         self.moves_loading: bool = True
-        self.games_today_cache: Optional[bool] = None
-        self.games_check_date: Optional[date] = None
-        self.pick_state: Optional[PickState] = None
+        self.games_today_cache: bool | None = None
+        self.games_check_date: date | None = None
+        self.pick_state: PickState | None = None
         self.pick_state_at: float = 0.0
-        self.pick_boards: Dict[str, PickBoard] = {}
+        self.pick_boards: dict[str, PickBoard] = {}
         self.pick_lock = threading.Lock()
         # Finished seasons' leagues and box scores, kept for good: past weeks never change.
         self.past_leagues: dict[int, League] = {}
@@ -188,7 +201,7 @@ class FantasyTracker:
         self.drafts_cache: tuple[tuple[int, ...], dict[str, Any]] | None = None
         # One raw ESPN download at a time; each is ~20 ESPN requests.
         self.raw_lock = threading.Lock()
-        
+
         # Timezone for display
         self.eastern = pytz.timezone('America/New_York')
         # Render sets RENDER_GIT_COMMIT on each deploy; pages reload when it changes.
@@ -198,32 +211,32 @@ class FantasyTracker:
             path=os.getenv('VISIT_LOG_PATH', 'visits.log'),
             timezone=self.eastern,
         )
-        
+
         # Real-time update tracking
         self.data_changed: bool = False
-        
+
         logger.info(f"🏈 Initializing Real-Time Fantasy Tracker for {self.nfl_year} NFL season")
         logger.info(f"📅 Current week: {self.current_week}")
-        logger.info(f"⚡ Real-time updates: ENABLED")
-        
+        logger.info("⚡ Real-time updates: ENABLED")
+
         # Validate configuration
         is_valid, error_msg = self.config.validate()
         if not is_valid:
             logger.error(f"❌ Configuration error: {error_msg}")
-        
+
         # Initialize ESPN connection
         if not self._connect_to_espn():
             logger.error("❌ Failed to connect to ESPN API - will retry in background")
-        
+
         # Set up web routes
         self._setup_routes()
-        
+
         # Start aggressive background updates for real-time experience
         self._start_score_updates()
         threading.Thread(target=self._load_espn_history_then_moves, daemon=True).start()
         threading.Thread(target=self._players_loop, daemon=True).start()
         threading.Thread(target=self._warm_loop, daemon=True).start()
-    
+
     def _connect_to_espn(self) -> bool:
         """Connect to ESPN Fantasy Football API with timeout."""
         try:
@@ -232,25 +245,25 @@ class FantasyTracker:
                 logger.error(f"❌ {error_msg}")
                 self.api_error = f"❌ Configuration Error: {error_msg}\n\n💡 Fix: Set ESPN_LEAGUE_ID, ESPN_S2, and ESPN_SWID in Render Dashboard → Environment"
                 return False
-            
+
             logger.info(f"🔌 Connecting to ESPN league {self.config.espn_league_id}...")
-            
+
             self.league = League(
-                league_id=int(self.config.espn_league_id),
+                league_id=int(cast(str, self.config.espn_league_id)),
                 year=self.nfl_year,
                 espn_s2=self.config.espn_s2,
                 swid=self.config.espn_swid
             )
-            
+
             # Test connection by fetching teams (this is where it can hang)
             teams = self.league.teams
             logger.info(f"✅ Connected! Found {len(teams)} teams")
             return True
-            
+
         except Exception as e:
             error_str = str(e).lower()
             logger.error(f"❌ ESPN connection failed: {e}")
-            
+
             # Provide specific, actionable error messages
             if "401" in error_str or "unauthorized" in error_str or "authentication" in error_str:
                 self.api_error = "❌ ESPN Authentication Failed\n\n💡 Fix: Your ESPN cookies (ESPN_S2 and ESPN_SWID) have expired.\n\n1. Go to ESPN.com and log in\n2. Press F12 → Application → Cookies → espn.com\n3. Copy fresh ESPN_S2 and ESPN_SWID values\n4. Update in Render Dashboard → Environment"
@@ -260,10 +273,10 @@ class FantasyTracker:
                 self.api_error = "❌ ESPN API Timeout\n\n💡 ESPN's servers are slow or unreachable. Try again in a few minutes."
             else:
                 self.api_error = f"❌ ESPN Connection Failed: {str(e)}\n\n💡 Fix: Check your ESPN credentials in Render Dashboard → Environment.\n\nMake sure ESPN_S2 and ESPN_SWID cookies are fresh (they expire every few weeks)."
-            
+
             self.league = None
             return False
-    
+
     def _get_current_week(self) -> int:
         """Get current NFL week."""
         try:
@@ -274,45 +287,45 @@ class FantasyTracker:
             if response.status_code == 200:
                 data = response.json()
                 if 'week' in data and 'number' in data['week']:
-                    return data['week']['number']
-            
+                    return cast(int, data['week']['number'])
+
             if self.league and hasattr(self.league, 'current_week'):
-                return self.league.current_week
-            
+                return cast(int, self.league.current_week)
+
             return NFLSeasonHelper.calculate_week_from_date(self.nfl_year, datetime.now())
-            
+
         except Exception:
             return 1
-    
-    def _get_nfl_game_clocks(self) -> Dict[str, Dict[str, Any]]:
+
+    def _get_nfl_game_clocks(self) -> dict[str, dict[str, Any]]:
         """Merge ESPN scoreboard + Sleeper live flags for currently-playing."""
         espn_clocks = self._get_espn_game_clocks()
         sleeper_clocks = self._get_sleeper_game_clocks()
         return self._merge_game_clocks(espn_clocks, sleeper_clocks)
 
-    def _get_espn_game_clocks(self) -> Dict[str, Dict[str, Any]]:
+    def _get_espn_game_clocks(self) -> dict[str, dict[str, Any]]:
         """Live clocks from the ESPN NFL scoreboard."""
         try:
             response = requests.get(
                 "https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard",
                 timeout=10
             )
-            
+
             if response.status_code != 200:
                 return {}
-            
+
             data = response.json()
             games = data.get('events', [])
-            game_clocks: Dict[str, Dict[str, Any]] = {}
-            
+            game_clocks: dict[str, dict[str, Any]] = {}
+
             for game in games:
                 competitors = game.get('competitions', [{}])[0].get('competitors', [])
                 if len(competitors) < 2:
                     continue
-                
+
                 team1 = competitors[0].get('team', {}).get('abbreviation', '')
                 team2 = competitors[1].get('team', {}).get('abbreviation', '')
-                
+
                 status = game.get('status', {})
                 status_type = status.get('type', {}) or {}
                 clock = status.get('displayClock', '0:00')
@@ -320,9 +333,9 @@ class FantasyTracker:
                 game_status = status_type.get('name', 'unknown')
                 espn_state = str(status_type.get('state', '')).lower()  # pre, in, post
                 short_detail = status_type.get('shortDetail', '') or status_type.get('detail', '')
-                
+
                 minutes_played = self._calculate_minutes_played(clock, period, game_status, espn_state)
-                
+
                 clock_info = {
                     'clock': clock,
                     'period': period,
@@ -332,16 +345,16 @@ class FantasyTracker:
                     'minutes_played': minutes_played,
                     'game_progress': min(minutes_played / 60.0, 1.0)
                 }
-                
+
                 self._index_clock(game_clocks, team1, clock_info)
                 self._index_clock(game_clocks, team2, clock_info)
-            
+
             return game_clocks
-            
+
         except Exception:
             return {}
 
-    def _get_sleeper_game_clocks(self) -> Dict[str, Dict[str, Any]]:
+    def _get_sleeper_game_clocks(self) -> dict[str, dict[str, Any]]:
         """Live in-progress / overtime flags from Sleeper scores."""
         try:
             payload = {
@@ -366,9 +379,9 @@ class FantasyTracker:
         except Exception:
             return {}
 
-    def _clocks_from_sleeper_scores(self, scores: List[Dict[str, Any]]) -> Dict[str, Dict[str, Any]]:
+    def _clocks_from_sleeper_scores(self, scores: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
         """Turn Sleeper score objects into the same per-team clock map ESPN uses."""
-        game_clocks: Dict[str, Dict[str, Any]] = {}
+        game_clocks: dict[str, dict[str, Any]] = {}
         for game in scores:
             clock_info = self._sleeper_clock_from_game(game)
             if not clock_info:
@@ -378,7 +391,7 @@ class FantasyTracker:
             self._index_clock(game_clocks, metadata.get('away_team', ''), clock_info)
         return game_clocks
 
-    def _sleeper_clock_from_game(self, game: Dict[str, Any]) -> Dict[str, Any]:
+    def _sleeper_clock_from_game(self, game: dict[str, Any]) -> dict[str, Any]:
         """Map one Sleeper game to clock fields, including live OT flags."""
         metadata = game.get('metadata') or {}
         in_progress = bool(metadata.get('is_in_progress'))
@@ -393,7 +406,7 @@ class FantasyTracker:
 
         quarter_num = metadata.get('quarter_num')
         try:
-            period = int(quarter_num) if quarter_num not in ('', None) else 0
+            period = int(quarter_num) if quarter_num not in ('', None) else 0  # type: ignore[arg-type]
         except (TypeError, ValueError):
             period = 0
         if not period:
@@ -421,11 +434,11 @@ class FantasyTracker:
 
     def _merge_game_clocks(
         self,
-        espn_clocks: Dict[str, Dict[str, Any]],
-        sleeper_clocks: Dict[str, Dict[str, Any]],
-    ) -> Dict[str, Dict[str, Any]]:
+        espn_clocks: dict[str, dict[str, Any]],
+        sleeper_clocks: dict[str, dict[str, Any]],
+    ) -> dict[str, dict[str, Any]]:
         """Prefer ESPN clocks; attach Sleeper live flags. Use Sleeper if ESPN missed a team."""
-        merged: Dict[str, Dict[str, Any]] = {}
+        merged: dict[str, dict[str, Any]] = {}
         for team in set(espn_clocks) | set(sleeper_clocks):
             espn = espn_clocks.get(team) or {}
             sleeper = sleeper_clocks.get(team) or {}
@@ -442,14 +455,14 @@ class FantasyTracker:
                     info['short_detail'] = sleeper['short_detail']
             merged[team] = info
         return merged
-    
+
     _TEAM_ALIASES = {
         'WAS': 'WSH', 'WSH': 'WAS',
         'LA': 'LAR', 'LAR': 'LA',
         'JAC': 'JAX', 'JAX': 'JAC',
     }
 
-    def _index_clock(self, dest: Dict[str, Dict[str, Any]], abbr: str, clock_info: Dict[str, Any]) -> None:
+    def _index_clock(self, dest: dict[str, dict[str, Any]], abbr: str, clock_info: dict[str, Any]) -> None:
         """Store scoreboard clock under a team abbr and common aliases."""
         if not abbr:
             return
@@ -461,7 +474,7 @@ class FantasyTracker:
         for key in keys:
             dest[key] = clock_info
 
-    def _is_nfl_game_live(self, clock_data: Dict[str, Any]) -> bool:
+    def _is_nfl_game_live(self, clock_data: dict[str, Any]) -> bool:
         """True when the NFL game is in progress, including overtime.
 
         ESPN scoreboard + Sleeper live flags both count. espn-api's
@@ -488,7 +501,7 @@ class FantasyTracker:
             return True
         return False
 
-    def _clock_for_team(self, pro_team: str) -> Dict[str, Any]:
+    def _clock_for_team(self, pro_team: str) -> dict[str, Any]:
         """Look up scoreboard clock data for an NFL team abbreviation."""
         if not pro_team or str(pro_team).strip() in ('', 'None'):
             return {}
@@ -510,14 +523,14 @@ class FantasyTracker:
         try:
             status_lower = (status or '').lower()
             state = (espn_state or '').lower()
-            
+
             # Do not treat STATUS_END_PERIOD as final — that fires between quarters and before OT
             if state == 'post' or 'final' in status_lower:
                 return 70.0 if 'overtime' in status_lower else 60.0
-            
+
             if state == 'pre' or any(word in status_lower for word in ['scheduled', 'pregame', 'upcoming']):
                 return 0.0
-            
+
             remaining_in_period = 0.0
             if ':' in clock:
                 parts = clock.split(':')
@@ -525,7 +538,7 @@ class FantasyTracker:
                     minutes = int(parts[0])
                     seconds = int(parts[1])
                     remaining_in_period = minutes + seconds / 60.0
-            
+
             # NFL OT is period 5+, 10-minute periods
             period_length = 10.0 if period >= 5 else 15.0
             regulation_minutes = 60.0
@@ -533,14 +546,14 @@ class FantasyTracker:
                 ot_completed = max(0, period - 5)
                 minutes_in_ot = period_length - remaining_in_period
                 return regulation_minutes + (ot_completed * period_length) + minutes_in_ot
-            
+
             completed_quarters = max(0, period - 1)
             minutes_in_current_quarter = 15.0 - remaining_in_period
             return (completed_quarters * 15.0) + minutes_in_current_quarter
-            
+
         except Exception:
             return 30.0
-    
+
     def _calculate_live_projection(self, pre_game: float, current: float, minutes: float) -> float:
         """ESPN in-game player projection.
 
@@ -566,7 +579,7 @@ class FantasyTracker:
             logger.debug(f"Projection calculation error: {e}, returning pre_game: {pre_game}")
             return max(pre_game, current, 0.0)
 
-    def _espn_live_team_projection(self, espn_projected: Any) -> Optional[float]:
+    def _espn_live_team_projection(self, espn_projected: Any) -> float | None:
         """ESPN matchup live total (totalProjectedPointsLive), or None if absent.
 
         Box scores expose this as home_projected / away_projected. ESPN uses
@@ -591,11 +604,11 @@ class FantasyTracker:
                 game_date = pytz.UTC.localize(game_date)
             et = game_date.astimezone(self.eastern)
             hour = et.strftime('%I').lstrip('0') or '0'
-            return et.strftime(f'%a {hour}:%M %p ET')
+            return str(et.strftime(f'%a {hour}:%M %p ET'))
         except Exception:
             return ''
 
-    def _player_status_flags(self, player: Any) -> Dict[str, Any]:
+    def _player_status_flags(self, player: Any) -> dict[str, Any]:
         """Injury / bye flags for preview UI."""
         on_bye = bool(getattr(player, 'on_bye_week', False))
         injury = getattr(player, 'injuryStatus', None) or getattr(player, 'injury_status', None)
@@ -622,7 +635,7 @@ class FantasyTracker:
             return False
         return True
 
-    def _player_detail(self, player: Any, points: float, projection: float) -> Dict[str, Any]:
+    def _player_detail(self, player: Any, points: float, projection: float) -> dict[str, Any]:
         flags = self._player_status_flags(player)
         return {
             'name': getattr(player, 'name', 'Unknown'),
@@ -632,18 +645,20 @@ class FantasyTracker:
             'injury': flags['injury'],
             'on_bye': flags['on_bye'],
         }
-    
-    def _get_live_scores(self) -> List[Dict[str, Any]]:
+
+    def _get_live_scores(self) -> list[dict[str, Any]]:
         """Fetch current live scores."""
-        if not self.league:
+        league = self.league
+        if not league:
             if not self._connect_to_espn():
                 return []
-        
+            league = cast(League, self.league)
+
         try:
             self.game_clocks = self._get_nfl_game_clocks()
-            box_scores = self.league.box_scores(week=self.current_week)
-            teams_data: List[Dict[str, Any]] = []
-            
+            box_scores = league.box_scores(week=self.current_week)
+            teams_data: list[dict[str, Any]] = []
+
             for matchup in box_scores:
                 for team, lineup, score, espn_projected in [
                     (
@@ -660,24 +675,24 @@ class FantasyTracker:
                     ),
                 ]:
                     team_name = getattr(team, 'team_name', 'Unknown Team')
-                    
-                    currently_playing: List[str] = []
-                    yet_to_play: List[str] = []
-                    finished_playing: List[str] = []
-                    currently_playing_details: List[Dict[str, Any]] = []
-                    yet_to_play_details: List[Dict[str, Any]] = []
+
+                    currently_playing: list[str] = []
+                    yet_to_play: list[str] = []
+                    finished_playing: list[str] = []
+                    currently_playing_details: list[dict[str, Any]] = []
+                    yet_to_play_details: list[dict[str, Any]] = []
                     total_starters = 0
                     projected_total = 0.0
                     remaining_projection = 0.0
-                    
+
                     for player in lineup:
                         if not self._is_starter_slot(player):
                             continue
-                        
+
                         total_starters += 1
                         player_name = getattr(player, 'name', 'Unknown')
                         player_points = getattr(player, 'points', 0.0)
-                        
+
                         # Try multiple projection attributes (ESPN API inconsistency)
                         pre_game_projection = (
                             getattr(player, 'projected_points', None) or
@@ -685,26 +700,26 @@ class FantasyTracker:
                             getattr(player, 'avg_points', None) or
                             0.0
                         )
-                        
+
                         pro_team = getattr(player, 'proTeam', None) or getattr(player, 'pro_team', '') or ''
-                        
+
                         clock_data = self._clock_for_team(pro_team)
                         minutes_played = clock_data.get('minutes_played', 30.0)
                         espn_state = clock_data.get('espn_state', '')  # pre, in, post
-                        
+
                         live_projection = self._calculate_live_projection(
                             pre_game_projection, player_points, minutes_played
                         )
-                        
+
                         game_played = getattr(player, 'game_played', None)
-                        
+
                         if player_points > 0 or pre_game_projection > 0:
                             logger.debug(
                                 f"Player: {player_name}, Points: {player_points}, "
                                 f"Proj: {pre_game_projection}, game_played: {game_played}, "
                                 f"nfl_state: {espn_state}, period: {clock_data.get('period')}"
                             )
-                        
+
                         # Scoreboard 'in' includes overtime. ESPN fantasy often marks
                         # game_played=100 after regulation even when OT is still going.
                         if self._is_nfl_game_live(clock_data):
@@ -779,60 +794,60 @@ class FantasyTracker:
                         'players_finished_count': len(finished_playing),
                         'total_starters': total_starters
                     })
-            
+
             teams_data.sort(key=lambda x: x['live_score'], reverse=True)
-            
+
             for i, team in enumerate(teams_data):
                 team['rank'] = i + 1
                 team['is_current_top6'] = i < 6
-            
+
             teams_sorted_by_projection = sorted(teams_data, key=lambda x: x['projected_score'], reverse=True)
-            
+
             for i, team in enumerate(teams_sorted_by_projection):
                 team['projected_rank'] = i + 1
                 team['is_projected_top6'] = i < 6
-            
+
             teams_data.sort(key=lambda x: x['live_score'], reverse=True)
-            
+
             return teams_data
-            
+
         except Exception as e:
             logger.error(f"❌ Error fetching scores: {e}")
             return []
-    
+
     def _update_scores(self) -> None:
         """Background function with aggressive real-time updates."""
         consecutive_failures = 0
-        
+
         while True:
             try:
                 old_scores = json.dumps(self.live_scores, sort_keys=True)
                 self.live_scores = self._get_live_scores()
                 self.last_update = datetime.now(pytz.UTC)  # Store as UTC
                 new_scores = json.dumps(self.live_scores, sort_keys=True)
-                
+
                 # Check if data actually changed
                 if old_scores != new_scores:
                     self.data_changed = True
                     logger.info("📊 Scores updated - pushing to clients")
-                
+
                 consecutive_failures = 0
                 self.api_error = None
-                
+
             except Exception as e:
                 consecutive_failures += 1
                 logger.error(f"❌ Update failed (attempt {consecutive_failures}): {e}")
-                
+
                 if "429" in str(e) or "rate" in str(e).lower():
                     self.api_error = "⚠️ API rate limited"
                 elif consecutive_failures > MAX_CONSECUTIVE_FAILURES:
                     self.api_error = f"⚠️ Connection issues ({consecutive_failures} failures)"
-            
+
             # 10s from noon to 11pm ET, and until 1am after Sunday or Monday.
             now = datetime.now(self.eastern)
             has_games = self._check_if_games_today_cached()
             is_game_time = in_fast_window(now)
-            
+
             if consecutive_failures > 0:
                 sleep_time = min(RETRY_MAX_DELAY, RETRY_BASE_DELAY * (2 ** min(consecutive_failures, MAX_CONSECUTIVE_FAILURES)))
             elif has_games and is_game_time:
@@ -841,9 +856,9 @@ class FantasyTracker:
                 sleep_time = UPDATE_INTERVAL_OFF_HOURS
             else:
                 sleep_time = UPDATE_INTERVAL_NO_GAMES
-            
+
             time.sleep(sleep_time)
-    
+
     def _check_if_games_today_cached(self) -> bool:
         """Check if the current slate has a game (cached until the slate changes)."""
         slate = slate_date(datetime.now(self.eastern))
@@ -851,7 +866,7 @@ class FantasyTracker:
             self.games_today_cache = self._check_if_games_today()
             self.games_check_date = slate
         return self.games_today_cache or False
-    
+
     def _check_if_games_today(self) -> bool:
         """Check if there are NFL games today."""
         try:
@@ -859,10 +874,10 @@ class FantasyTracker:
                 'https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard',
                 timeout=10
             )
-            
+
             if response.status_code != 200:
                 return True
-            
+
             data = response.json()
             games = data.get('events', [])
             slate = slate_date(datetime.now(self.eastern))
@@ -878,27 +893,27 @@ class FantasyTracker:
                         return True
                 except Exception:
                     continue
-            
+
             return False
-            
+
         except Exception:
             return True
-    
+
     def _start_score_updates(self) -> None:
         """Start background update thread."""
         thread = threading.Thread(target=self._update_scores, daemon=True)
         thread.start()
         logger.info("🔄 Started real-time update thread (10s intervals during games)")
-    
+
     def _event_stream(self) -> Generator[str, None, None]:
         """Server-Sent Events stream for real-time updates."""
         logger.info("⚡ New client connected to real-time stream")
-        
+
         # Send initial data immediately
         yield f"data: {json.dumps({'scores': self.live_scores, 'last_update': self.last_update.isoformat() if self.last_update else None})}\n\n"
-        
+
         last_sent = time.time()
-        
+
         while True:
             # Send update if data changed or every 30 seconds (heartbeat)
             if self.data_changed or (time.time() - last_sent > 30):
@@ -912,9 +927,9 @@ class FantasyTracker:
                 yield f"data: {json.dumps(data)}\n\n"
                 self.data_changed = False
                 last_sent = time.time()
-            
+
             time.sleep(1)  # Check every second for changes
-    
+
     def _setup_routes(self) -> None:
         """Set up Flask routes with SSE support."""
 
@@ -938,7 +953,7 @@ class FantasyTracker:
             return response
 
         @self.app.context_processor
-        def deploy_version() -> Dict[str, str]:
+        def deploy_version() -> dict[str, str]:
             started = self.started_at
             return {
                 'version': self.version,
@@ -952,7 +967,7 @@ class FantasyTracker:
             response = jsonify({'version': self.version})
             response.headers['Cache-Control'] = 'no-store'
             return response
-        
+
         @self.app.route('/')
         def dashboard() -> str:
             return self._render_dashboard()
@@ -1289,7 +1304,7 @@ class FantasyTracker:
                 json.dumps(payload),
                 mimetype='application/manifest+json'
             )
-        
+
         @self.app.route('/api/scores')
         def api_scores() -> Response:
             return jsonify({
@@ -1298,7 +1313,7 @@ class FantasyTracker:
                 'week': self.current_week,
                 'nfl_year': self.nfl_year
             })
-        
+
         @self.app.route('/stream')
         def stream() -> Response:
             """Server-Sent Events endpoint for real-time updates."""
@@ -1310,7 +1325,7 @@ class FantasyTracker:
                     'X-Accel-Buffering': 'no'
                 }
             )
-        
+
         register_visit_routes(
             self.app,
             self.visit_log,
@@ -1318,10 +1333,10 @@ class FantasyTracker:
         )
 
         @self.app.route('/health')
-        def health() -> Response:
+        def health() -> tuple[Response, int]:
             is_healthy = self.league is not None and len(self.live_scores) > 0
             status_code = 200 if is_healthy else 503
-            
+
             return jsonify({
                 'status': 'healthy' if is_healthy else 'unhealthy',
                 'connected': self.league is not None,
@@ -1332,14 +1347,14 @@ class FantasyTracker:
                 'real_time': True
             }), status_code
 
-    def _pick_state(self) -> Optional[PickState]:
+    def _pick_state(self) -> PickState | None:
         """The pick week from ESPN, fetched at most every PICKS_REFRESH_SECONDS."""
         with self.pick_lock:
             if self.pick_state_at and time.time() - self.pick_state_at < PICKS_REFRESH_SECONDS:
                 return self.pick_state
             try:
                 league = League(
-                    league_id=int(self.config.espn_league_id),
+                    league_id=int(cast(str, self.config.espn_league_id)),
                     year=self.nfl_year,
                     espn_s2=self.config.espn_s2,
                     swid=self.config.espn_swid,
@@ -1796,7 +1811,7 @@ class FantasyTracker:
             logger.info("ESPN history loaded for %s seasons", len(self.espn_records))
         except Exception as exc:
             logger.warning("ESPN history failed: %s", exc)
-    
+
     def _render_dashboard(self) -> str:
         """Render dashboard with real-time SSE updates."""
         return render_template(
@@ -1809,15 +1824,15 @@ class FantasyTracker:
             eastern=self.eastern,
             playoff_cutoff=PLAYOFF_CUTOFF,
         )
-    
-    def run(self, host: Optional[str] = None, port: Optional[int] = None, debug: Optional[bool] = None) -> None:
+
+    def run(self, host: str | None = None, port: int | None = None, debug: bool | None = None) -> None:
         """Start the web server."""
         host = host or self.config.host
         port = port or self.config.port
         debug = debug if debug is not None else self.config.debug
-        
+
         logger.info(f"🚀 Starting REAL-TIME Fantasy Tracker on http://{host}:{port}")
-        logger.info(f"⚡ Updates every 10 seconds during games!")
+        logger.info("⚡ Updates every 10 seconds during games!")
         self.app.run(host=host, port=port, debug=debug, threaded=True)
 
 

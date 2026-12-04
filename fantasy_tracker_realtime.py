@@ -5,7 +5,6 @@ Provides INSTANT updates as scores change - no more waiting!
 Uses SSE (Server-Sent Events) for push-based real-time updates.
 """
 
-import gzip
 import json
 import logging
 import os
@@ -15,16 +14,14 @@ from collections.abc import Generator
 from dataclasses import replace
 from datetime import date, datetime
 from typing import Any, cast
-from urllib.parse import urlencode
 
 import pytz
 from dotenv import load_dotenv
 from espn_api.football import League
-from flask import Flask, Response, jsonify, redirect, render_template, request, stream_with_context
+from flask import Flask, Response, render_template
 
 from byollm import Sources as ExportSources
 from byollm import export as byollm_export
-from byollm import raw_season
 
 # Import local modules
 from config import Config
@@ -34,7 +31,7 @@ from constants import (
     RECAP_LEAGUE_SECONDS,
 )
 from espn_access import current_week, open_league, scoreboard_has_game
-from espn_history import _person, dump_snapshot, read_history
+from espn_history import _person, read_history
 from game_clocks import (
     calculate_live_projection,
     clock_for_team,
@@ -55,50 +52,32 @@ from jobs import (
     warm_loop,
 )
 from league_drafts import draft_view
-from league_history import SEASONS, active_people, champion, finishes, season_views
-from league_moves import dump_moves, moves_view
+from league_history import active_people, champion, finishes
 from league_players import (
     PlayerSeason,
-    dump_players,
     players_view,
 )
 from league_recap import Recap, week_complete, week_recap
-from league_rivals import BOX_SCORE_FIRST_YEAR, matchup_weeks, rivals_json, weeks_to_dict
-from league_rules import rules_for
-from league_stats import stats_view
-from league_streaks import SHOWN_STREAKS, streaks_board
 from nfl_utils import NFLSeasonHelper
 from pick_odds import (
-    GOALS,
-    PICKERS,
-    SIMULATIONS,
-    SOURCES,
     PickBoard,
     PickState,
     Settings,
     lineup_projection,
-    made_from_pairs,
     made_text,
-    parse_made,
     pick_board,
     pick_order,
     state_from_league,
 )
 from power_rankings import (
-    CALIBRATION,
-    PICK_TEMPERATURE,
+    Season as PowerSeason,
+)
+from power_rankings import (
     WeekView,
     league_average,
     load_placeholders,
     open_pick_weeks,
     season_from_league,
-    what_if,
-)
-from power_rankings import (
-    SIMULATIONS as POWER_SIMULATIONS,
-)
-from power_rankings import (
-    Season as PowerSeason,
 )
 from power_rankings import (
     build as build_power,
@@ -106,11 +85,13 @@ from power_rankings import (
 from power_rankings import (
     to_json as power_json,
 )
+from routes_byollm import register_byollm
+from routes_league import register_league
+from routes_live import register_live
+from routes_players import register_players
+from routes_season import register_season
+from routes_web import register_web
 from visit_log import VisitLog, register_visit_routes
-
-# Responses worth gzipping: pages and JSON are 5-20x smaller compressed.
-COMPRESSIBLE = {'text/html', 'application/json', 'text/plain', 'text/css', 'application/javascript'}
-COMPRESS_MIN_BYTES = 1024
 
 # Load environment variables
 load_dotenv()
@@ -473,420 +454,17 @@ class FantasyTracker:
 
     def _setup_routes(self) -> None:
         """Set up Flask routes with SSE support."""
-
-        @self.app.after_request
-        def compress(response: Response) -> Response:
-            if (
-                response.direct_passthrough
-                or response.is_streamed
-                or not 200 <= response.status_code < 300
-                or 'Content-Encoding' in response.headers
-                or response.mimetype not in COMPRESSIBLE
-                or 'gzip' not in request.headers.get('Accept-Encoding', '').lower()
-            ):
-                return response
-            data = response.get_data()
-            if len(data) < COMPRESS_MIN_BYTES:
-                return response
-            response.set_data(gzip.compress(data, compresslevel=6))
-            response.headers['Content-Encoding'] = 'gzip'
-            response.vary.add('Accept-Encoding')
-            return response
-
-        @self.app.context_processor
-        def deploy_version() -> dict[str, str]:
-            started = self.started_at
-            return {
-                'version': self.version,
-                'live_since': (
-                    f"{started:%b} {started.day}, {started.hour % 12 or 12}:{started:%M %p} ET"
-                ),
-            }
-
-        @self.app.route('/version')
-        def version() -> Response:
-            response = jsonify({'version': self.version})
-            response.headers['Cache-Control'] = 'no-store'
-            return response
-
-        @self.app.route('/')
-        def dashboard() -> str:
-            return self._render_dashboard()
-
-        @self.app.route('/history')
-        def history() -> str:
-            final_places = finishes(self.espn_titles)
-            active = self._active_owners(final_places)
-            return render_template(
-                'history.html',
-                seasons=season_views(final_places),
-                titles=self.espn_titles,
-                stats=stats_view(self.espn_records, final_places, active),
-                streaks=streaks_board(self.espn_records, active),
-                shown_streaks=SHOWN_STREAKS,
-                season_count=len(final_places),
-            )
-
-        @self.app.route('/history/data.json')
-        def history_data() -> Response:
-            return Response(
-                dump_snapshot(self.espn_titles, self.espn_records),
-                mimetype='application/json',
-            )
-
-        @self.app.route('/rivals')
-        def rivals() -> str:
-            final_places = finishes(self.espn_titles)
-            active = self._active_owners(final_places)
-            return render_template(
-                'rivals.html',
-                data=rivals_json(self.espn_records),
-                people=sorted(
-                    {team.person for record in self.espn_records.values() for team in record.teams},
-                    key=lambda person: (person not in active, person),
-                ),
-            )
-
-        @self.app.route('/rivals/game.json')
-        def rivals_game() -> Any:
-            try:
-                year = int(request.args.get('year', ''))
-                team_a = int(request.args.get('a', ''))
-                team_b = int(request.args.get('b', ''))
-                meeting = int(request.args.get('n', '0') or 0)
-            except ValueError:
-                return jsonify({'error': 'Bad game.'}), 400
-            kind = request.args.get('kind', '')
-            label = request.args.get('label', '')
-            if year < BOX_SCORE_FIRST_YEAR or year >= self.nfl_year or year not in self.espn_records:
-                return jsonify({'weeks': []})
-            league = self._past_league(year)
-            if league is None:
-                return jsonify({'error': "ESPN isn't answering right now. Try again in a minute."}), 503
-            try:
-                weeks = matchup_weeks(
-                    league.settings,
-                    lambda week: self._past_box_scores(league, year, week),
-                    kind,
-                    label,
-                    team_a,
-                    team_b,
-                    meeting,
-                )
-            except Exception as exc:
-                logger.warning("Box score %s %s failed: %s", year, label, exc)
-                return jsonify({'error': "ESPN isn't answering right now. Try again in a minute."}), 503
-            return jsonify(weeks_to_dict(weeks))
-
-        @self.app.route('/recap')
-        def recap() -> str:
-            league = self._recap_league()
-            if league is None:
-                return render_template(
-                    'recap.html',
-                    recap=None,
-                    weeks=[],
-                    week=0,
-                    message="ESPN isn't answering right now. Try again in a minute.",
-                )
-            try:
-                weeks = self._finished_weeks(league)
-                if not weeks:
-                    return render_template(
-                        'recap.html',
-                        recap=None,
-                        weeks=[],
-                        week=0,
-                        message="No finished weeks yet this season.",
-                    )
-                try:
-                    week = int(request.args.get('week', ''))
-                except ValueError:
-                    week = weeks[-1]
-                if week not in weeks:
-                    week = weeks[-1]
-                summary = self._week_recap(league, week)
-            except Exception as exc:
-                logger.warning("Recap failed: %s", exc)
-                return render_template(
-                    'recap.html',
-                    recap=None,
-                    weeks=[],
-                    week=0,
-                    message="ESPN isn't answering right now. Try again in a minute.",
-                )
-            return render_template(
-                'recap.html',
-                recap=summary,
-                weeks=weeks,
-                week=week,
-                year=self.nfl_year,
-                message="" if summary else "No games that week.",
-            )
-
-        @self.app.route('/moves')
-        def moves() -> str:
-            return render_template(
-                'moves.html',
-                view=moves_view(self.espn_moves, self.espn_records),
-                loading=self.moves_loading,
-                nfl_year=self.nfl_year,
-            )
-
-        @self.app.route('/moves/data.json')
-        def moves_data() -> Response:
-            finished = {
-                year: season for year, season in self.espn_moves.items() if year < self.nfl_year
-            }
-            return Response(dump_moves(finished), mimetype='application/json')
-
-        @self.app.route('/picks')
-        def picks() -> str:
-            state = self._pick_state()
-            if state is None:
-                return render_template(
-                    'picks.html',
-                    board=None,
-                    message=(
-                        "Picks are for weeks 12-14. Nothing to pick this week."
-                        if self.league is not None
-                        else "ESPN isn't answering right now. Try again in a minute."
-                    ),
-                )
-            order = pick_order(state.week, state.standings)
-            if request.args.get('use') == 'espn':
-                made = made_from_pairs(order, state.espn_pairs)
-            else:
-                made = parse_made(request.args.get('made', ''))
-            settings = Settings.read(
-                request.args.get('src', ''),
-                request.args.get('others', ''),
-                request.args.get('goal', ''),
-            )
-            chaos = request.args.get('chaos') == '1'
-            compare = request.args.get('view') == 'compare'
-            board = self._pick_board(state, made, settings, chaos, compare)
-            current = {
-                'made': made_text(board.made),
-                'src': settings.source,
-                'others': settings.picker,
-                'goal': settings.goal,
-                'chaos': '1' if chaos else '',
-                'view': 'compare' if compare else '',
-            }
-
-            def link(**changes: str) -> str:
-                query = {key: value for key, value in {**current, **changes}.items() if value}
-                return '/picks?' + urlencode(query) if query else '/picks'
-
-            return render_template(
-                'picks.html',
-                board=board,
-                teams={team.team_id: team for team in state.teams},
-                standings=state.standings,
-                made_text=made_text,
-                link=link,
-                sources=SOURCES,
-                pickers=PICKERS,
-                goals=GOALS,
-                runs=SIMULATIONS,
-            )
-
-        @self.app.route('/power')
-        def power() -> str:
-            views = self.power_views
-            message = ''
-            if not views:
-                message = self.power_error or "Crunching the numbers. Check back in a minute."
-            year = self.power_key[0] if self.power_key else self.nfl_year
-            rules = rules_for(year)
-            return render_template(
-                'power.html',
-                weeks=power_json(views),
-                year=year,
-                byes=rules.byes > 0,
-                spot=rules.points_seed and rules.playoff_teams == 6,
-                building=self.power_building or not views,
-                message=message,
-                calibration=CALIBRATION,
-                runs=POWER_SIMULATIONS,
-                temperature=PICK_TEMPERATURE,
-                what_if=self._what_if_weeks(),
-            )
-
-        @self.app.route('/power/whatif.json')
-        def power_what_if() -> tuple[Response, int] | Response:
-            season = self.power_season
-            if season is None or not self.power_views:
-                return jsonify({'error': 'Still crunching. Try again in a minute.'}), 503
-            try:
-                week = int(request.args.get('week', '0'))
-                pairs = tuple(
-                    (int(home), int(away))
-                    for home, away in (
-                        part.split('-') for part in request.args.get('pairs', '').split(',') if part
-                    )
-                )
-            except ValueError:
-                return jsonify({'error': 'Bad matchups'}), 400
-            key = (self.power_key, week, tuple(sorted(tuple(sorted(pair)) for pair in pairs)))
-            cached = self.power_what_ifs.get(key)
-            if cached is None:
-                try:
-                    odds = what_if(season, week, pairs)
-                except ValueError as exc:
-                    return jsonify({'error': str(exc)}), 400
-                cached = {
-                    'week': week,
-                    'odds': {
-                        str(team): {
-                            'playoffs': round(100 * chance.playoffs, 1),
-                            'bye': round(100 * chance.bye, 1),
-                            'title': round(100 * chance.title, 1),
-                            'top_five': round(100 * chance.top_five, 1),
-                            'points_spot': round(100 * chance.points_spot, 1),
-                        }
-                        for team, chance in odds.items()
-                    },
-                }
-                if len(self.power_what_ifs) >= 64:
-                    self.power_what_ifs.clear()
-                self.power_what_ifs[key] = cached
-            return jsonify(cached)
-
-        @self.app.route('/drafts')
-        def drafts() -> str:
-            return render_template(
-                'drafts.html',
-                view=self._drafts_view(),
-                loading=self.players_loading,
-                nfl_year=self.nfl_year,
-            )
-
-        @self.app.route('/players')
-        def players() -> str:
-            view = self._players_view()
-            return render_template(
-                'players.html',
-                players=view.get('players', []),
-                people=sorted(view.get('profiles', {})),
-                teams=view.get('teams', {}),
-                years=sorted(year for year in self.espn_players if year < self.nfl_year),
-                loading=self.players_loading,
-            )
-
-        @self.app.route('/players/profiles.json')
-        def players_profiles() -> Response:
-            return jsonify(self._players_view().get('profiles', {}))
-
-        @self.app.route('/players/data.json')
-        def players_data() -> Response:
-            finished = {
-                year: season for year, season in self.espn_players.items() if year < self.nfl_year
-            }
-            return Response(dump_players(finished), mimetype='application/json')
-
-        @self.app.route('/byollm')
-        def byollm() -> str:
-            first = min(season.year for season in SEASONS)
-            return render_template(
-                'byollm.html',
-                people=self._export_people(),
-                years=list(range(self.nfl_year, first - 1, -1)),
-                first_year=first,
-                nfl_year=self.nfl_year,
-            )
-
-        @self.app.route('/byollm/league.json')
-        def byollm_league() -> Response:
-            return self._export_response(None)
-
-        @self.app.route('/byollm/team.json')
-        def byollm_team() -> Any:
-            person = request.args.get('person', '')
-            if person not in self._export_people():
-                return jsonify({'error': 'Unknown manager.'}), 404
-            return self._export_response(person)
-
-        @self.app.route('/byollm/raw')
-        def byollm_raw_pick() -> Any:
-            year = request.args.get('year', '')
-            return redirect(f'/byollm/raw/{int(year)}.json' if year.isdigit() else '/byollm')
-
-        @self.app.route('/byollm/raw/<int:year>.json')
-        def byollm_raw(year: int) -> Any:
-            first = min(season.year for season in SEASONS)
-            if not first <= year <= self.nfl_year:
-                return jsonify({'error': 'No such season.'}), 404
-            if not self.config.espn_league_id or not self.config.espn_s2 or not self.config.espn_swid:
-                return jsonify({'error': "ESPN isn't connected."}), 503
-            with self.raw_lock:
-                league = self._past_league(year) if year < self.nfl_year else self._recap_league()
-                if league is None:
-                    return jsonify({'error': "ESPN isn't answering right now. Try again in a minute."}), 503
-                try:
-                    data = raw_season(league.espn_request.league_get, year)
-                except Exception as exc:
-                    logger.warning("Raw ESPN %s failed: %s", year, exc)
-                    return jsonify({'error': "ESPN isn't answering right now. Try again in a minute."}), 503
-            return self._download(data, f'espn_raw_{year}.json')
-
-        @self.app.route('/manifest.webmanifest')
-        def manifest() -> Response:
-            payload = {
-                'name': 'Schmacked Top Six Tracker',
-                'short_name': 'Schmacked',
-                'start_url': '/',
-                'display': 'standalone',
-                'background_color': '#f5f5f5',
-                'theme_color': '#333333',
-            }
-            return Response(
-                json.dumps(payload),
-                mimetype='application/manifest+json'
-            )
-
-        @self.app.route('/api/scores')
-        def api_scores() -> Response:
-            return jsonify({
-                'scores': self.live_scores,
-                'last_update': self.last_update.isoformat() if self.last_update else None,
-                'week': self.current_week,
-                'nfl_year': self.nfl_year
-            })
-
-        @self.app.route('/stream')
-        def stream() -> Response:
-            """Server-Sent Events endpoint for real-time updates."""
-            return Response(
-                stream_with_context(self._event_stream()),
-                mimetype='text/event-stream',
-                headers={
-                    'Cache-Control': 'no-cache',
-                    'X-Accel-Buffering': 'no'
-                }
-            )
-
+        register_web(self.app, self)
+        register_live(self.app, self)
+        register_league(self.app, self)
+        register_season(self.app, self)
+        register_players(self.app, self)
+        register_byollm(self.app, self)
         register_visit_routes(
             self.app,
             self.visit_log,
             lambda: os.getenv('LOG_PASSWORD', ''),
         )
-
-        @self.app.route('/health')
-        def health() -> tuple[Response, int]:
-            is_healthy = self.league is not None and len(self.live_scores) > 0
-            status_code = 200 if is_healthy else 503
-
-            return jsonify({
-                'status': 'healthy' if is_healthy else 'unhealthy',
-                'connected': self.league is not None,
-                'teams_count': len(self.live_scores),
-                'last_update': self.last_update.isoformat() if self.last_update else None,
-                'nfl_year': self.nfl_year,
-                'current_week': self.current_week,
-                'real_time': True
-            }), status_code
 
     def _pick_state(self) -> PickState | None:
         """The pick week from ESPN, fetched at most every PICKS_REFRESH_SECONDS."""

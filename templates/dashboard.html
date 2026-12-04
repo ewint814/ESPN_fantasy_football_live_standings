@@ -689,6 +689,10 @@
 
         // Connect to real-time stream on page load
         window.addEventListener('DOMContentLoaded', function() {
+            if (location.hash === '#projected') {
+                currentView = 'projected';
+                updateView();
+            }
             connectSSE();
             logVisit('open', 'dashboard');
         });

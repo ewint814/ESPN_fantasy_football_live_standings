@@ -20,6 +20,7 @@
         font-weight: 700;
         letter-spacing: 0.04em;
         text-transform: uppercase;
+        white-space: nowrap;
     }
     .site-nav a {
         color: #333;
@@ -33,18 +34,24 @@
 </style>
 <nav class="site-nav" aria-label="Pages">
     <span class="nav-group">
-        <span class="nav-label">Now</span>
-        <a href="/" {% if here == '/' %}aria-current="page"{% endif %}>Standings</a>
+        <span class="nav-label">Top Six Tracker</span>
+        <a href="/" {% if here == '/' %}aria-current="page"{% endif %}>Current standings</a>
+        <a href="/#projected">Live projections</a>
+    </span>
+    <span class="nav-group">
+        <span class="nav-label">Recap</span>
         <a href="/recap" {% if here == '/recap' %}aria-current="page"{% endif %}>Recap</a>
     </span>
     <span class="nav-group">
-        <span class="nav-label">Odds</span>
-        <a href="/power" {% if here == '/power' %}aria-current="page"{% endif %}>Power</a>
+        <span class="nav-label">Rankings</span>
+        <a href="/power" {% if here == '/power' %}aria-current="page"{% endif %}>Rankings</a>
+        <a href="/power#what-if">Rankings what-if</a>
         <a href="/picks" {% if here == '/picks' %}aria-current="page"{% endif %}>Picks</a>
     </span>
     <span class="nav-group">
-        <span class="nav-label">League</span>
+        <span class="nav-label">History</span>
         <a href="/history" {% if here == '/history' %}aria-current="page"{% endif %}>History</a>
+        <a href="/history#h2h">Head to head</a>
         <a href="/rivals" {% if here == '/rivals' %}aria-current="page"{% endif %}>Rivals</a>
         <a href="/moves" {% if here == '/moves' %}aria-current="page"{% endif %}>Moves</a>
         <a href="/drafts" {% if here == '/drafts' %}aria-current="page"{% endif %}>Drafts</a>

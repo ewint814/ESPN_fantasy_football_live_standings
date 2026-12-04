@@ -24,7 +24,7 @@ from league_stats import head_to_head
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 EASTERN = pytz.timezone("America/New_York")
-NOT_PAGES = {"_version", "byollm"}
+NOT_PAGES = {"_version", "_nav", "byollm"}
 
 
 def sources() -> Sources:
@@ -200,7 +200,9 @@ def test_routes() -> None:
 
     for name in ("dashboard", "history", "moves", "picks", "power", "recap", "rivals"):
         with open(os.path.join(ROOT, "templates", f"{name}.html"), encoding="utf-8") as handle:
-            assert 'href="/byollm"' in handle.read(), name
+            html = handle.read()
+        linked = 'href="/byollm"' in html or '{% include "_nav.html" %}' in html
+        assert linked, name
 
 
 def main() -> None:

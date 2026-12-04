@@ -375,7 +375,9 @@ def test_power_page() -> None:
     assert client.get("/power/whatif.json?week=12&pairs=x").status_code == 400
     for name in ("dashboard", "history", "moves", "picks", "recap", "rivals"):
         with open(os.path.join(root, "templates", f"{name}.html"), encoding="utf-8") as handle:
-            assert 'href="/power"' in handle.read(), name
+            html = handle.read()
+        linked = 'href="/power"' in html or '{% include "_nav.html" %}' in html
+        assert linked, name
 
 
 def main() -> None:

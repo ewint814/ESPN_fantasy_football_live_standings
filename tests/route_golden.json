@@ -1,0 +1,918 @@
+{
+  "cadence": [
+    {
+      "failures": 0,
+      "games": false,
+      "hour": 0,
+      "sleep": 120
+    },
+    {
+      "failures": 0,
+      "games": false,
+      "hour": 1,
+      "sleep": 120
+    },
+    {
+      "failures": 0,
+      "games": false,
+      "hour": 2,
+      "sleep": 120
+    },
+    {
+      "failures": 0,
+      "games": false,
+      "hour": 3,
+      "sleep": 120
+    },
+    {
+      "failures": 0,
+      "games": false,
+      "hour": 4,
+      "sleep": 120
+    },
+    {
+      "failures": 0,
+      "games": false,
+      "hour": 5,
+      "sleep": 120
+    },
+    {
+      "failures": 0,
+      "games": false,
+      "hour": 6,
+      "sleep": 120
+    },
+    {
+      "failures": 0,
+      "games": false,
+      "hour": 7,
+      "sleep": 120
+    },
+    {
+      "failures": 0,
+      "games": false,
+      "hour": 8,
+      "sleep": 120
+    },
+    {
+      "failures": 0,
+      "games": false,
+      "hour": 9,
+      "sleep": 120
+    },
+    {
+      "failures": 0,
+      "games": false,
+      "hour": 10,
+      "sleep": 120
+    },
+    {
+      "failures": 0,
+      "games": false,
+      "hour": 11,
+      "sleep": 120
+    },
+    {
+      "failures": 0,
+      "games": false,
+      "hour": 12,
+      "sleep": 120
+    },
+    {
+      "failures": 0,
+      "games": false,
+      "hour": 13,
+      "sleep": 120
+    },
+    {
+      "failures": 0,
+      "games": false,
+      "hour": 14,
+      "sleep": 120
+    },
+    {
+      "failures": 0,
+      "games": false,
+      "hour": 15,
+      "sleep": 120
+    },
+    {
+      "failures": 0,
+      "games": false,
+      "hour": 16,
+      "sleep": 120
+    },
+    {
+      "failures": 0,
+      "games": false,
+      "hour": 17,
+      "sleep": 120
+    },
+    {
+      "failures": 0,
+      "games": false,
+      "hour": 18,
+      "sleep": 120
+    },
+    {
+      "failures": 0,
+      "games": false,
+      "hour": 19,
+      "sleep": 120
+    },
+    {
+      "failures": 0,
+      "games": false,
+      "hour": 20,
+      "sleep": 120
+    },
+    {
+      "failures": 0,
+      "games": false,
+      "hour": 21,
+      "sleep": 120
+    },
+    {
+      "failures": 0,
+      "games": false,
+      "hour": 22,
+      "sleep": 120
+    },
+    {
+      "failures": 0,
+      "games": false,
+      "hour": 23,
+      "sleep": 120
+    },
+    {
+      "failures": 0,
+      "games": true,
+      "hour": 0,
+      "sleep": 30
+    },
+    {
+      "failures": 0,
+      "games": true,
+      "hour": 1,
+      "sleep": 30
+    },
+    {
+      "failures": 0,
+      "games": true,
+      "hour": 2,
+      "sleep": 30
+    },
+    {
+      "failures": 0,
+      "games": true,
+      "hour": 3,
+      "sleep": 30
+    },
+    {
+      "failures": 0,
+      "games": true,
+      "hour": 4,
+      "sleep": 30
+    },
+    {
+      "failures": 0,
+      "games": true,
+      "hour": 5,
+      "sleep": 30
+    },
+    {
+      "failures": 0,
+      "games": true,
+      "hour": 6,
+      "sleep": 30
+    },
+    {
+      "failures": 0,
+      "games": true,
+      "hour": 7,
+      "sleep": 30
+    },
+    {
+      "failures": 0,
+      "games": true,
+      "hour": 8,
+      "sleep": 30
+    },
+    {
+      "failures": 0,
+      "games": true,
+      "hour": 9,
+      "sleep": 30
+    },
+    {
+      "failures": 0,
+      "games": true,
+      "hour": 10,
+      "sleep": 30
+    },
+    {
+      "failures": 0,
+      "games": true,
+      "hour": 11,
+      "sleep": 30
+    },
+    {
+      "failures": 0,
+      "games": true,
+      "hour": 12,
+      "sleep": 10
+    },
+    {
+      "failures": 0,
+      "games": true,
+      "hour": 13,
+      "sleep": 10
+    },
+    {
+      "failures": 0,
+      "games": true,
+      "hour": 14,
+      "sleep": 10
+    },
+    {
+      "failures": 0,
+      "games": true,
+      "hour": 15,
+      "sleep": 10
+    },
+    {
+      "failures": 0,
+      "games": true,
+      "hour": 16,
+      "sleep": 10
+    },
+    {
+      "failures": 0,
+      "games": true,
+      "hour": 17,
+      "sleep": 10
+    },
+    {
+      "failures": 0,
+      "games": true,
+      "hour": 18,
+      "sleep": 10
+    },
+    {
+      "failures": 0,
+      "games": true,
+      "hour": 19,
+      "sleep": 10
+    },
+    {
+      "failures": 0,
+      "games": true,
+      "hour": 20,
+      "sleep": 10
+    },
+    {
+      "failures": 0,
+      "games": true,
+      "hour": 21,
+      "sleep": 10
+    },
+    {
+      "failures": 0,
+      "games": true,
+      "hour": 22,
+      "sleep": 10
+    },
+    {
+      "failures": 0,
+      "games": true,
+      "hour": 23,
+      "sleep": 10
+    },
+    {
+      "failures": 4,
+      "games": true,
+      "hour": 15,
+      "sleeps": [
+        20,
+        40,
+        60,
+        60
+      ]
+    }
+  ],
+  "games_today": {
+    "bad_date": false,
+    "game_another_day": false,
+    "game_today": true,
+    "http_error": true,
+    "network_error": true,
+    "no_events": false
+  },
+  "pinned_intervals": {
+    "active_games": 10,
+    "game_time_end_hour": 23,
+    "game_time_start_hour": 12,
+    "max_failures": 3,
+    "no_games": 120,
+    "off_hours": 30,
+    "retry_base": 10,
+    "retry_max": 60
+  },
+  "routes": [
+    {
+      "cache_control": "",
+      "content_disposition": "",
+      "content_type": "text/html; charset=utf-8",
+      "gzip_encoding": "gzip",
+      "gzip_status": 200,
+      "gzip_vary": "Accept-Encoding",
+      "location": "",
+      "method": "GET",
+      "path": "/",
+      "sha256": "28b17d09316afa03bf22fdd584601c0ab706d959e1be82e28d86b770c9a9e680",
+      "status": 200,
+      "vary": "",
+      "www_authenticate": ""
+    },
+    {
+      "cache_control": "",
+      "content_disposition": "",
+      "content_type": "text/html; charset=utf-8",
+      "gzip_encoding": "gzip",
+      "gzip_status": 200,
+      "gzip_vary": "Accept-Encoding",
+      "location": "",
+      "method": "GET",
+      "path": "/history",
+      "sha256": "f13741127541926b089426057f83ba5088ca53017bb148b87ab9623237a34c1a",
+      "status": 200,
+      "vary": "",
+      "www_authenticate": ""
+    },
+    {
+      "cache_control": "",
+      "content_disposition": "",
+      "content_type": "application/json",
+      "gzip_encoding": "gzip",
+      "gzip_status": 200,
+      "gzip_vary": "Accept-Encoding",
+      "location": "",
+      "method": "GET",
+      "path": "/history/data.json",
+      "sha256": "9f6d906263232711bbd8e7e454f4ea861dceb4c71d684dcbef24cac9280e863e",
+      "status": 200,
+      "vary": "",
+      "www_authenticate": ""
+    },
+    {
+      "cache_control": "",
+      "content_disposition": "",
+      "content_type": "text/html; charset=utf-8",
+      "gzip_encoding": "gzip",
+      "gzip_status": 200,
+      "gzip_vary": "Accept-Encoding",
+      "location": "",
+      "method": "GET",
+      "path": "/rivals",
+      "sha256": "32635850b88e753109dbcb9b6666566483a48e6f19286841314fcd02d2db7280",
+      "status": 200,
+      "vary": "",
+      "www_authenticate": ""
+    },
+    {
+      "cache_control": "",
+      "content_disposition": "",
+      "content_type": "application/json",
+      "gzip_encoding": "",
+      "gzip_status": 400,
+      "gzip_vary": "",
+      "location": "",
+      "method": "GET",
+      "path": "/rivals/game.json",
+      "sha256": "78fc3b1509329326f4fe3f53b16a68ac69fa4a3258ccfe8e400c280bac56f9f2",
+      "status": 400,
+      "vary": "",
+      "www_authenticate": ""
+    },
+    {
+      "cache_control": "",
+      "content_disposition": "",
+      "content_type": "application/json",
+      "gzip_encoding": "",
+      "gzip_status": 400,
+      "gzip_vary": "",
+      "location": "",
+      "method": "GET",
+      "path": "/rivals/game.json?year=abc",
+      "sha256": "78fc3b1509329326f4fe3f53b16a68ac69fa4a3258ccfe8e400c280bac56f9f2",
+      "status": 400,
+      "vary": "",
+      "www_authenticate": ""
+    },
+    {
+      "cache_control": "",
+      "content_disposition": "",
+      "content_type": "application/json",
+      "gzip_encoding": "",
+      "gzip_status": 503,
+      "gzip_vary": "",
+      "location": "",
+      "method": "GET",
+      "path": "/rivals/game.json?year=2024&a=1&b=2&n=1&kind=regular&label=Week%201",
+      "sha256": "18f0f6f56ebf17337fdd5af8d60a6df8c18b0aec3672e2e6f1381085afe6bdf8",
+      "status": 503,
+      "vary": "",
+      "www_authenticate": ""
+    },
+    {
+      "cache_control": "",
+      "content_disposition": "",
+      "content_type": "text/html; charset=utf-8",
+      "gzip_encoding": "gzip",
+      "gzip_status": 200,
+      "gzip_vary": "Accept-Encoding",
+      "location": "",
+      "method": "GET",
+      "path": "/recap",
+      "sha256": "b09b8bfa7d2a0cdca30d77657b8e3da9675972a0048947ac055d56b5fa4b291e",
+      "status": 200,
+      "vary": "",
+      "www_authenticate": ""
+    },
+    {
+      "cache_control": "",
+      "content_disposition": "",
+      "content_type": "text/html; charset=utf-8",
+      "gzip_encoding": "gzip",
+      "gzip_status": 200,
+      "gzip_vary": "Accept-Encoding",
+      "location": "",
+      "method": "GET",
+      "path": "/recap?week=1",
+      "sha256": "b09b8bfa7d2a0cdca30d77657b8e3da9675972a0048947ac055d56b5fa4b291e",
+      "status": 200,
+      "vary": "",
+      "www_authenticate": ""
+    },
+    {
+      "cache_control": "",
+      "content_disposition": "",
+      "content_type": "text/html; charset=utf-8",
+      "gzip_encoding": "gzip",
+      "gzip_status": 200,
+      "gzip_vary": "Accept-Encoding",
+      "location": "",
+      "method": "GET",
+      "path": "/moves",
+      "sha256": "13916369b2475d04577ee6d1ffdaa89546e8ddaa70ab93d9342bb9440d7b6e91",
+      "status": 200,
+      "vary": "",
+      "www_authenticate": ""
+    },
+    {
+      "cache_control": "",
+      "content_disposition": "",
+      "content_type": "application/json",
+      "gzip_encoding": "gzip",
+      "gzip_status": 200,
+      "gzip_vary": "Accept-Encoding",
+      "location": "",
+      "method": "GET",
+      "path": "/moves/data.json",
+      "sha256": "c9badec15c83b16df63ae93724374f73cfdb7117154eb831d23460f5586db8b0",
+      "status": 200,
+      "vary": "",
+      "www_authenticate": ""
+    },
+    {
+      "cache_control": "",
+      "content_disposition": "",
+      "content_type": "text/html; charset=utf-8",
+      "gzip_encoding": "gzip",
+      "gzip_status": 200,
+      "gzip_vary": "Accept-Encoding",
+      "location": "",
+      "method": "GET",
+      "path": "/picks",
+      "sha256": "77ce25636b47ad6ec2462632d1804e10a0f361d293b7577868b92384fbb03123",
+      "status": 200,
+      "vary": "",
+      "www_authenticate": ""
+    },
+    {
+      "cache_control": "",
+      "content_disposition": "",
+      "content_type": "text/html; charset=utf-8",
+      "gzip_encoding": "gzip",
+      "gzip_status": 200,
+      "gzip_vary": "Accept-Encoding",
+      "location": "",
+      "method": "GET",
+      "path": "/picks?use=espn",
+      "sha256": "77ce25636b47ad6ec2462632d1804e10a0f361d293b7577868b92384fbb03123",
+      "status": 200,
+      "vary": "",
+      "www_authenticate": ""
+    },
+    {
+      "cache_control": "",
+      "content_disposition": "",
+      "content_type": "text/html; charset=utf-8",
+      "gzip_encoding": "gzip",
+      "gzip_status": 200,
+      "gzip_vary": "Accept-Encoding",
+      "location": "",
+      "method": "GET",
+      "path": "/picks?made=1-2&src=proj&others=chalk&goal=title&chaos=1&view=compare",
+      "sha256": "77ce25636b47ad6ec2462632d1804e10a0f361d293b7577868b92384fbb03123",
+      "status": 200,
+      "vary": "",
+      "www_authenticate": ""
+    },
+    {
+      "cache_control": "",
+      "content_disposition": "",
+      "content_type": "text/html; charset=utf-8",
+      "gzip_encoding": "gzip",
+      "gzip_status": 200,
+      "gzip_vary": "Accept-Encoding",
+      "location": "",
+      "method": "GET",
+      "path": "/power",
+      "sha256": "b700948d63638bfb14f2230a9c4718bc2e1bf9d73881deb6b71214a861933c08",
+      "status": 200,
+      "vary": "",
+      "www_authenticate": ""
+    },
+    {
+      "cache_control": "",
+      "content_disposition": "",
+      "content_type": "application/json",
+      "gzip_encoding": "",
+      "gzip_status": 503,
+      "gzip_vary": "",
+      "location": "",
+      "method": "GET",
+      "path": "/power/whatif.json",
+      "sha256": "82886d9098d7a76f2c8bf2fea9b6845f1e7c495ef027cf744d9bdc677593076f",
+      "status": 503,
+      "vary": "",
+      "www_authenticate": ""
+    },
+    {
+      "cache_control": "",
+      "content_disposition": "",
+      "content_type": "application/json",
+      "gzip_encoding": "",
+      "gzip_status": 503,
+      "gzip_vary": "",
+      "location": "",
+      "method": "GET",
+      "path": "/power/whatif.json?week=12&pairs=1-2,3-4",
+      "sha256": "82886d9098d7a76f2c8bf2fea9b6845f1e7c495ef027cf744d9bdc677593076f",
+      "status": 503,
+      "vary": "",
+      "www_authenticate": ""
+    },
+    {
+      "cache_control": "",
+      "content_disposition": "",
+      "content_type": "text/html; charset=utf-8",
+      "gzip_encoding": "gzip",
+      "gzip_status": 200,
+      "gzip_vary": "Accept-Encoding",
+      "location": "",
+      "method": "GET",
+      "path": "/drafts",
+      "sha256": "41df9b45607d370e3db3d3afd0ffda19a4e1da22d4303be2825848822794449d",
+      "status": 200,
+      "vary": "",
+      "www_authenticate": ""
+    },
+    {
+      "cache_control": "",
+      "content_disposition": "",
+      "content_type": "text/html; charset=utf-8",
+      "gzip_encoding": "gzip",
+      "gzip_status": 200,
+      "gzip_vary": "Accept-Encoding",
+      "location": "",
+      "method": "GET",
+      "path": "/players",
+      "sha256": "64dcbcdbd626882ef2970c9705c1f6c4af8d43debad7de496a79665d3cf2be0f",
+      "status": 200,
+      "vary": "",
+      "www_authenticate": ""
+    },
+    {
+      "cache_control": "",
+      "content_disposition": "",
+      "content_type": "application/json",
+      "gzip_encoding": "gzip",
+      "gzip_status": 200,
+      "gzip_vary": "Accept-Encoding",
+      "location": "",
+      "method": "GET",
+      "path": "/players/profiles.json",
+      "sha256": "64ac6675fa6c4bb5f48f5e6c06d2fe6939e4ab0be46c8bbe4d38de0ffd7f0dc8",
+      "status": 200,
+      "vary": "",
+      "www_authenticate": ""
+    },
+    {
+      "cache_control": "",
+      "content_disposition": "",
+      "content_type": "application/json",
+      "gzip_encoding": "gzip",
+      "gzip_status": 200,
+      "gzip_vary": "Accept-Encoding",
+      "location": "",
+      "method": "GET",
+      "path": "/players/data.json",
+      "sha256": "a3b171bfb7a285aeaa3cfc57059b8b8414cb841de4ce19341a7b5ff4e1d0f8df",
+      "status": 200,
+      "vary": "",
+      "www_authenticate": ""
+    },
+    {
+      "cache_control": "",
+      "content_disposition": "",
+      "content_type": "text/html; charset=utf-8",
+      "gzip_encoding": "gzip",
+      "gzip_status": 200,
+      "gzip_vary": "Accept-Encoding",
+      "location": "",
+      "method": "GET",
+      "path": "/byollm",
+      "sha256": "a5f2e131ce0e3d7254a768c16aa3dea259e832408f5125f65722e09644909dd3",
+      "status": 200,
+      "vary": "",
+      "www_authenticate": ""
+    },
+    {
+      "cache_control": "no-store",
+      "content_disposition": "attachment; filename=\"byollm_league_2026-12-06.json\"",
+      "content_type": "application/json",
+      "gzip_encoding": "gzip",
+      "gzip_status": 200,
+      "gzip_vary": "Accept-Encoding",
+      "location": "",
+      "method": "GET",
+      "path": "/byollm/league.json",
+      "sha256": "3ff253c9b39cdd89aa7cbf138791b27997b11c1567d3e26e782801b071773162",
+      "status": 200,
+      "vary": "",
+      "www_authenticate": ""
+    },
+    {
+      "cache_control": "no-store",
+      "content_disposition": "attachment; filename=\"byollm_bergel_2026-12-06.json\"",
+      "content_type": "application/json",
+      "gzip_encoding": "gzip",
+      "gzip_status": 200,
+      "gzip_vary": "Accept-Encoding",
+      "location": "",
+      "method": "GET",
+      "path": "/byollm/team.json?person=Bergel",
+      "sha256": "2c742657da017af58ed08bcd89d0ccb5de8af0c9f982cc720935ab080747b1f8",
+      "status": 200,
+      "vary": "",
+      "www_authenticate": ""
+    },
+    {
+      "cache_control": "",
+      "content_disposition": "",
+      "content_type": "application/json",
+      "gzip_encoding": "",
+      "gzip_status": 404,
+      "gzip_vary": "",
+      "location": "",
+      "method": "GET",
+      "path": "/byollm/team.json?person=not-a-manager",
+      "sha256": "21d95afe3e132520c65f6dd6ac36084c5a7a681d24119c910eee911ccfae064a",
+      "status": 404,
+      "vary": "",
+      "www_authenticate": ""
+    },
+    {
+      "cache_control": "",
+      "content_disposition": "",
+      "content_type": "text/html; charset=utf-8",
+      "gzip_encoding": "",
+      "gzip_status": 302,
+      "gzip_vary": "",
+      "location": "/byollm",
+      "method": "GET",
+      "path": "/byollm/raw",
+      "sha256": "f6fa51247d358d0ad83a8cd58c0d7901a587754ddbc4223c8baf2f9074a60aa0",
+      "status": 302,
+      "vary": "",
+      "www_authenticate": ""
+    },
+    {
+      "cache_control": "",
+      "content_disposition": "",
+      "content_type": "text/html; charset=utf-8",
+      "gzip_encoding": "",
+      "gzip_status": 302,
+      "gzip_vary": "",
+      "location": "/byollm/raw/2024.json",
+      "method": "GET",
+      "path": "/byollm/raw?year=2024",
+      "sha256": "891642a1d0d1057bf425ca2364c48a7bf58addafe79078cc6013f8a9ea05afc7",
+      "status": 302,
+      "vary": "",
+      "www_authenticate": ""
+    },
+    {
+      "cache_control": "",
+      "content_disposition": "",
+      "content_type": "text/html; charset=utf-8",
+      "gzip_encoding": "",
+      "gzip_status": 302,
+      "gzip_vary": "",
+      "location": "/byollm",
+      "method": "GET",
+      "path": "/byollm/raw?year=nope",
+      "sha256": "f6fa51247d358d0ad83a8cd58c0d7901a587754ddbc4223c8baf2f9074a60aa0",
+      "status": 302,
+      "vary": "",
+      "www_authenticate": ""
+    },
+    {
+      "cache_control": "",
+      "content_disposition": "",
+      "content_type": "application/json",
+      "gzip_encoding": "",
+      "gzip_status": 503,
+      "gzip_vary": "",
+      "location": "",
+      "method": "GET",
+      "path": "/byollm/raw/2024.json",
+      "sha256": "1683aeaa4b5bbc9284e0ad82cc2be50a463c82b25724beab74da3000663f1f5d",
+      "status": 503,
+      "vary": "",
+      "www_authenticate": ""
+    },
+    {
+      "cache_control": "",
+      "content_disposition": "",
+      "content_type": "application/json",
+      "gzip_encoding": "",
+      "gzip_status": 404,
+      "gzip_vary": "",
+      "location": "",
+      "method": "GET",
+      "path": "/byollm/raw/1990.json",
+      "sha256": "8300a2e22feea7e5fb18a9fd0f5e4e74a3bff8733aa7924583df65dd721e9bea",
+      "status": 404,
+      "vary": "",
+      "www_authenticate": ""
+    },
+    {
+      "cache_control": "",
+      "content_disposition": "",
+      "content_type": "application/manifest+json",
+      "gzip_encoding": "",
+      "gzip_status": 200,
+      "gzip_vary": "",
+      "location": "",
+      "method": "GET",
+      "path": "/manifest.webmanifest",
+      "sha256": "2c7bdfaf630ef1efebfdef253ee20090e21566b4a0d7d3f8d89c1d768db986b9",
+      "status": 200,
+      "vary": "",
+      "www_authenticate": ""
+    },
+    {
+      "cache_control": "",
+      "content_disposition": "",
+      "content_type": "application/json",
+      "gzip_encoding": "",
+      "gzip_status": 200,
+      "gzip_vary": "",
+      "location": "",
+      "method": "GET",
+      "path": "/api/scores",
+      "sha256": "e0e8a9622ca1ca633e3fd6d2f15d3920c2c975a8962e9f02cab7f632ed9d92ef",
+      "status": 200,
+      "vary": "",
+      "www_authenticate": ""
+    },
+    {
+      "cache_control": "no-store",
+      "content_disposition": "",
+      "content_type": "application/json",
+      "gzip_encoding": "",
+      "gzip_status": 200,
+      "gzip_vary": "",
+      "location": "",
+      "method": "GET",
+      "path": "/version",
+      "sha256": "87f45da35426225ebe393007f4dc51c020a29816b21a52bea9f92e87c3061fdd",
+      "status": 200,
+      "vary": "",
+      "www_authenticate": ""
+    },
+    {
+      "cache_control": "",
+      "content_disposition": "",
+      "content_type": "application/json",
+      "gzip_encoding": "",
+      "gzip_status": 503,
+      "gzip_vary": "",
+      "location": "",
+      "method": "GET",
+      "path": "/health",
+      "sha256": "95d97b95308b73a15aca77678905b9011169598617785228f5149e44e375f48c",
+      "status": 503,
+      "vary": "",
+      "www_authenticate": ""
+    },
+    {
+      "cache_control": "",
+      "content_disposition": "",
+      "content_type": "text/html; charset=utf-8",
+      "gzip_encoding": "",
+      "gzip_status": 401,
+      "gzip_vary": "",
+      "location": "",
+      "method": "GET",
+      "path": "/log (no auth)",
+      "sha256": "89858f87f6cafc8f084ed72d7bccfe72c310f450a3f07cc4e08aaf51eec7b21c",
+      "status": 401,
+      "vary": "",
+      "www_authenticate": "Basic realm=\"Visit log\""
+    },
+    {
+      "cache_control": "",
+      "content_disposition": "",
+      "content_type": "text/html; charset=utf-8",
+      "gzip_encoding": "",
+      "gzip_status": 401,
+      "gzip_vary": "",
+      "location": "",
+      "method": "GET",
+      "path": "/log (wrong password)",
+      "sha256": "89858f87f6cafc8f084ed72d7bccfe72c310f450a3f07cc4e08aaf51eec7b21c",
+      "status": 401,
+      "vary": "",
+      "www_authenticate": "Basic realm=\"Visit log\""
+    },
+    {
+      "cache_control": "",
+      "content_disposition": "",
+      "content_type": "text/html; charset=utf-8",
+      "gzip_encoding": "",
+      "gzip_status": 200,
+      "gzip_vary": "",
+      "location": "",
+      "method": "GET",
+      "path": "/log (signed in, empty)",
+      "sha256": "c6e275e974111db824cde2622bb86edd7d6d2b8bfe90505fb3f011e488c3d1ee",
+      "status": 200,
+      "vary": "",
+      "www_authenticate": ""
+    },
+    {
+      "cache_control": "",
+      "content_disposition": "",
+      "content_type": "text/html; charset=utf-8",
+      "gzip_encoding": "",
+      "gzip_status": 404,
+      "gzip_vary": "",
+      "location": "",
+      "method": "GET",
+      "path": "/log (no password set)",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "status": 404,
+      "vary": "",
+      "www_authenticate": ""
+    },
+    {
+      "cache_control": "",
+      "content_disposition": "",
+      "content_type": "text/html; charset=utf-8",
+      "gzip_encoding": "",
+      "gzip_status": 204,
+      "gzip_vary": "",
+      "location": "",
+      "method": "POST",
+      "path": "/visit",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "status": 204,
+      "vary": "",
+      "www_authenticate": ""
+    }
+  ],
+  "sse": [
+    "data: {\"scores\": [], \"last_update\": null}\n\n",
+    "data: {\"scores\": [], \"last_update\": null, \"week\": 14, \"nfl_year\": 2026, \"api_error\": \"\\u274c Configuration Error: Missing required environment variables: ESPN_LEAGUE_ID, ESPN_S2, ESPN_SWID\\n\\n\\ud83d\\udca1 Fix: Set ESPN_LEAGUE_ID, ESPN_S2, and ESPN_SWID in Render Dashboard \\u2192 Environment\"}\n\n"
+  ],
+  "threads": [
+    "_update_scores",
+    "_load_espn_history_then_moves",
+    "_players_loop",
+    "_warm_loop"
+  ]
+}

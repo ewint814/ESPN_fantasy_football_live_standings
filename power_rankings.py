@@ -328,10 +328,9 @@ def simulate(
     def game(first: int, second: int) -> int:
         return first if gauss(late[first], spread) > gauss(late[second], spread) else second
 
-    for run in range(runs):
-        # Let a page click through while a week is being simulated.
-        if run % 50 == 0:
-            time.sleep(0)
+    for _ in range(runs):
+        # One run, then let a page click through. A longer gap freezes every tap.
+        time.sleep(0)
         wins = base_wins[:]
         points = base_points[:]
         for step in plan:
@@ -639,7 +638,15 @@ def build(
         return week_view(season, upto, point(upto), before, runs, exact)
 
     latest = min(season.played, season.regular_weeks)
-    views = {latest: view(latest)}
+    latest_point = point(latest)
+    # The odds themselves, before the clinch check and the week-over-week breakdown.
+    # Those rerun the season and were keeping the page on "crunching."
+    views = {latest: week_view(season, latest, latest_point, None, runs, False)}
+    if publish:
+        publish(dict(views))
+        time.sleep(0)
+    before = point(latest - 1) if latest >= 1 else None
+    views[latest] = week_view(season, latest, latest_point, before, runs, exact)
     if publish:
         publish(dict(views))
         time.sleep(0)

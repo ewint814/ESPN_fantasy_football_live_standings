@@ -378,7 +378,7 @@
       "location": "",
       "method": "GET",
       "path": "/",
-      "sha256": "46ec80eb296a758734372f4a07e9c5312c0560e2e599114a60c851510c9a34e6",
+      "sha256": "0bc25ca8371374603f07ba77ccc812deadc19d811c4e122aa30df2f6be12e18e",
       "status": 200,
       "vary": "",
       "www_authenticate": ""
@@ -393,7 +393,7 @@
       "location": "",
       "method": "GET",
       "path": "/history",
-      "sha256": "d1d38c9850f1a22919025f6fd8b4a3fe4decd5126b736519ad569fd4c9adf810",
+      "sha256": "291ff761644c0edb68c470ce61e76b00a5708dff0bc32a04d505dcbe6bc16875",
       "status": 200,
       "vary": "",
       "www_authenticate": ""
@@ -423,7 +423,7 @@
       "location": "",
       "method": "GET",
       "path": "/rivals",
-      "sha256": "e5014e64c1bb894bbe8e2d76db8664f72714b284aac910dcf7feac4cd1aa3c19",
+      "sha256": "32e865e01b1a3bee41e5dc3db5033ece56b09bed7e470a5438ec301cb20fbee4",
       "status": 200,
       "vary": "",
       "www_authenticate": ""
@@ -483,7 +483,7 @@
       "location": "",
       "method": "GET",
       "path": "/recap",
-      "sha256": "da18d84b87e6bfe55ad784d179ae35d4b2e96d38b835b995919d7965c5797c9d",
+      "sha256": "a4924351e8b8f21673f317149f8072190cac5300ba105279d49abd28f23dbbe1",
       "status": 200,
       "vary": "",
       "www_authenticate": ""
@@ -498,7 +498,7 @@
       "location": "",
       "method": "GET",
       "path": "/recap?week=1",
-      "sha256": "da18d84b87e6bfe55ad784d179ae35d4b2e96d38b835b995919d7965c5797c9d",
+      "sha256": "a4924351e8b8f21673f317149f8072190cac5300ba105279d49abd28f23dbbe1",
       "status": 200,
       "vary": "",
       "www_authenticate": ""
@@ -513,7 +513,7 @@
       "location": "",
       "method": "GET",
       "path": "/moves",
-      "sha256": "94c11f110625ee7dc76084a5510cddd5a307e7a4b0b7f59986d4c4f88668c1cb",
+      "sha256": "23f8cedc05d1e6de7378e59623ca8a1ab16716e0833e84e2290df626e9f9455e",
       "status": 200,
       "vary": "",
       "www_authenticate": ""
@@ -543,7 +543,7 @@
       "location": "",
       "method": "GET",
       "path": "/picks",
-      "sha256": "d588842b4f4354fd0a9cecaf3e557d311eda1b60f172e448831f3e0d5323c2d1",
+      "sha256": "0cff6fafb1e8b38c1cdffe2e172e3911dd222f82253ec07510b55851d374099d",
       "status": 200,
       "vary": "",
       "www_authenticate": ""
@@ -558,7 +558,7 @@
       "location": "",
       "method": "GET",
       "path": "/picks?use=espn",
-      "sha256": "d588842b4f4354fd0a9cecaf3e557d311eda1b60f172e448831f3e0d5323c2d1",
+      "sha256": "0cff6fafb1e8b38c1cdffe2e172e3911dd222f82253ec07510b55851d374099d",
       "status": 200,
       "vary": "",
       "www_authenticate": ""
@@ -573,7 +573,7 @@
       "location": "",
       "method": "GET",
       "path": "/picks?made=1-2&src=proj&others=chalk&goal=title&chaos=1&view=compare",
-      "sha256": "d588842b4f4354fd0a9cecaf3e557d311eda1b60f172e448831f3e0d5323c2d1",
+      "sha256": "0cff6fafb1e8b38c1cdffe2e172e3911dd222f82253ec07510b55851d374099d",
       "status": 200,
       "vary": "",
       "www_authenticate": ""
@@ -588,7 +588,7 @@
       "location": "",
       "method": "GET",
       "path": "/power",
-      "sha256": "77fc8f9f7622ac8ebafcc4bc2c22dfefd5289124297e9ac0228973a586e6b188",
+      "sha256": "b289bd2c82ceca5738ecf57be9d4a7d8e182fafd0119cb27cc7ade709126cdb6",
       "status": 200,
       "vary": "",
       "www_authenticate": ""
@@ -633,7 +633,7 @@
       "location": "",
       "method": "GET",
       "path": "/drafts",
-      "sha256": "72ee1cc67ff0f9d66cc527b05d4e56ca7e8205e48383e5a4410d397dd263c31a",
+      "sha256": "ca5cf77d56be4b55a1d524f8cfe0227d86bad4f6c8236b3067c80e4c329fe22f",
       "status": 200,
       "vary": "",
       "www_authenticate": ""
@@ -648,7 +648,7 @@
       "location": "",
       "method": "GET",
       "path": "/players",
-      "sha256": "2bd5dd72779dc17e3b2029007ee2e3fec1b66e362e620543f77c1034736f9fe7",
+      "sha256": "ef6ea8e48c26187a702cb0644d2ba14c51bcce8c8097bebe4707af84522ab54f",
       "status": 200,
       "vary": "",
       "www_authenticate": ""
@@ -693,7 +693,7 @@
       "location": "",
       "method": "GET",
       "path": "/byollm",
-      "sha256": "716a7f9df2a47345fe40733c0f16c926c7904df18ba3a70223833e4c574bad13",
+      "sha256": "615b425edb34f1b39f31f92a4ea2eb0f2f28dde426e37976f637179b3c539abf",
       "status": 200,
       "vary": "",
       "www_authenticate": ""

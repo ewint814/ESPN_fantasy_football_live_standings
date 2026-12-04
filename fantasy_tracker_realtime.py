@@ -11,6 +11,7 @@ import os
 import threading
 import time
 from collections.abc import Generator
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from datetime import date, datetime
 from typing import Any, cast
@@ -630,15 +631,34 @@ class FantasyTracker:
         finished = self._finished_weeks(league, refresh=True)
         played = finished[-1] if finished else 0
         current = int(league.current_week or 0)
-        started = current > played and any(
-            box.home_score or box.away_score for box in league.box_scores(current)
-        )
         year = int(league.year)
+        regular = int(getattr(league.settings, "reg_season_count", 0) or 0)
+        last = min(played + 1, regular) if regular else played
+        needed = list(range(1, last + 1))
+        if current > played and current not in needed:
+            needed.append(current)
+
+        def load_week(week: int) -> tuple[int, list[Any]]:
+            if week <= played:
+                return week, self._past_box_scores(league, year, week)
+            return week, list(league.box_scores(week))
+
+        loaded: dict[int, list[Any]] = {}
+        if needed:
+            with ThreadPoolExecutor(max_workers=4) as pool:
+                for week, found in pool.map(load_week, needed):
+                    loaded[week] = found
+        started = current > played and any(
+            box.home_score or box.away_score for box in loaded.get(current, [])
+        )
 
         def boxes(week: int) -> list[Any]:
-            if week <= played:
-                return self._past_box_scores(league, year, week)
-            return list(league.box_scores(week))
+            found = loaded.get(week)
+            if found is not None:
+                return found
+            week_boxes = load_week(week)[1]
+            loaded[week] = week_boxes
+            return week_boxes
 
         season = season_from_league(
             league,

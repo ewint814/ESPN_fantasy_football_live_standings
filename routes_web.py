@@ -32,6 +32,36 @@ def register_web(app: Flask, tracker: Any) -> None:
         response.vary.add("Accept-Encoding")
         return response
 
+    # A tap can reuse the page the browser already fetched. The live standings page stays
+    # short so scores don't sit. Rankings stays uncached until the first week is ready.
+    remembered = {
+        "/recap": 60,
+        "/picks": 60,
+        "/history": 60,
+        "/rivals": 60,
+        "/moves": 60,
+        "/drafts": 60,
+        "/players": 60,
+        "/byollm": 60,
+        "/power": 30,
+    }
+
+    @app.after_request
+    def remember_pages(response: Response) -> Response:
+        if response.mimetype != "text/html" or not 200 <= response.status_code < 300:
+            return response
+        path = request.path
+        if path == "/power" and not tracker.power_views:
+            response.headers["Cache-Control"] = "no-store"
+            return response
+        if path == "/recap" and b"ESPN isn't answering" in response.get_data():
+            response.headers["Cache-Control"] = "no-store"
+            return response
+        seconds = 10 if path == "/" else remembered.get(path)
+        if seconds:
+            response.headers["Cache-Control"] = f"private, max-age={seconds}"
+        return response
+
     @app.context_processor
     def deploy_version() -> dict[str, str]:
         started = tracker.started_at

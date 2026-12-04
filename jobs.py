@@ -181,16 +181,20 @@ def players_loop(tracker: Any) -> None:
 
 
 def _warm_once(tracker: Any) -> None:
+    # ESPN first, so a recap tap is already stored before the slower pages are built.
+    league = tracker._recap_league()
+    if league is not None:
+        weeks = tracker._finished_weeks(league, refresh=True)
+        if weeks:
+            tracker._week_recap(league, weeks[-1])
+    from routes_league import prime_pages
+
+    prime_pages(tracker)
     tracker._drafts_view()
     tracker._players_view()
     state = tracker._pick_state()
     if state is not None:
         tracker._pick_board(state, (), Settings.read("", "", ""), False, False)
-    league = tracker._recap_league()
-    if league is not None:
-        weeks = tracker._finished_weeks(league)
-        if weeks:
-            tracker._week_recap(league, weeks[-1])
 
 
 def warm_loop(tracker: Any) -> None:

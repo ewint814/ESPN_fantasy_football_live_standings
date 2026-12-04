@@ -138,6 +138,14 @@
 </noscript>
 <script>
 (function () {
+    var pages = ["/", "/recap", "/power", "/picks", "/history", "/rivals", "/moves", "/drafts", "/players", "/byollm"];
+    pages.forEach(function (href) {
+        if (href === location.pathname) return;
+        var link = document.createElement("link");
+        link.rel = "prefetch";
+        link.href = href;
+        document.head.appendChild(link);
+    });
     var nav = document.getElementById("site-nav");
     if (!nav) return;
     var chips = nav.querySelectorAll(".nav-chip");

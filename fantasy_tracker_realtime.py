@@ -137,6 +137,11 @@ class FantasyTracker:
         self.recaps: dict[tuple[int, int], Recap | None] = {}
         self.recap_lock = threading.Lock()
         self.recap_league: tuple[League | None, float] = (None, 0.0)
+        # Box scores and the finished-week list. Past weeks stay. The current week is
+        # refreshed by the warm loop, so a tap does not call ESPN again.
+        self.box_cache: dict[tuple[int, int], tuple[float, list[Any]]] = {}
+        self.finished_cache: tuple[tuple[int, int], float, list[int]] | None = None
+        self.html_cache: dict[str, tuple[tuple[Any, ...], str]] = {}
         # Power rankings for each finished week, rebuilt when a week finishes or starts, or when
         # a pick week's picks show up on ESPN.
         self.power_views: dict[int, WeekView] = {}
@@ -554,13 +559,43 @@ class FantasyTracker:
             self.recap_league = (league, time.time())
         return league
 
-    def _finished_weeks(self, league: League) -> list[int]:
-        """This season's weeks with every started player's game over."""
+    def _cached_boxes(self, league: League, week: int, *, refresh: bool = False) -> list[Any]:
+        """One week's box scores. A finished week is kept. The current week is fetched again
+        only when the warm loop asks, or after two minutes."""
+        key = (self.nfl_year, week)
         current = int(league.current_week or 0)
+        now = time.monotonic()
+        with self.recap_lock:
+            cached = self.box_cache.get(key)
+        if cached is not None and (
+            week < current or (not refresh and now - cached[0] < 120)
+        ):
+            return cached[1]
+        boxes = list(league.box_scores(week))
+        with self.recap_lock:
+            self.box_cache[key] = (time.monotonic(), boxes)
+        return boxes
+
+    def _finished_weeks(self, league: League, *, refresh: bool = False) -> list[int]:
+        """This season's weeks with every started player's game over.
+
+        A tap uses the list the warm loop just stored. ``refresh`` is the warm loop and the
+        power rebuild, which are the calls that talk to ESPN.
+        """
+        current = int(league.current_week or 0)
+        key = (self.nfl_year, current)
+        now = time.monotonic()
+        if not refresh:
+            with self.recap_lock:
+                cached = self.finished_cache
+            if cached is not None and cached[0] == key and now - cached[1] < 120:
+                return list(cached[2])
         weeks = list(range(1, current))
-        if current and week_complete(league.box_scores(current)):
+        if current and week_complete(self._cached_boxes(league, current, refresh=refresh)):
             weeks.append(current)
-        return weeks
+        with self.recap_lock:
+            self.finished_cache = (key, time.monotonic(), list(weeks))
+        return list(weeks)
 
     def _week_recap(self, league: League, week: int) -> Recap | None:
         key = (self.nfl_year, week)
@@ -572,7 +607,7 @@ class FantasyTracker:
             week in weeks and len(weeks) > 1 for weeks in periods.values()
         )
         summary = week_recap(
-            league.box_scores(week),
+            self._cached_boxes(league, week),
             week,
             self.nfl_year,
             int(getattr(league.settings, 'reg_season_count', 0) or 0),
@@ -592,7 +627,7 @@ class FantasyTracker:
         if league is None:
             self.power_error = "ESPN isn't answering right now. Try again in a minute."
             return
-        finished = self._finished_weeks(league)
+        finished = self._finished_weeks(league, refresh=True)
         played = finished[-1] if finished else 0
         current = int(league.current_week or 0)
         started = current > played and any(

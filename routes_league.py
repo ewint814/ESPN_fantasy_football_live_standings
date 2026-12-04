@@ -17,20 +17,75 @@ from league_streaks import SHOWN_STREAKS, streaks_board
 logger = logging.getLogger(__name__)
 
 
+def _page(tracker: Any, name: str, key: tuple[Any, ...], render: Any) -> str:
+    cached = tracker.html_cache.get(name)
+    if cached is not None and cached[0] == key:
+        return str(cached[1])
+    html = str(render())
+    tracker.html_cache[name] = (key, html)
+    return html
+
+
+def _history_body(tracker: Any) -> str:
+    league = tracker.league
+    teams = (
+        tuple(sorted(team.team_id for team in league.teams))
+        if league is not None and getattr(league, "teams", None)
+        else ()
+    )
+    key = (id(tracker.espn_records), id(tracker.espn_titles), teams, tracker.version)
+
+    def render() -> str:
+        final_places = finishes(tracker.espn_titles)
+        active = tracker._active_owners(final_places)
+        return str(
+            render_template(
+                "history.html",
+                seasons=season_views(final_places),
+                titles=tracker.espn_titles,
+                stats=stats_view(tracker.espn_records, final_places, active),
+                streaks=streaks_board(tracker.espn_records, active),
+                shown_streaks=SHOWN_STREAKS,
+                season_count=len(final_places),
+            )
+        )
+
+    return _page(tracker, "history", key, render)
+
+
+def _moves_body(tracker: Any) -> str:
+    key = (
+        id(tracker.espn_moves),
+        id(tracker.espn_records),
+        tracker.moves_loading,
+        tracker.nfl_year,
+        tracker.version,
+    )
+
+    def render() -> str:
+        return str(
+            render_template(
+                "moves.html",
+                view=moves_view(tracker.espn_moves, tracker.espn_records),
+                loading=tracker.moves_loading,
+                nfl_year=tracker.nfl_year,
+            )
+        )
+
+    return _page(tracker, "moves", key, render)
+
+
+def prime_pages(tracker: Any) -> None:
+    """Build the heavy pages once, in the background, before a tap asks for them."""
+    with tracker.app.app_context():
+        _history_body(tracker)
+        _moves_body(tracker)
+
+
 def register_league(app: Flask, tracker: Any) -> None:
     @app.route("/history")
     def history() -> str:
-        final_places = finishes(tracker.espn_titles)
-        active = tracker._active_owners(final_places)
-        return render_template(
-            "history.html",
-            seasons=season_views(final_places),
-            titles=tracker.espn_titles,
-            stats=stats_view(tracker.espn_records, final_places, active),
-            streaks=streaks_board(tracker.espn_records, active),
-            shown_streaks=SHOWN_STREAKS,
-            season_count=len(final_places),
-        )
+        return _history_body(tracker)
 
     @app.route("/history/data.json")
     def history_data() -> Response:
@@ -89,12 +144,7 @@ def register_league(app: Flask, tracker: Any) -> None:
 
     @app.route("/moves")
     def moves() -> str:
-        return render_template(
-            "moves.html",
-            view=moves_view(tracker.espn_moves, tracker.espn_records),
-            loading=tracker.moves_loading,
-            nfl_year=tracker.nfl_year,
-        )
+        return _moves_body(tracker)
 
     @app.route("/moves/data.json")
     def moves_data() -> Response:

@@ -46,6 +46,7 @@ from constants import (
     UPDATE_INTERVAL_NO_GAMES,
     UPDATE_INTERVAL_OFF_HOURS,
 )
+from espn_access import current_week, fetch_scoreboard, open_league, scoreboard_has_game
 from espn_history import _person, dump_snapshot, load_season, load_snapshot, read_history
 from league_drafts import draft_view, load_draft_snapshot
 from league_history import SEASONS, active_people, champion, finishes, season_views
@@ -248,11 +249,11 @@ class FantasyTracker:
 
             logger.info(f"🔌 Connecting to ESPN league {self.config.espn_league_id}...")
 
-            self.league = League(
-                league_id=int(cast(str, self.config.espn_league_id)),
-                year=self.nfl_year,
-                espn_s2=self.config.espn_s2,
-                swid=self.config.espn_swid
+            self.league = open_league(
+                cast(str, self.config.espn_league_id),
+                self.nfl_year,
+                self.config.espn_s2,
+                self.config.espn_swid,
             )
 
             # Test connection by fetching teams (this is where it can hang)
@@ -279,23 +280,7 @@ class FantasyTracker:
 
     def _get_current_week(self) -> int:
         """Get current NFL week."""
-        try:
-            response = requests.get(
-                'https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard',
-                timeout=10
-            )
-            if response.status_code == 200:
-                data = response.json()
-                if 'week' in data and 'number' in data['week']:
-                    return cast(int, data['week']['number'])
-
-            if self.league and hasattr(self.league, 'current_week'):
-                return cast(int, self.league.current_week)
-
-            return NFLSeasonHelper.calculate_week_from_date(self.nfl_year, datetime.now())
-
-        except Exception:
-            return 1
+        return current_week(self.league, self.nfl_year, datetime.now())
 
     def _get_nfl_game_clocks(self) -> dict[str, dict[str, Any]]:
         """Merge ESPN scoreboard + Sleeper live flags for currently-playing."""
@@ -306,10 +291,7 @@ class FantasyTracker:
     def _get_espn_game_clocks(self) -> dict[str, dict[str, Any]]:
         """Live clocks from the ESPN NFL scoreboard."""
         try:
-            response = requests.get(
-                "https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard",
-                timeout=10
-            )
+            response = fetch_scoreboard()
 
             if response.status_code != 200:
                 return {}
@@ -869,35 +851,8 @@ class FantasyTracker:
 
     def _check_if_games_today(self) -> bool:
         """Check if there are NFL games today."""
-        try:
-            response = requests.get(
-                'https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard',
-                timeout=10
-            )
-
-            if response.status_code != 200:
-                return True
-
-            data = response.json()
-            games = data.get('events', [])
-            slate = slate_date(datetime.now(self.eastern))
-
-            for game in games:
-                game_date_str = game.get('date', '')
-                if not game_date_str:
-                    continue
-
-                try:
-                    kickoff = datetime.fromisoformat(game_date_str.replace('Z', '+00:00'))
-                    if kickoff.astimezone(self.eastern).date() == slate:
-                        return True
-                except Exception:
-                    continue
-
-            return False
-
-        except Exception:
-            return True
+        now_et = datetime.now(self.eastern)
+        return scoreboard_has_game(slate_date(now_et), self.eastern)
 
     def _start_score_updates(self) -> None:
         """Start background update thread."""
@@ -1353,11 +1308,11 @@ class FantasyTracker:
             if self.pick_state_at and time.time() - self.pick_state_at < PICKS_REFRESH_SECONDS:
                 return self.pick_state
             try:
-                league = League(
-                    league_id=int(cast(str, self.config.espn_league_id)),
-                    year=self.nfl_year,
-                    espn_s2=self.config.espn_s2,
-                    swid=self.config.espn_swid,
+                league = open_league(
+                    cast(str, self.config.espn_league_id),
+                    self.nfl_year,
+                    self.config.espn_s2,
+                    self.config.espn_swid,
                 )
                 state = state_from_league(league, _person)
             except Exception as exc:
@@ -1391,11 +1346,11 @@ class FantasyTracker:
         if not self.config.espn_league_id or not self.config.espn_s2 or not self.config.espn_swid:
             return None
         try:
-            league = League(
-                league_id=int(self.config.espn_league_id),
-                year=year,
-                espn_s2=self.config.espn_s2,
-                swid=self.config.espn_swid,
+            league = open_league(
+                self.config.espn_league_id,
+                year,
+                self.config.espn_s2,
+                self.config.espn_swid,
             )
         except Exception as exc:
             logger.warning("ESPN %s league failed: %s", year, exc)
@@ -1422,11 +1377,11 @@ class FantasyTracker:
         if not self.config.espn_league_id or not self.config.espn_s2 or not self.config.espn_swid:
             return None
         try:
-            league = League(
-                league_id=int(self.config.espn_league_id),
-                year=self.nfl_year,
-                espn_s2=self.config.espn_s2,
-                swid=self.config.espn_swid,
+            league = open_league(
+                self.config.espn_league_id,
+                self.nfl_year,
+                self.config.espn_s2,
+                self.config.espn_swid,
             )
         except Exception as exc:
             logger.warning("ESPN recap league failed: %s", exc)

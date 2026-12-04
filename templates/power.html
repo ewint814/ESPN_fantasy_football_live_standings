@@ -466,7 +466,7 @@
         </div>
 
         {% if what_if %}
-        <div class="block">
+        <div class="block" id="what-if">
             <h2>What if: week {{ what_if.week }} picks</h2>
             <div class="card pad">
                 <p class="note" style="margin-bottom: 8px;">Set any matchups for week {{ what_if.week }} and see everyone's odds after week <span id="what-if-after"></span>. Matchups you leave open are still picked the usual way.{% if not what_if.final %} Pick order is from today's standings; this week's results can change it.{% endif %}</p>

@@ -31,6 +31,10 @@
     .site-nav a[aria-current="page"] {
         text-decoration: underline;
     }
+    @media (prefers-color-scheme: dark) {
+        .nav-label { color: #9a9a9a; }
+        .site-nav a { color: #f2f2f2; }
+    }
 </style>
 <nav class="site-nav" aria-label="Pages">
     <span class="nav-group">

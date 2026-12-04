@@ -37,32 +37,6 @@
             margin-bottom: 8px;
         }
 
-        .live-indicator {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            background: #28a745;
-            color: white;
-            padding: 4px 12px;
-            border-radius: 20px;
-            font-size: 0.85em;
-            font-weight: 600;
-            margin-bottom: 8px;
-        }
-
-        .live-dot {
-            width: 8px;
-            height: 8px;
-            background: white;
-            border-radius: 50%;
-            animation: pulse 2s ease-in-out infinite;
-        }
-
-        @keyframes pulse {
-            0%, 100% { opacity: 1; transform: scale(1); }
-            50% { opacity: 0.5; transform: scale(0.8); }
-        }
-
         .week-info {
             font-size: 1em;
             color: #666;
@@ -430,6 +404,8 @@
             .no-players { white-space: normal; }
         }
     </style>
+    <link rel="stylesheet" href="/static/theme.css">
+
     <script>
         let currentView = 'current';
         const CUT_AFTER_RANK = {{ playoff_cutoff }};
@@ -701,10 +677,6 @@
 <body>
     <div class="header">
         <h1>🏈 Schmacked Top Six Tracker</h1>
-        <div class="live-indicator">
-            <div class="live-dot"></div>
-            <span>REAL-TIME UPDATES</span>
-        </div>
         <div class="week-info">{{ nfl_year }} Season • Week {{ week }}</div>
         {% set here = '/' %}
         {% include "_nav.html" %}

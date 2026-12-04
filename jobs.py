@@ -128,8 +128,9 @@ def power_loop(tracker: Any) -> None:
 
 
 def load_history_then_moves(tracker: Any) -> None:
-    load_espn_history(tracker)
+    load_history_snapshot(tracker)
     threading.Thread(target=tracker._power_loop, daemon=True).start()
+    fill_history_from_espn(tracker)
     load_espn_moves(tracker)
     while True:
         time.sleep(MOVES_REFRESH_SECONDS)
@@ -179,18 +180,27 @@ def players_loop(tracker: Any) -> None:
         time.sleep(MOVES_REFRESH_SECONDS)
 
 
+def _warm_once(tracker: Any) -> None:
+    tracker._drafts_view()
+    tracker._players_view()
+    state = tracker._pick_state()
+    if state is not None:
+        tracker._pick_board(state, (), Settings.read("", "", ""), False, False)
+    league = tracker._recap_league()
+    if league is not None:
+        weeks = tracker._finished_weeks(league)
+        if weeks:
+            tracker._week_recap(league, weeks[-1])
+
+
 def warm_loop(tracker: Any) -> None:
     """Build the slow views in the background so the first click doesn't wait for them."""
     while True:
-        time.sleep(WARM_SECONDS)
         try:
-            tracker._drafts_view()
-            tracker._players_view()
-            state = tracker._pick_state()
-            if state is not None:
-                tracker._pick_board(state, (), Settings.read("", "", ""), False, False)
+            _warm_once(tracker)
         except Exception as exc:
             logger.warning("Warm-up failed: %s", exc)
+        time.sleep(WARM_SECONDS)
 
 
 def load_history_year(tracker: Any, year: int) -> None:
@@ -266,15 +276,20 @@ def load_espn_moves(tracker: Any) -> None:
         tracker.moves_loading = False
 
 
-def load_espn_history(tracker: Any) -> None:
-    """Past seasons from the saved snapshot, then ESPN for any year it lacks."""
+def load_history_snapshot(tracker: Any) -> None:
+    """Finished seasons from the saved file, so pages can open before ESPN answers."""
     snapshot = os.path.join(ROOT, SNAPSHOT_FILE)
-    if os.path.exists(snapshot):
-        try:
-            with open(snapshot, encoding="utf-8") as handle:
-                tracker.espn_titles, tracker.espn_records = load_snapshot(handle.read())
-        except Exception as exc:
-            logger.warning("History snapshot failed: %s", exc)
+    if not os.path.exists(snapshot):
+        return
+    try:
+        with open(snapshot, encoding="utf-8") as handle:
+            tracker.espn_titles, tracker.espn_records = load_snapshot(handle.read())
+    except Exception as exc:
+        logger.warning("History snapshot failed: %s", exc)
+
+
+def fill_history_from_espn(tracker: Any) -> None:
+    """ESPN for any finished year the snapshot lacks, then this season once it is final."""
     if (
         not tracker.config.espn_league_id
         or not tracker.config.espn_s2
@@ -300,3 +315,9 @@ def load_espn_history(tracker: Any) -> None:
         logger.info("ESPN history loaded for %s seasons", len(tracker.espn_records))
     except Exception as exc:
         logger.warning("ESPN history failed: %s", exc)
+
+
+def load_espn_history(tracker: Any) -> None:
+    """Past seasons from the saved snapshot, then ESPN for any year it lacks."""
+    load_history_snapshot(tracker)
+    fill_history_from_espn(tracker)

@@ -26,6 +26,7 @@ import math
 import os
 import random
 import statistics
+import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
@@ -327,7 +328,10 @@ def simulate(
     def game(first: int, second: int) -> int:
         return first if gauss(late[first], spread) > gauss(late[second], spread) else second
 
-    for _ in range(runs):
+    for run in range(runs):
+        # Let a page click through while a week is being simulated.
+        if run % 50 == 0:
+            time.sleep(0)
         wins = base_wins[:]
         points = base_points[:]
         for step in plan:
@@ -638,6 +642,7 @@ def build(
     views = {latest: view(latest)}
     if publish:
         publish(dict(views))
+        time.sleep(0)
     for upto in range(latest - 1, -1, -1):
         if keep and upto in keep:
             views[upto] = keep[upto]
@@ -645,6 +650,7 @@ def build(
         views[upto] = view(upto)
         if publish:
             publish(dict(views))
+            time.sleep(0)
     if publish:
         publish(dict(views))
     return views

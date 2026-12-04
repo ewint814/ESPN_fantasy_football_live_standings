@@ -1,0 +1,57 @@
+<style>
+    .site-nav {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 6px 16px;
+        margin-top: 8px;
+        font-size: 0.95em;
+    }
+    .nav-group {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        align-items: baseline;
+        gap: 6px 8px;
+    }
+    .nav-label {
+        color: #888;
+        font-size: 0.72em;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+    }
+    .site-nav a {
+        color: #333;
+        font-weight: 600;
+        white-space: nowrap;
+        text-decoration: none;
+    }
+    .site-nav a[aria-current="page"] {
+        text-decoration: underline;
+    }
+</style>
+<nav class="site-nav" aria-label="Pages">
+    <span class="nav-group">
+        <span class="nav-label">Now</span>
+        <a href="/" {% if here == '/' %}aria-current="page"{% endif %}>Standings</a>
+        <a href="/recap" {% if here == '/recap' %}aria-current="page"{% endif %}>Recap</a>
+    </span>
+    <span class="nav-group">
+        <span class="nav-label">Odds</span>
+        <a href="/power" {% if here == '/power' %}aria-current="page"{% endif %}>Power</a>
+        <a href="/picks" {% if here == '/picks' %}aria-current="page"{% endif %}>Picks</a>
+    </span>
+    <span class="nav-group">
+        <span class="nav-label">League</span>
+        <a href="/history" {% if here == '/history' %}aria-current="page"{% endif %}>History</a>
+        <a href="/rivals" {% if here == '/rivals' %}aria-current="page"{% endif %}>Rivals</a>
+        <a href="/moves" {% if here == '/moves' %}aria-current="page"{% endif %}>Moves</a>
+        <a href="/drafts" {% if here == '/drafts' %}aria-current="page"{% endif %}>Drafts</a>
+        <a href="/players" {% if here == '/players' %}aria-current="page"{% endif %}>Players</a>
+    </span>
+    <span class="nav-group">
+        <span class="nav-label">Export</span>
+        <a href="/byollm" {% if here == '/byollm' %}aria-current="page"{% endif %}>BYOLLM</a>
+    </span>
+</nav>

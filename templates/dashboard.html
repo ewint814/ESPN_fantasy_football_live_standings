@@ -702,7 +702,8 @@
             <span>REAL-TIME UPDATES</span>
         </div>
         <div class="week-info">{{ nfl_year }} Season • Week {{ week }}</div>
-        <a class="history-link" href="/history">History</a> · <a class="history-link" href="/picks">Picks</a> · <a class="history-link" href="/power">Power</a> · <a class="history-link" href="/recap">Recap</a> · <a class="history-link" href="/rivals">Rivals</a> · <a class="history-link" href="/drafts">Drafts</a> · <a class="history-link" href="/players">Players</a> · <a class="history-link" href="/byollm">BYOLLM</a>
+        {% set here = '/' %}
+        {% include "_nav.html" %}
         {% if last_update %}
         <div class="last-update">Last updated: {{ last_update.astimezone(eastern).strftime('%I:%M:%S %p ET') }}</div>
         {% endif %}

@@ -13,7 +13,7 @@ import threading
 import time
 from collections.abc import Generator
 from dataclasses import replace
-from datetime import date, datetime, timedelta
+from datetime import date, datetime
 from typing import Any, cast
 from urllib.parse import urlencode
 
@@ -29,23 +29,12 @@ from byollm import raw_season
 # Import local modules
 from config import Config
 from constants import (
-    GAME_TIME_END_HOUR,
-    GAME_TIME_START_HOUR,
-    LATE_NIGHT_END_HOUR,
-    MAX_CONSECUTIVE_FAILURES,
-    MOVES_REFRESH_SECONDS,
     PICKS_REFRESH_SECONDS,
     PLAYOFF_CUTOFF,
-    POWER_REFRESH_SECONDS,
     RECAP_LEAGUE_SECONDS,
-    RETRY_BASE_DELAY,
-    RETRY_MAX_DELAY,
-    UPDATE_INTERVAL_ACTIVE_GAMES,
-    UPDATE_INTERVAL_NO_GAMES,
-    UPDATE_INTERVAL_OFF_HOURS,
 )
 from espn_access import current_week, open_league, scoreboard_has_game
-from espn_history import _person, dump_snapshot, load_season, load_snapshot, read_history
+from espn_history import _person, dump_snapshot, read_history
 from game_clocks import (
     calculate_live_projection,
     clock_for_team,
@@ -55,14 +44,22 @@ from game_clocks import (
     nfl_game_clocks,
     player_detail,
 )
-from league_drafts import draft_view, load_draft_snapshot
+from jobs import (
+    load_espn_history,
+    load_espn_moves,
+    load_history_then_moves,
+    players_loop,
+    power_loop,
+    slate_date,
+    update_scores,
+    warm_loop,
+)
+from league_drafts import draft_view
 from league_history import SEASONS, active_people, champion, finishes, season_views
-from league_moves import dump_moves, load_moves, load_moves_snapshot, moves_view
+from league_moves import dump_moves, moves_view
 from league_players import (
     PlayerSeason,
     dump_players,
-    load_player_season,
-    load_players_snapshot,
     players_view,
 )
 from league_recap import Recap, week_complete, week_recap
@@ -111,19 +108,9 @@ from power_rankings import (
 )
 from visit_log import VisitLog, register_visit_routes
 
-# Finished seasons, saved from /history/data.json so they load without ESPN.
-SNAPSHOT_FILE = 'history_snapshot.json'
-# Finished seasons' moves, saved from /moves/data.json. The current season always comes from ESPN.
-MOVES_SNAPSHOT_FILE = 'moves_snapshot.json'
 # Responses worth gzipping: pages and JSON are 5-20x smaller compressed.
 COMPRESSIBLE = {'text/html', 'application/json', 'text/plain', 'text/css', 'application/javascript'}
 COMPRESS_MIN_BYTES = 1024
-# How often the warm-up thread rebuilds anything that went stale, so clicks never wait on it.
-WARM_SECONDS = 60
-# Finished seasons' rosters and player points, saved from /players/data.json.
-PLAYERS_SNAPSHOT_FILE = 'players_snapshot.json'
-# Draft boards from league_sheet.xlsx and each year's ADP (league_drafts.build_draft_snapshot).
-DRAFT_SNAPSHOT_FILE = 'draft_snapshot.json'
 
 # Load environment variables
 load_dotenv()
@@ -135,28 +122,6 @@ logging.basicConfig(
     handlers=[logging.StreamHandler()]
 )
 logger = logging.getLogger(__name__)
-
-
-def slate_date(now_et: datetime) -> date:
-    """The football day this moment belongs to, in Eastern time.
-
-    Before 1:00am ET on Monday the day is still Sunday, and before 1:00am ET
-    on Tuesday it is still Monday, so a night game keeps its slate after midnight.
-    """
-    if now_et.hour < LATE_NIGHT_END_HOUR and now_et.weekday() in (0, 1):
-        return (now_et - timedelta(days=1)).date()
-    return now_et.date()
-
-
-def in_fast_window(now_et: datetime) -> bool:
-    """True when scores update every 10 seconds.
-
-    Noon through 11pm ET on any day, plus midnight until 1:00am ET after Sunday
-    or Monday.
-    """
-    if now_et.hour < LATE_NIGHT_END_HOUR and now_et.weekday() in (0, 1):
-        return True
-    return GAME_TIME_START_HOUR <= now_et.hour <= GAME_TIME_END_HOUR
 
 
 class FantasyTracker:
@@ -460,47 +425,7 @@ class FantasyTracker:
 
     def _update_scores(self) -> None:
         """Background function with aggressive real-time updates."""
-        consecutive_failures = 0
-
-        while True:
-            try:
-                old_scores = json.dumps(self.live_scores, sort_keys=True)
-                self.live_scores = self._get_live_scores()
-                self.last_update = datetime.now(pytz.UTC)  # Store as UTC
-                new_scores = json.dumps(self.live_scores, sort_keys=True)
-
-                # Check if data actually changed
-                if old_scores != new_scores:
-                    self.data_changed = True
-                    logger.info("📊 Scores updated - pushing to clients")
-
-                consecutive_failures = 0
-                self.api_error = None
-
-            except Exception as e:
-                consecutive_failures += 1
-                logger.error(f"❌ Update failed (attempt {consecutive_failures}): {e}")
-
-                if "429" in str(e) or "rate" in str(e).lower():
-                    self.api_error = "⚠️ API rate limited"
-                elif consecutive_failures > MAX_CONSECUTIVE_FAILURES:
-                    self.api_error = f"⚠️ Connection issues ({consecutive_failures} failures)"
-
-            # 10s from noon to 11pm ET, and until 1am after Sunday or Monday.
-            now = datetime.now(self.eastern)
-            has_games = self._check_if_games_today_cached()
-            is_game_time = in_fast_window(now)
-
-            if consecutive_failures > 0:
-                sleep_time = min(RETRY_MAX_DELAY, RETRY_BASE_DELAY * (2 ** min(consecutive_failures, MAX_CONSECUTIVE_FAILURES)))
-            elif has_games and is_game_time:
-                sleep_time = UPDATE_INTERVAL_ACTIVE_GAMES
-            elif has_games:
-                sleep_time = UPDATE_INTERVAL_OFF_HOURS
-            else:
-                sleep_time = UPDATE_INTERVAL_NO_GAMES
-
-            time.sleep(sleep_time)
+        update_scores(self)
 
     def _check_if_games_today_cached(self) -> bool:
         """Check if the current slate has a game (cached until the slate changes)."""
@@ -1081,15 +1006,7 @@ class FantasyTracker:
         return summary
 
     def _power_loop(self) -> None:
-        while True:
-            try:
-                self._refresh_power()
-            except Exception as exc:
-                logger.warning("Power rankings failed: %s", exc)
-                self.power_error = "ESPN isn't answering right now. Try again in a minute."
-            finally:
-                self.power_building = False
-            time.sleep(POWER_REFRESH_SECONDS)
+        power_loop(self)
 
     def _refresh_power(self) -> None:
         """Rebuild the power rankings when a week finishes or the next one starts."""
@@ -1241,62 +1158,15 @@ class FantasyTracker:
         return response
 
     def _load_espn_history_then_moves(self) -> None:
-        self._load_espn_history()
-        threading.Thread(target=self._power_loop, daemon=True).start()
-        self._load_espn_moves()
-        while True:
-            time.sleep(MOVES_REFRESH_SECONDS)
-            self._load_moves_year(self.nfl_year)
-            self._load_history_year(self.nfl_year)
+        load_history_then_moves(self)
 
     def _players_loop(self) -> None:
         """Snapshots first, then ESPN for missing finished seasons and this season, hourly."""
-        root = os.path.dirname(os.path.abspath(__file__))
-        try:
-            with open(os.path.join(root, DRAFT_SNAPSHOT_FILE), encoding='utf-8') as handle:
-                self.draft_boards = load_draft_snapshot(handle.read())
-        except Exception as exc:
-            logger.warning("Draft snapshot failed: %s", exc)
-        try:
-            with open(os.path.join(root, PLAYERS_SNAPSHOT_FILE), encoding='utf-8') as handle:
-                saved = load_players_snapshot(handle.read())
-            self.espn_players = {year: season for year, season in saved.items() if year < self.nfl_year}
-        except Exception as exc:
-            logger.warning("Players snapshot failed: %s", exc)
-        while True:
-            try:
-                if self.config.espn_league_id and self.config.espn_s2 and self.config.espn_swid:
-                    first = min(season.year for season in SEASONS)
-                    for year in range(first, self.nfl_year + 1):
-                        if year in self.espn_players and year < self.nfl_year:
-                            continue
-                        season = load_player_season(
-                            int(self.config.espn_league_id),
-                            self.config.espn_s2,
-                            self.config.espn_swid,
-                            year,
-                        )
-                        if season is not None:
-                            self.espn_players = {**self.espn_players, year: season}
-                            self.players_version += 1
-            except Exception as exc:
-                logger.warning("ESPN players failed: %s", exc)
-            finally:
-                self.players_loading = False
-            time.sleep(MOVES_REFRESH_SECONDS)
+        players_loop(self)
 
     def _warm_loop(self) -> None:
         """Build the slow views in the background so the first click doesn't wait for them."""
-        while True:
-            time.sleep(WARM_SECONDS)
-            try:
-                self._drafts_view()
-                self._players_view()
-                state = self._pick_state()
-                if state is not None:
-                    self._pick_board(state, (), Settings.read('', '', ''), False, False)
-            except Exception as exc:
-                logger.warning("Warm-up failed: %s", exc)
+        warm_loop(self)
 
     def _players_view(self) -> dict[str, Any]:
         """Players and profiles from finished seasons, rebuilt when a season is added."""
@@ -1339,94 +1209,13 @@ class FantasyTracker:
             self.drafts_cache = (key, view)
         return view
 
-    def _load_history_year(self, year: int) -> None:
-        """This season's final places, once ESPN has every playoff game.
-
-        Until then nothing is kept, so career totals stay on finished seasons.
-        """
-        if year in self.espn_titles and self.espn_titles[year].places:
-            return
-        if not self.config.espn_league_id or not self.config.espn_s2 or not self.config.espn_swid:
-            return
-        title, record = load_season(
-            int(self.config.espn_league_id),
-            self.config.espn_s2,
-            self.config.espn_swid,
-            year,
-        )
-        if title is None or not title.places or record is None:
-            return
-        self.espn_titles = {**self.espn_titles, year: title}
-        self.espn_records = {**self.espn_records, year: record}
-
-    def _load_moves_year(self, year: int) -> None:
-        if not self.config.espn_league_id or not self.config.espn_s2 or not self.config.espn_swid:
-            return
-        season = load_moves(
-            int(self.config.espn_league_id),
-            self.config.espn_s2,
-            self.config.espn_swid,
-            year,
-        )
-        if season is not None:
-            self.espn_moves = {**self.espn_moves, year: season}
-
     def _load_espn_moves(self) -> None:
         """Saved seasons first, then ESPN for the rest, oldest first, and this season last."""
-        snapshot = os.path.join(os.path.dirname(os.path.abspath(__file__)), MOVES_SNAPSHOT_FILE)
-        if os.path.exists(snapshot):
-            try:
-                with open(snapshot, encoding='utf-8') as handle:
-                    saved = load_moves_snapshot(handle.read())
-                self.espn_moves = {
-                    year: season for year, season in saved.items() if year < self.nfl_year
-                }
-            except Exception as exc:
-                logger.warning("Moves snapshot failed: %s", exc)
-        try:
-            if not self.config.espn_league_id or not self.config.espn_s2 or not self.config.espn_swid:
-                return
-            first = min(season.year for season in SEASONS)
-            for year in range(first, self.nfl_year + 1):
-                if year in self.espn_moves:
-                    continue
-                self._load_moves_year(year)
-            logger.info("ESPN moves loaded for %s seasons", len(self.espn_moves))
-        except Exception as exc:
-            logger.warning("ESPN moves failed: %s", exc)
-        finally:
-            self.moves_loading = False
+        load_espn_moves(self)
 
     def _load_espn_history(self) -> None:
         """Past seasons from the saved snapshot, then ESPN for any year it lacks."""
-        snapshot = os.path.join(os.path.dirname(os.path.abspath(__file__)), SNAPSHOT_FILE)
-        if os.path.exists(snapshot):
-            try:
-                with open(snapshot, encoding='utf-8') as handle:
-                    self.espn_titles, self.espn_records = load_snapshot(handle.read())
-            except Exception as exc:
-                logger.warning("History snapshot failed: %s", exc)
-        if not self.config.espn_league_id or not self.config.espn_s2 or not self.config.espn_swid:
-            return
-        try:
-            first = min(season.year for season in SEASONS)
-            for year in range(first, self.nfl_year):
-                if year in self.espn_records:
-                    continue
-                title, record = load_season(
-                    int(self.config.espn_league_id),
-                    self.config.espn_s2,
-                    self.config.espn_swid,
-                    year,
-                )
-                if title is not None:
-                    self.espn_titles = {**self.espn_titles, year: title}
-                if record is not None:
-                    self.espn_records = {**self.espn_records, year: record}
-            self._load_history_year(self.nfl_year)
-            logger.info("ESPN history loaded for %s seasons", len(self.espn_records))
-        except Exception as exc:
-            logger.warning("ESPN history failed: %s", exc)
+        load_espn_history(self)
 
     def _render_dashboard(self) -> str:
         """Render dashboard with real-time SSE updates."""

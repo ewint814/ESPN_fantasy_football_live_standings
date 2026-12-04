@@ -83,7 +83,10 @@ STATE: dict[str, Any] = {}
 
 
 def _patch_clock() -> None:
+    import jobs
+
     appmod.datetime = Clock  # type: ignore[misc]
+    jobs.datetime = Clock  # type: ignore[misc]
     nfl_utils.datetime = Clock  # type: ignore[misc]
     requests.get = SCOREBOARD  # type: ignore[method-assign]
 

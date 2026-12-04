@@ -1,64 +1,161 @@
+{% set pages = {
+    '/': 'top',
+    '/recap': 'recap',
+    '/power': 'rankings',
+    '/picks': 'rankings',
+    '/history': 'history',
+    '/rivals': 'history',
+    '/moves': 'history',
+    '/drafts': 'history',
+    '/players': 'history',
+    '/byollm': 'export',
+} %}
+{% set group = pages.get(here, 'top') %}
 <style>
     .site-nav {
+        margin-top: 8px;
+    }
+    .nav-chips {
         display: flex;
         flex-wrap: wrap;
         justify-content: center;
-        gap: 6px 16px;
-        margin-top: 8px;
-        font-size: 0.95em;
+        gap: 6px;
     }
-    .nav-group {
+    .nav-chip {
+        appearance: none;
+        font-family: inherit;
+        font-size: 0.85em;
+        font-weight: 700;
+        line-height: 1.2;
+        padding: 6px 11px;
+        border: 1px solid #ccc;
+        border-radius: 999px;
+        background: white;
+        color: #333;
+        text-decoration: none;
+        white-space: nowrap;
+        cursor: pointer;
+    }
+    .nav-chip.is-on {
+        background: #333;
+        border-color: #333;
+        color: white;
+    }
+    .nav-links[hidden] {
+        display: none;
+    }
+    .nav-links,
+    .nav-fallback {
         display: flex;
         flex-wrap: wrap;
         justify-content: center;
         align-items: baseline;
-        gap: 6px 8px;
+        gap: 4px 0;
+        margin-top: 8px;
+        font-size: 0.92em;
     }
-    .nav-label {
-        color: #888;
-        font-size: 0.72em;
-        font-weight: 700;
-        letter-spacing: 0.04em;
-        text-transform: uppercase;
-        white-space: nowrap;
-    }
-    .site-nav a {
+    .nav-links a,
+    .nav-fallback a {
         color: #333;
-        font-weight: 600;
+        font-weight: 700;
         white-space: nowrap;
         text-decoration: none;
     }
-    .site-nav a[aria-current="page"] {
+    .nav-links a:not(:last-child)::after,
+    .nav-fallback a:not(:last-child)::after {
+        content: " ·";
+        color: #888;
+        font-weight: 400;
+    }
+    .nav-links a[aria-current="page"],
+    .nav-fallback a[aria-current="page"] {
         text-decoration: underline;
     }
+    @media (prefers-color-scheme: dark) {
+        .nav-chip {
+            background: #1c1c1c;
+            border-color: #444;
+            color: #f2f2f2;
+        }
+        .nav-chip.is-on {
+            background: #f2f2f2;
+            border-color: #f2f2f2;
+            color: #141414;
+        }
+        .nav-links a,
+        .nav-fallback a {
+            color: #f2f2f2;
+        }
+        .nav-links a:not(:last-child)::after,
+        .nav-fallback a:not(:last-child)::after {
+            color: #9a9a9a;
+        }
+    }
 </style>
-<nav class="site-nav" aria-label="Pages">
-    <span class="nav-group">
-        <span class="nav-label">Top Six Tracker</span>
-        <a href="/" {% if here == '/' %}aria-current="page"{% endif %}>Current standings</a>
-        <a href="/#projected">Live projections</a>
-    </span>
-    <span class="nav-group">
-        <span class="nav-label">Recap</span>
+<nav class="site-nav" id="site-nav" aria-label="Pages">
+    <div class="nav-chips">
+        <a class="nav-chip{% if group == 'top' %} is-on{% endif %}" data-group="top" href="/"{% if here == '/' %} aria-current="page"{% endif %}>Top Six Tracker</a>
+        <a class="nav-chip{% if group == 'recap' %} is-on{% endif %}" data-group="recap" href="/recap"{% if here == '/recap' %} aria-current="page"{% endif %}>Recap</a>
+        <button type="button" class="nav-chip{% if group == 'rankings' %} is-on{% endif %}" data-group="rankings" aria-pressed="{{ 'true' if group == 'rankings' else 'false' }}">Rankings</button>
+        <button type="button" class="nav-chip{% if group == 'history' %} is-on{% endif %}" data-group="history" aria-pressed="{{ 'true' if group == 'history' else 'false' }}">History</button>
+        <a class="nav-chip{% if group == 'export' %} is-on{% endif %}" data-group="export" href="/byollm"{% if here == '/byollm' %} aria-current="page"{% endif %}>Export</a>
+    </div>
+    <div class="nav-links" data-group="recap"{% if group != 'recap' %} hidden{% endif %}>
         <a href="/recap" {% if here == '/recap' %}aria-current="page"{% endif %}>Recap</a>
-    </span>
-    <span class="nav-group">
-        <span class="nav-label">Rankings</span>
+    </div>
+    <div class="nav-links" data-group="rankings"{% if group != 'rankings' %} hidden{% endif %}>
         <a href="/power" {% if here == '/power' %}aria-current="page"{% endif %}>Rankings</a>
         <a href="/power#what-if">Rankings what-if</a>
         <a href="/picks" {% if here == '/picks' %}aria-current="page"{% endif %}>Picks</a>
-    </span>
-    <span class="nav-group">
-        <span class="nav-label">History</span>
+    </div>
+    <div class="nav-links" data-group="history"{% if group != 'history' %} hidden{% endif %}>
         <a href="/history" {% if here == '/history' %}aria-current="page"{% endif %}>History</a>
         <a href="/history#h2h">Head to head</a>
         <a href="/rivals" {% if here == '/rivals' %}aria-current="page"{% endif %}>Rivals</a>
         <a href="/moves" {% if here == '/moves' %}aria-current="page"{% endif %}>Moves</a>
         <a href="/drafts" {% if here == '/drafts' %}aria-current="page"{% endif %}>Drafts</a>
         <a href="/players" {% if here == '/players' %}aria-current="page"{% endif %}>Players</a>
-    </span>
-    <span class="nav-group">
-        <span class="nav-label">Export</span>
+    </div>
+    <div class="nav-links" data-group="export"{% if group != 'export' %} hidden{% endif %}>
         <a href="/byollm" {% if here == '/byollm' %}aria-current="page"{% endif %}>BYOLLM</a>
-    </span>
+    </div>
 </nav>
+<noscript>
+    <div class="nav-fallback">
+        <a href="/" {% if here == '/' %}aria-current="page"{% endif %}>Top Six Tracker</a>
+        <a href="/recap" {% if here == '/recap' %}aria-current="page"{% endif %}>Recap</a>
+        <a href="/power" {% if here == '/power' %}aria-current="page"{% endif %}>Rankings</a>
+        <a href="/power#what-if">Rankings what-if</a>
+        <a href="/picks" {% if here == '/picks' %}aria-current="page"{% endif %}>Picks</a>
+        <a href="/history" {% if here == '/history' %}aria-current="page"{% endif %}>History</a>
+        <a href="/history#h2h">Head to head</a>
+        <a href="/rivals" {% if here == '/rivals' %}aria-current="page"{% endif %}>Rivals</a>
+        <a href="/moves" {% if here == '/moves' %}aria-current="page"{% endif %}>Moves</a>
+        <a href="/drafts" {% if here == '/drafts' %}aria-current="page"{% endif %}>Drafts</a>
+        <a href="/players" {% if here == '/players' %}aria-current="page"{% endif %}>Players</a>
+        <a href="/byollm" {% if here == '/byollm' %}aria-current="page"{% endif %}>BYOLLM</a>
+    </div>
+</noscript>
+<script>
+(function () {
+    var nav = document.getElementById("site-nav");
+    if (!nav) return;
+    var chips = nav.querySelectorAll(".nav-chip");
+    var rows = nav.querySelectorAll(".nav-links");
+    nav.querySelectorAll(".nav-chip[data-group]").forEach(function (chip) {
+        if (chip.tagName === "A") return;
+        chip.addEventListener("click", function () {
+            var name = chip.getAttribute("data-group");
+            chips.forEach(function (other) {
+                other.classList.toggle("is-on", other === chip);
+                if (other.tagName === "BUTTON") {
+                    other.setAttribute("aria-pressed", other === chip ? "true" : "false");
+                }
+            });
+            rows.forEach(function (row) {
+                row.hidden = row.getAttribute("data-group") !== name;
+            });
+        });
+    });
+})();
+</script>

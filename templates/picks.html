@@ -294,6 +294,8 @@
             .table th, .table td { padding: 8px 5px; }
         }
     </style>
+    <link rel="stylesheet" href="/static/theme.css">
+
 </head>
 <body>
     {% macro pct(value) %}{% if value >= 0.995 and value < 1 %}&gt;99{% elif value > 0 and value < 0.005 %}&lt;1{% else %}{{ "%.0f"|format(value * 100) }}{% endif %}%{% endmacro %}

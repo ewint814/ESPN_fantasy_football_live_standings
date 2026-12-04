@@ -67,5 +67,6 @@ use it instead of hard-coding years.
 ## Working agreement
 
 - Ask before assuming. Change nothing until Eli approves.
-- Update cadence is intentional: 10s during game hours (12pm–11pm ET),
-  30s off-hours on game days, 2 min otherwise. Don't "simplify" it.
+- Update cadence is intentional: 10s from noon to 11pm ET on a game day, and
+  until 1am ET after Sunday and Monday. 30s before noon on a game day, 2 min
+  when no game is scheduled. Don't "simplify" it.

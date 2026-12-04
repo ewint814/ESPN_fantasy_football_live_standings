@@ -4,13 +4,15 @@ Centralized configuration values and magic numbers
 """
 
 # Update intervals (seconds)
-UPDATE_INTERVAL_ACTIVE_GAMES = 10  # During active games (12pm-11pm ET)
-UPDATE_INTERVAL_OFF_HOURS = 30     # Off-hours on game days
-UPDATE_INTERVAL_NO_GAMES = 120     # When no games scheduled
+UPDATE_INTERVAL_ACTIVE_GAMES = 10  # Noon–11pm ET, and until 1am after Sunday or Monday
+UPDATE_INTERVAL_OFF_HOURS = 30     # Before noon on a day with a game
+UPDATE_INTERVAL_NO_GAMES = 120     # When no game is scheduled
 
-# Time window for "game time" detection (hours, 24-hour format)
-GAME_TIME_START_HOUR = 12  # 12pm ET
+# Time window for the 10-second updates (hours, Eastern, 24-hour format)
+GAME_TIME_START_HOUR = 12  # noon ET
 GAME_TIME_END_HOUR = 23    # 11pm ET
+# Monday before this hour is still Sunday night. Tuesday before it is still Monday night.
+LATE_NIGHT_END_HOUR = 1
 
 # Retry configuration
 MAX_CONSECUTIVE_FAILURES = 3

@@ -30,7 +30,7 @@ Other pages, each at its own URL:
 - **Players** — roster points and manager profiles
 - **BYOLLM** — downloads of everything the site computes, for use in your own model
 
-Updates every **10 seconds** during game hours (12pm–11pm ET), **30 seconds** off-hours on game days, and **2 minutes** when no games are scheduled.
+Updates every **10 seconds** from noon to 11pm ET on a day with a game, and until 1am ET after Sunday and Monday. **30 seconds** before noon on a game day, and **2 minutes** when no game is scheduled.
 
 ## Run locally
 

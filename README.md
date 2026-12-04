@@ -2,7 +2,7 @@
 
 Real-time ESPN Fantasy Football standings for a private league. The dashboard updates in place over Server-Sent Events (no full page reload).
 
-The live app is the original light table UI with two tabs: **Current Standings** and **Live Projections**. There is no Movement, Preview, or Sandbox tab.
+The standings page is a light table with two tabs: **Current Standings** and **Live Projections**. History, Moves, Picks, Power, Recap, Rivals, Drafts, Players, and BYOLLM are separate pages.
 
 ## What it shows
 
@@ -17,6 +17,18 @@ The live app is the original light table UI with two tabs: **Current Standings**
 - **Last updated** — Eastern Time
 - Auto-detected NFL season year and week
 - Error banner if ESPN credentials fail
+
+Other pages, each at its own URL:
+
+- **History** — careers, records, streaks, head-to-head, and season results
+- **Moves** — pickups, trades, and bench points
+- **Picks** — weeks 12–14 pick-your-opponent odds
+- **Power** — playoff and title odds, plus a what-if for the next pick week
+- **Recap** — a finished week of the current season
+- **Rivals** — one pair of managers, meeting by meeting
+- **Drafts** — draft grades from the league sheet and ADP
+- **Players** — roster points and manager profiles
+- **BYOLLM** — downloads of everything the site computes, for use in your own model
 
 Updates every **10 seconds** during game hours (12pm–11pm ET), **30 seconds** off-hours on game days, and **2 minutes** when no games are scheduled.
 
@@ -37,7 +49,7 @@ python fantasy_tracker_realtime.py
 
 Open [http://localhost:5000](http://localhost:5000).
 
-`fantasy_tracker.py` is only a compatibility wrapper that starts the same app (older Render start commands).
+`fantasy_tracker.py` is only a compatibility wrapper that starts the same app. Keep it until the Render start command is confirmed to be `python fantasy_tracker_realtime.py` (see below).
 
 ## ESPN credentials
 
@@ -51,6 +63,7 @@ ESPN_LEAGUE_ID=123456
 ESPN_S2=AE...
 ESPN_SWID={XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX}
 PORT=5000
+LOG_PASSWORD=
 ```
 
 Cookies typically expire every few weeks. If the dashboard errors or `/health` shows `connected: false`, refresh them in Render (or `.env`).
@@ -58,30 +71,48 @@ Cookies typically expire every few weeks. If the dashboard errors or `/health` s
 ## Project layout
 
 ```
-fantasy_tracker_realtime.py   # Flask app, SSE, score classification
+fantasy_tracker_realtime.py   # Flask app, routes, background threads, SSE
 fantasy_tracker.py            # thin wrapper that runs the realtime app
-templates/dashboard.html      # Current + Projected UI
-config.py                     # env / validation
-constants.py                  # update intervals, top-6 cutoff
-nfl_utils.py                  # NFL year / week helpers
-tests/test_game_status.py     # live / OT / Sleeper classification
-tests/test_app.py             # import / config / week checks
-render.yaml                   # Render service config
-Procfile                      # python fantasy_tracker_realtime.py
+league_rules.py               # season rules (team count, playoffs, pick weeks)
+league_history.py             # sheet standings and champions
+league_stats.py league_streaks.py league_rivals.py league_recap.py
+league_moves.py league_players.py league_drafts.py
+espn_history.py               # ESPN season reads and the history snapshot
+bracket.py clinch.py power_rankings.py pick_odds.py
+byollm.py                     # export of every computed section
+visit_log.py config.py constants.py nfl_utils.py
+templates/                    # one page each, plus _version.html
+tests/                        # python tests/test_*.py
+render.yaml Procfile          # start: python fantasy_tracker_realtime.py
 ```
 
-There is no `src/` package and no active Dockerfile (Render runs Python directly).
+Saved data stays at the repo root: `history_snapshot.json`, `moves_snapshot.json`, `players_snapshot.json`, `draft_snapshot.json`, `pick_placeholders.json`, `league_sheet.xlsx`.
+
+There is no `src/` package and no Dockerfile. Render runs Python directly. `gunicorn` is installed and is not the start command.
 
 ## Endpoints
 
 | Path | Description |
 |------|-------------|
-| `/` | Dashboard |
+| `/` | Standings (two tabs) |
 | `/stream` | SSE score updates |
 | `/api/scores` | JSON scores |
-| `/health` | Liveness / ESPN connection |
+| `/health` | Liveness / ESPN connection. 503 until scores have loaded |
+| `/version` | Deploy id. `Cache-Control: no-store` |
 | `/manifest.webmanifest` | Add to Home Screen manifest |
-| `/log` | Private visit log. Not linked from the dashboard. |
+| `/history`, `/history/data.json` | History page and its snapshot download |
+| `/moves`, `/moves/data.json` | Moves page and its snapshot download |
+| `/picks` | Pick-your-opponent odds |
+| `/power`, `/power/whatif.json` | Power rankings and a what-if |
+| `/recap` | Finished-week recap |
+| `/rivals`, `/rivals/game.json` | A rivalry, and one meeting's box score |
+| `/drafts` | Draft grades |
+| `/players`, `/players/profiles.json`, `/players/data.json` | Players, profiles, snapshot download |
+| `/byollm` | Export page |
+| `/byollm/league.json`, `/byollm/team.json` | League and one-manager downloads |
+| `/byollm/raw/<year>.json` | Raw ESPN download for one season |
+| `/visit` | POST beacon for the visit log |
+| `/log` | Private visit log. Not linked from any page. |
 
 ## Visit log
 
@@ -114,23 +145,33 @@ curl http://localhost:5000/health
 3. **Start:** `python fantasy_tracker_realtime.py`
 4. Set `ESPN_LEAGUE_ID`, `ESPN_S2`, `ESPN_SWID`, and `PORT=5000`
 
-`render.yaml` already has that start command.
+`render.yaml` and the `Procfile` both start `python fantasy_tracker_realtime.py`.
+
+To see what Render is actually running: open the web service (the blueprint name is `fantasy-football-tracker`) → **Settings** → **Build & Deploy** → **Start Command**. That field wins. If the service is attached to a Blueprint, the next sync of `render.yaml` overwrites a command typed in the dashboard, so a dashboard value that differs from the file is a temporary override. The boot log cannot tell the two entry files apart, because `fantasy_tracker.py` starts the same app.
 
 ## Tests
 
 ```bash
 python tests/test_app.py
-python -c "import tests.test_game_status as t
-[getattr(t, n)() for n in dir(t) if n.startswith('test_')]"
+python tests/test_game_status.py
+python tests/test_bracket.py
+python tests/test_stats.py
+python tests/test_streaks.py
+python tests/test_rules.py
+python tests/test_visit_log.py
+python tests/test_moves.py
+python tests/test_rivals_recap.py
+python tests/test_picks.py
+python tests/test_power.py
+python tests/test_players.py
+python tests/test_drafts.py
+python tests/test_byollm.py
+python tests/test_routes_golden.py
 ```
 
-With dev extras (`pip install -r requirements-dev.txt`):
+`test_routes_golden.py` hashes every page and download, the first SSE frames, and the score-loop sleep for each hour. It ships in the golden-harness PR. Re-record with `UPDATE_ROUTE_GOLDEN=1` only when an output change is intentional.
 
-```bash
-pytest tests/test_game_status.py -o addopts= -v
-```
-
-`pyproject.toml` still points pytest coverage at `src/`, which this repo does not use. Prefer the commands above.
+With dev extras (`pip install -r requirements-dev.txt`), `pytest` collects the same tests. Coverage is not configured.
 
 ## Troubleshooting
 

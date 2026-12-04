@@ -8,16 +8,23 @@ Events, no page reloads. Private league. Phone-first UI.
 - Python 3.11+. Entry point: `python fantasy_tracker_realtime.py` (port 5000).
 - Needs ESPN league cookies: `ESPN_LEAGUE_ID`, `ESPN_S2`, `ESPN_SWID`
   (env vars or `.env`). `PORT` for deploy.
-- Deploy: Render (`render.yaml`, `Procfile`, gunicorn).
+- Deploy: Render (`render.yaml`, `Procfile`). Start command is
+  `python fantasy_tracker_realtime.py`. `gunicorn` is installed and unused.
+  `fantasy_tracker.py` only launches the same app; keep it until the Render
+  start command is confirmed in the service Settings.
+- `.github/workflows/keep-awake.yml` pings `/version` every 10 minutes. It
+  needs the `SITE_URL` repository variable (Actions → Variables). If that
+  variable is unset, the job exits without pinging.
 
 ## Test & lint
 
 - Tests run as scripts: `python tests/test_app.py`, `python tests/test_game_status.py`,
- `python tests/test_bracket.py`, `python tests/test_stats.py`, `python tests/test_visit_log.py`,
- `python tests/test_moves.py`, `python tests/test_byollm.py`, `python tests/test_power.py`,
- `python tests/test_players.py`, `python tests/test_drafts.py`
-- Do NOT use pytest coverage as configured — `pyproject.toml` still points it
-  at a `src/` tree that doesn't exist. Flat layout, no `src/` package. Ever.
+  `python tests/test_bracket.py`, `python tests/test_stats.py`, `python tests/test_streaks.py`,
+  `python tests/test_rules.py`, `python tests/test_visit_log.py`, `python tests/test_moves.py`,
+  `python tests/test_rivals_recap.py`, `python tests/test_picks.py`, `python tests/test_byollm.py`,
+  `python tests/test_power.py`, `python tests/test_players.py`, `python tests/test_drafts.py`,
+  `python tests/test_routes_golden.py`
+- pytest collects the same tests. Coverage is not configured. Flat layout, no `src/` package. Ever.
 - Ruff: line length 100, target py311 (isort + bugbear on, E501 ignored).
 - mypy: `disallow_untyped_defs` — type your function signatures.
 
@@ -25,8 +32,8 @@ Events, no page reloads. Private league. Phone-first UI.
 
 - Flat files at repo root. Don't invent a `src/` package.
 - All times Eastern.
-- UI is a light table with exactly two tabs: Current Standings, Live Projections.
-  Don't add tabs.
+- The standings page is a light table with exactly two tabs: Current Standings,
+  Live Projections. Don't add a tab there. Other features are their own pages.
 - Phone layout matters: rows stack, no mid-word breaks on player names or kickoffs.
 - "Currently playing" comes from the ESPN NFL scoreboard + Sleeper live flags —
   not ESPN fantasy's `game_played` heuristic. Overtime counts as playing until final.

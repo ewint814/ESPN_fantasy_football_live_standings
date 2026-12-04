@@ -653,7 +653,7 @@ def build(
 def league_average(record: Any) -> float:
     """A season's average team score from its history record, or the default without one."""
     scores = [score for week in getattr(record, "weeks", ()) for _team, score in week.scores]
-    return statistics.mean(scores) if scores else DEFAULT_LEAGUE_AVERAGE
+    return float(statistics.mean(scores)) if scores else DEFAULT_LEAGUE_AVERAGE
 
 
 def season_from_league(

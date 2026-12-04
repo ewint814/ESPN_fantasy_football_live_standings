@@ -289,6 +289,48 @@
       "sleep": 10
     },
     {
+      "at": "2026-12-07T00:30",
+      "failures": 0,
+      "games": true,
+      "sleep": 10
+    },
+    {
+      "at": "2026-12-07T01:00",
+      "failures": 0,
+      "games": true,
+      "sleep": 30
+    },
+    {
+      "at": "2026-12-08T00:30",
+      "failures": 0,
+      "games": true,
+      "sleep": 10
+    },
+    {
+      "at": "2026-12-08T01:00",
+      "failures": 0,
+      "games": true,
+      "sleep": 30
+    },
+    {
+      "at": "2026-12-09T00:30",
+      "failures": 0,
+      "games": true,
+      "sleep": 30
+    },
+    {
+      "at": "2026-12-11T00:30",
+      "failures": 0,
+      "games": true,
+      "sleep": 30
+    },
+    {
+      "at": "2026-12-07T00:30",
+      "failures": 0,
+      "games": false,
+      "sleep": 120
+    },
+    {
       "failures": 4,
       "games": true,
       "hour": 15,
@@ -302,16 +344,23 @@
   ],
   "games_today": {
     "bad_date": false,
+    "cache_monday_morning": false,
+    "cache_sunday_night": true,
     "game_another_day": false,
     "game_today": true,
     "http_error": true,
+    "monday_game_during_sunday_slate": false,
+    "monday_night_after_midnight": true,
     "network_error": true,
-    "no_events": false
+    "no_events": false,
+    "sunday_night_after_midnight": true,
+    "thursday_night_after_midnight": false
   },
   "pinned_intervals": {
     "active_games": 10,
     "game_time_end_hour": 23,
     "game_time_start_hour": 12,
+    "late_night_end_hour": 1,
     "max_failures": 3,
     "no_games": 120,
     "off_hours": 30,

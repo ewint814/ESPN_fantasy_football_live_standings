@@ -9,7 +9,7 @@ import os
 import logging
 import requests
 from urllib.parse import urlencode
-from datetime import datetime
+from datetime import date, datetime, timedelta
 from typing import Dict, List, Optional, Any, Generator
 from flask import Flask, redirect, render_template, jsonify, request, Response, stream_with_context
 from visit_log import VisitLog, register_visit_routes
@@ -76,8 +76,9 @@ from constants import (
     UPDATE_INTERVAL_ACTIVE_GAMES,
     UPDATE_INTERVAL_OFF_HOURS,
     UPDATE_INTERVAL_NO_GAMES,
-    GAME_TIME_START_HOUR,
     GAME_TIME_END_HOUR,
+    GAME_TIME_START_HOUR,
+    LATE_NIGHT_END_HOUR,
     MAX_CONSECUTIVE_FAILURES,
     RETRY_BASE_DELAY,
     RETRY_MAX_DELAY,
@@ -115,6 +116,28 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 
+def slate_date(now_et: datetime) -> date:
+    """The football day this moment belongs to, in Eastern time.
+
+    Before 1:00am ET on Monday the day is still Sunday, and before 1:00am ET
+    on Tuesday it is still Monday, so a night game keeps its slate after midnight.
+    """
+    if now_et.hour < LATE_NIGHT_END_HOUR and now_et.weekday() in (0, 1):
+        return (now_et - timedelta(days=1)).date()
+    return now_et.date()
+
+
+def in_fast_window(now_et: datetime) -> bool:
+    """True when scores update every 10 seconds.
+
+    Noon through 11pm ET on any day, plus midnight until 1:00am ET after Sunday
+    or Monday.
+    """
+    if now_et.hour < LATE_NIGHT_END_HOUR and now_et.weekday() in (0, 1):
+        return True
+    return GAME_TIME_START_HOUR <= now_et.hour <= GAME_TIME_END_HOUR
+
+
 class FantasyTracker:
     """Main Fantasy Football tracking application with real-time updates."""
     
@@ -134,7 +157,7 @@ class FantasyTracker:
         self.espn_moves: Dict[int, Any] = {}
         self.moves_loading: bool = True
         self.games_today_cache: Optional[bool] = None
-        self.games_check_date: Optional[datetime] = None
+        self.games_check_date: Optional[date] = None
         self.pick_state: Optional[PickState] = None
         self.pick_state_at: float = 0.0
         self.pick_boards: Dict[str, PickBoard] = {}
@@ -805,10 +828,10 @@ class FantasyTracker:
                 elif consecutive_failures > MAX_CONSECUTIVE_FAILURES:
                     self.api_error = f"⚠️ Connection issues ({consecutive_failures} failures)"
             
-            # AGGRESSIVE updates during games for real-time feel
-            now = datetime.now()
+            # 10s from noon to 11pm ET, and until 1am after Sunday or Monday.
+            now = datetime.now(self.eastern)
             has_games = self._check_if_games_today_cached()
-            is_game_time = GAME_TIME_START_HOUR <= now.hour <= GAME_TIME_END_HOUR
+            is_game_time = in_fast_window(now)
             
             if consecutive_failures > 0:
                 sleep_time = min(RETRY_MAX_DELAY, RETRY_BASE_DELAY * (2 ** min(consecutive_failures, MAX_CONSECUTIVE_FAILURES)))
@@ -822,14 +845,11 @@ class FantasyTracker:
             time.sleep(sleep_time)
     
     def _check_if_games_today_cached(self) -> bool:
-        """Check if there are games today (cached)."""
-        now = datetime.now()
-        today = now.date()
-        
-        if self.games_check_date != today:
+        """Check if the current slate has a game (cached until the slate changes)."""
+        slate = slate_date(datetime.now(self.eastern))
+        if self.games_check_date != slate:
             self.games_today_cache = self._check_if_games_today()
-            self.games_check_date = today
-        
+            self.games_check_date = slate
         return self.games_today_cache or False
     
     def _check_if_games_today(self) -> bool:
@@ -845,16 +865,16 @@ class FantasyTracker:
             
             data = response.json()
             games = data.get('events', [])
-            today = datetime.now().date()
-            
+            slate = slate_date(datetime.now(self.eastern))
+
             for game in games:
                 game_date_str = game.get('date', '')
                 if not game_date_str:
                     continue
-                
+
                 try:
-                    game_datetime = datetime.fromisoformat(game_date_str.replace('Z', '+00:00'))
-                    if game_datetime.date() == today:
+                    kickoff = datetime.fromisoformat(game_date_str.replace('Z', '+00:00'))
+                    if kickoff.astimezone(self.eastern).date() == slate:
                         return True
                 except Exception:
                     continue

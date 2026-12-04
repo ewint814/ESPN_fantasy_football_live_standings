@@ -32,6 +32,7 @@ from config import Config
 from constants import (
     GAME_TIME_END_HOUR,
     GAME_TIME_START_HOUR,
+    LATE_NIGHT_END_HOUR,
     MAX_CONSECUTIVE_FAILURES,
     RETRY_BASE_DELAY,
     RETRY_MAX_DELAY,
@@ -251,13 +252,15 @@ def _sse(tracker: appmod.FantasyTracker) -> list[str]:
     return [first, second]
 
 
-def _expected_sleep(failures: int, games: bool, hour: int) -> int:
-    """The cadence as it behaves today, written out as numbers."""
+def _expected_sleep(failures: int, games: bool, when: datetime) -> int:
+    """The cadence, written out as numbers. Sunday and Monday stay fast until 1am ET."""
     if failures > 0:
         return min(
             RETRY_MAX_DELAY, RETRY_BASE_DELAY * (2 ** min(failures, MAX_CONSECUTIVE_FAILURES))
         )
-    if games and GAME_TIME_START_HOUR <= hour <= GAME_TIME_END_HOUR:
+    late_night = when.hour < LATE_NIGHT_END_HOUR and when.weekday() in (0, 1)
+    fast = late_night or GAME_TIME_START_HOUR <= when.hour <= GAME_TIME_END_HOUR
+    if games and fast:
         return UPDATE_INTERVAL_ACTIVE_GAMES
     if games:
         return UPDATE_INTERVAL_OFF_HOURS
@@ -276,9 +279,9 @@ def _cadence(tracker: appmod.FantasyTracker) -> list[dict[str, Any]]:
     original_scores = tracker._get_live_scores
     rows: list[dict[str, Any]] = []
 
-    def run(failures_before_stop: int, games: bool, hour: int) -> list[int]:
+    def run(failures_before_stop: int, games: bool, when: datetime) -> list[int]:
         sleeps: list[int] = []
-        Clock.moment = datetime(2026, 12, 6, hour, 0, 0)
+        Clock.moment = when
         tracker._check_if_games_today_cached = lambda: games  # type: ignore[method-assign]
 
         def scores() -> list[dict[str, Any]]:
@@ -306,9 +309,40 @@ def _cadence(tracker: appmod.FantasyTracker) -> list[dict[str, Any]]:
     try:
         for games in (False, True):
             for hour in range(24):
-                slept = run(0, games, hour)
+                when = datetime(2026, 12, 6, hour, 0, 0)
+                slept = run(0, games, when)
                 rows.append({"failures": 0, "games": games, "hour": hour, "sleep": slept[0]})
-        slept = run(4, True, 15)
+        # Dec 6 2026 is a Sunday. These are the nights that stay on 10 seconds past midnight.
+        tails = (
+            (datetime(2026, 12, 7, 0, 30), True, 10),  # Monday 12:30am, still Sunday night
+            (datetime(2026, 12, 7, 1, 0), True, 30),  # Monday 1:00am, back to off-hours
+            (datetime(2026, 12, 8, 0, 30), True, 10),  # Tuesday 12:30am, still Monday night
+            (datetime(2026, 12, 8, 1, 0), True, 30),
+            (
+                datetime(2026, 12, 9, 0, 30),
+                True,
+                30,
+            ),  # Wednesday 12:30am, Tuesday night stops at midnight
+            (
+                datetime(2026, 12, 11, 0, 30),
+                True,
+                30,
+            ),  # Friday 12:30am, Thursday night stops at midnight
+            (datetime(2026, 12, 7, 0, 30), False, 120),
+        )
+        for when, games, want in tails:
+            slept = run(0, games, when)
+            if slept[0] != want:
+                raise AssertionError(f"{when} games={games}: {slept[0]} != {want}")
+            rows.append(
+                {
+                    "at": when.isoformat(timespec="minutes"),
+                    "failures": 0,
+                    "games": games,
+                    "sleep": slept[0],
+                }
+            )
+        slept = run(4, True, datetime(2026, 12, 6, 15, 0, 0))
         rows.append({"failures": 4, "games": True, "hour": 15, "sleeps": slept})
     finally:
         (
@@ -331,7 +365,13 @@ def _games_today(tracker: appmod.FantasyTracker) -> dict[str, bool]:
         "no_events": [],
         "bad_date": [{"date": "not-a-date"}],
     }
-    saved = (SCOREBOARD.status, list(SCOREBOARD.events), Clock.moment)
+    saved = (
+        SCOREBOARD.status,
+        list(SCOREBOARD.events),
+        Clock.moment,
+        tracker.games_check_date,
+        tracker.games_today_cache,
+    )
     Clock.moment = MOMENT
     try:
         for name, events in cases.items():
@@ -343,8 +383,46 @@ def _games_today(tracker: appmod.FantasyTracker) -> dict[str, bool]:
         found["http_error"] = tracker._check_if_games_today()
         SCOREBOARD.status = 0
         found["network_error"] = tracker._check_if_games_today()
+        # Monday 12:30am ET is still Sunday's slate. Tuesday 12:30am is still Monday's.
+        SCOREBOARD.status = 200
+        Clock.moment = datetime(2026, 12, 7, 0, 30)
+        SCOREBOARD.events = [{"date": "2026-12-07T01:20:00Z"}]  # Sunday 8:20pm ET
+        found["sunday_night_after_midnight"] = tracker._check_if_games_today()
+        SCOREBOARD.events = [{"date": "2026-12-08T01:15:00Z"}]  # Monday 8:15pm ET
+        found["monday_game_during_sunday_slate"] = tracker._check_if_games_today()
+        Clock.moment = datetime(2026, 12, 8, 0, 30)
+        found["monday_night_after_midnight"] = tracker._check_if_games_today()
+        Clock.moment = datetime(2026, 12, 11, 0, 30)
+        SCOREBOARD.events = [{"date": "2026-12-11T01:15:00Z"}]  # Thursday 8:15pm ET
+        found["thursday_night_after_midnight"] = tracker._check_if_games_today()
+        # The cache key is the slate, so Monday morning must not keep Sunday night's answer.
+        tracker.games_check_date = None
+        tracker.games_today_cache = None
+        Clock.moment = datetime(2026, 12, 7, 0, 30)
+        SCOREBOARD.events = [{"date": "2026-12-07T01:20:00Z"}]
+        found["cache_sunday_night"] = tracker._check_if_games_today_cached()
+        Clock.moment = datetime(2026, 12, 7, 8, 0)
+        SCOREBOARD.events = []
+        found["cache_monday_morning"] = tracker._check_if_games_today_cached()
+        expect = {
+            "sunday_night_after_midnight": True,
+            "monday_game_during_sunday_slate": False,
+            "monday_night_after_midnight": True,
+            "thursday_night_after_midnight": False,
+            "cache_sunday_night": True,
+            "cache_monday_morning": False,
+        }
+        for name, want in expect.items():
+            if found[name] != want:
+                raise AssertionError(f"{name}: {found[name]} != {want}")
     finally:
-        SCOREBOARD.status, SCOREBOARD.events, Clock.moment = saved
+        (
+            SCOREBOARD.status,
+            SCOREBOARD.events,
+            Clock.moment,
+            tracker.games_check_date,
+            tracker.games_today_cache,
+        ) = saved
     return found
 
 
@@ -355,11 +433,15 @@ def _snapshot() -> dict[str, Any]:
     cadence = _cadence(tracker)
     for row in cadence:
         if "sleeps" in row:
-            expect = [_expected_sleep(i + 1, True, 15) for i in range(4)]
+            expect = [_expected_sleep(i + 1, True, datetime(2026, 12, 6, 15)) for i in range(4)]
             if row["sleeps"] != expect:
                 raise AssertionError(f"retry sleeps {row['sleeps']} != {expect}")
             continue
-        expect_one = _expected_sleep(0, row["games"], row["hour"])
+        if "at" in row:
+            when = datetime.fromisoformat(row["at"])
+        else:
+            when = datetime(2026, 12, 6, row["hour"])
+        expect_one = _expected_sleep(0, row["games"], when)
         if row["sleep"] != expect_one:
             raise AssertionError(f"cadence {row} != {expect_one}")
     return {
@@ -370,6 +452,7 @@ def _snapshot() -> dict[str, Any]:
             "no_games": UPDATE_INTERVAL_NO_GAMES,
             "game_time_start_hour": GAME_TIME_START_HOUR,
             "game_time_end_hour": GAME_TIME_END_HOUR,
+            "late_night_end_hour": LATE_NIGHT_END_HOUR,
             "retry_base": RETRY_BASE_DELAY,
             "retry_max": RETRY_MAX_DELAY,
             "max_failures": MAX_CONSECUTIVE_FAILURES,

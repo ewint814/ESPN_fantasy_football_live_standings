@@ -49,7 +49,7 @@ python fantasy_tracker_realtime.py
 
 Open [http://localhost:5000](http://localhost:5000).
 
-`fantasy_tracker.py` is only a compatibility wrapper that starts the same app. Keep it until the Render start command is confirmed to be `python fantasy_tracker_realtime.py` (see below).
+`fantasy_tracker.py` is what Render runs. It starts the same app.
 
 ## ESPN credentials
 
@@ -83,7 +83,7 @@ byollm.py                     # export of every computed section
 visit_log.py config.py constants.py nfl_utils.py
 templates/                    # one page each, plus _version.html
 tests/                        # python tests/test_*.py
-render.yaml Procfile          # start: python fantasy_tracker_realtime.py
+render.yaml Procfile          # start: python fantasy_tracker.py
 ```
 
 Saved data stays at the repo root: `history_snapshot.json`, `moves_snapshot.json`, `players_snapshot.json`, `draft_snapshot.json`, `pick_placeholders.json`, `league_sheet.xlsx`.
@@ -142,12 +142,10 @@ curl http://localhost:5000/health
 
 1. Connect this GitHub repo
 2. **Build:** `pip install -r requirements.txt`
-3. **Start:** `python fantasy_tracker_realtime.py`
+3. **Start:** `python fantasy_tracker.py`
 4. Set `ESPN_LEAGUE_ID`, `ESPN_S2`, `ESPN_SWID`, and `PORT=5000`
 
-`render.yaml` and the `Procfile` both start `python fantasy_tracker_realtime.py`.
-
-To see what Render is actually running: open the web service (the blueprint name is `fantasy-football-tracker`) → **Settings** → **Build & Deploy** → **Start Command**. That field wins. If the service is attached to a Blueprint, the next sync of `render.yaml` overwrites a command typed in the dashboard, so a dashboard value that differs from the file is a temporary override. The boot log cannot tell the two entry files apart, because `fantasy_tracker.py` starts the same app.
+`render.yaml` and the `Procfile` both start `python fantasy_tracker.py`, which is the command in the service Settings. That file launches `fantasy_tracker_realtime.py`. Locally, `python fantasy_tracker_realtime.py` starts the same app.
 
 ## Tests
 

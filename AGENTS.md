@@ -5,13 +5,13 @@ Events, no page reloads. Private league. Phone-first UI.
 
 ## Run
 
-- Python 3.11+. Entry point: `python fantasy_tracker_realtime.py` (port 5000).
+- Python 3.11+. The app is `fantasy_tracker_realtime.py`. Render starts it with
+  `python fantasy_tracker.py` (port 5000). That file launches the same app.
 - Needs ESPN league cookies: `ESPN_LEAGUE_ID`, `ESPN_S2`, `ESPN_SWID`
   (env vars or `.env`). `PORT` for deploy.
 - Deploy: Render (`render.yaml`, `Procfile`). Start command is
-  `python fantasy_tracker_realtime.py`. `gunicorn` is installed and unused.
-  `fantasy_tracker.py` only launches the same app; keep it until the Render
-  start command is confirmed in the service Settings.
+  `python fantasy_tracker.py`, the same command as the service Settings.
+  `gunicorn` is installed and unused.
 - `.github/workflows/keep-awake.yml` pings `/version` every 10 minutes. It
   needs the `SITE_URL` repository variable (Actions → Variables). If that
   variable is unset, the job exits without pinging.

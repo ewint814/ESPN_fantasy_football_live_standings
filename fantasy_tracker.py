@@ -1,10 +1,6 @@
 """
-Fantasy Football Tracker - Compatibility Entry Point
-====================================================
-This file exists for backward compatibility with existing Render deployments.
-It simply imports and runs the real-time version.
-
-The actual application code is in fantasy_tracker_realtime.py
+Render start command.
+The service Settings run this file. It starts the app in fantasy_tracker_realtime.py.
 """
 
 if __name__ == "__main__":

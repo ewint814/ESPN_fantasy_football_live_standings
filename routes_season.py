@@ -1,0 +1,189 @@
+"""Recap, pick-your-opponent weeks, and power rankings."""
+
+from __future__ import annotations
+
+import logging
+from typing import Any
+from urllib.parse import urlencode
+
+from flask import Flask, Response, jsonify, render_template, request
+
+from league_rules import rules_for
+from pick_odds import (
+    GOALS,
+    PICKERS,
+    SIMULATIONS,
+    SOURCES,
+    Settings,
+    made_from_pairs,
+    made_text,
+    parse_made,
+    pick_order,
+)
+from power_rankings import CALIBRATION, PICK_TEMPERATURE, what_if
+from power_rankings import SIMULATIONS as POWER_SIMULATIONS
+from power_rankings import to_json as power_json
+
+logger = logging.getLogger(__name__)
+
+
+def register_season(app: Flask, tracker: Any) -> None:
+    @app.route("/recap")
+    def recap() -> str:
+        league = tracker._recap_league()
+        if league is None:
+            return render_template(
+                "recap.html",
+                recap=None,
+                weeks=[],
+                week=0,
+                message="ESPN isn't answering right now. Try again in a minute.",
+            )
+        try:
+            weeks = tracker._finished_weeks(league)
+            if not weeks:
+                return render_template(
+                    "recap.html",
+                    recap=None,
+                    weeks=[],
+                    week=0,
+                    message="No finished weeks yet this season.",
+                )
+            try:
+                week = int(request.args.get("week", ""))
+            except ValueError:
+                week = weeks[-1]
+            if week not in weeks:
+                week = weeks[-1]
+            summary = tracker._week_recap(league, week)
+        except Exception as exc:
+            logger.warning("Recap failed: %s", exc)
+            return render_template(
+                "recap.html",
+                recap=None,
+                weeks=[],
+                week=0,
+                message="ESPN isn't answering right now. Try again in a minute.",
+            )
+        return render_template(
+            "recap.html",
+            recap=summary,
+            weeks=weeks,
+            week=week,
+            year=tracker.nfl_year,
+            message="" if summary else "No games that week.",
+        )
+
+    @app.route("/picks")
+    def picks() -> str:
+        state = tracker._pick_state()
+        if state is None:
+            return render_template(
+                "picks.html",
+                board=None,
+                message=(
+                    "Picks are for weeks 12-14. Nothing to pick this week."
+                    if tracker.league is not None
+                    else "ESPN isn't answering right now. Try again in a minute."
+                ),
+            )
+        order = pick_order(state.week, state.standings)
+        if request.args.get("use") == "espn":
+            made = made_from_pairs(order, state.espn_pairs)
+        else:
+            made = parse_made(request.args.get("made", ""))
+        settings = Settings.read(
+            request.args.get("src", ""),
+            request.args.get("others", ""),
+            request.args.get("goal", ""),
+        )
+        chaos = request.args.get("chaos") == "1"
+        compare = request.args.get("view") == "compare"
+        board = tracker._pick_board(state, made, settings, chaos, compare)
+        current = {
+            "made": made_text(board.made),
+            "src": settings.source,
+            "others": settings.picker,
+            "goal": settings.goal,
+            "chaos": "1" if chaos else "",
+            "view": "compare" if compare else "",
+        }
+
+        def link(**changes: str) -> str:
+            query = {key: value for key, value in {**current, **changes}.items() if value}
+            return "/picks?" + urlencode(query) if query else "/picks"
+
+        return render_template(
+            "picks.html",
+            board=board,
+            teams={team.team_id: team for team in state.teams},
+            standings=state.standings,
+            made_text=made_text,
+            link=link,
+            sources=SOURCES,
+            pickers=PICKERS,
+            goals=GOALS,
+            runs=SIMULATIONS,
+        )
+
+    @app.route("/power")
+    def power() -> str:
+        views = tracker.power_views
+        message = ""
+        if not views:
+            message = tracker.power_error or "Crunching the numbers. Check back in a minute."
+        year = tracker.power_key[0] if tracker.power_key else tracker.nfl_year
+        rules = rules_for(year)
+        return render_template(
+            "power.html",
+            weeks=power_json(views),
+            year=year,
+            byes=rules.byes > 0,
+            spot=rules.points_seed and rules.playoff_teams == 6,
+            building=tracker.power_building or not views,
+            message=message,
+            calibration=CALIBRATION,
+            runs=POWER_SIMULATIONS,
+            temperature=PICK_TEMPERATURE,
+            what_if=tracker._what_if_weeks(),
+        )
+
+    @app.route("/power/whatif.json")
+    def power_what_if() -> tuple[Response, int] | Response:
+        season = tracker.power_season
+        if season is None or not tracker.power_views:
+            return jsonify({"error": "Still crunching. Try again in a minute."}), 503
+        try:
+            week = int(request.args.get("week", "0"))
+            pairs = tuple(
+                (int(home), int(away))
+                for home, away in (
+                    part.split("-") for part in request.args.get("pairs", "").split(",") if part
+                )
+            )
+        except ValueError:
+            return jsonify({"error": "Bad matchups"}), 400
+        key = (tracker.power_key, week, tuple(sorted(tuple(sorted(pair)) for pair in pairs)))
+        cached = tracker.power_what_ifs.get(key)
+        if cached is None:
+            try:
+                odds = what_if(season, week, pairs)
+            except ValueError as exc:
+                return jsonify({"error": str(exc)}), 400
+            cached = {
+                "week": week,
+                "odds": {
+                    str(team): {
+                        "playoffs": round(100 * chance.playoffs, 1),
+                        "bye": round(100 * chance.bye, 1),
+                        "title": round(100 * chance.title, 1),
+                        "top_five": round(100 * chance.top_five, 1),
+                        "points_spot": round(100 * chance.points_spot, 1),
+                    }
+                    for team, chance in odds.items()
+                },
+            }
+            if len(tracker.power_what_ifs) >= 64:
+                tracker.power_what_ifs.clear()
+            tracker.power_what_ifs[key] = cached
+        return jsonify(cached)

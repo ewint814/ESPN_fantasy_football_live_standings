@@ -94,15 +94,11 @@
 </style>
 <nav class="site-nav" id="site-nav" aria-label="Pages">
     <div class="nav-chips">
-        <button type="button" class="nav-chip{% if group == 'top' %} is-on{% endif %}" data-group="top" aria-pressed="{{ 'true' if group == 'top' else 'false' }}">Top Six</button>
+        <a class="nav-chip{% if group == 'top' %} is-on{% endif %}" data-group="top" href="/"{% if here == '/' %} aria-current="page"{% endif %}>Top Six Tracker</a>
         <a class="nav-chip{% if group == 'recap' %} is-on{% endif %}" data-group="recap" href="/recap"{% if here == '/recap' %} aria-current="page"{% endif %}>Recap</a>
         <button type="button" class="nav-chip{% if group == 'rankings' %} is-on{% endif %}" data-group="rankings" aria-pressed="{{ 'true' if group == 'rankings' else 'false' }}">Rankings</button>
         <button type="button" class="nav-chip{% if group == 'history' %} is-on{% endif %}" data-group="history" aria-pressed="{{ 'true' if group == 'history' else 'false' }}">History</button>
         <a class="nav-chip{% if group == 'export' %} is-on{% endif %}" data-group="export" href="/byollm"{% if here == '/byollm' %} aria-current="page"{% endif %}>Export</a>
-    </div>
-    <div class="nav-links" data-group="top"{% if group != 'top' %} hidden{% endif %}>
-        <a href="/" {% if here == '/' %}aria-current="page"{% endif %}>Current standings</a>
-        <a href="/#projected">Live projections</a>
     </div>
     <div class="nav-links" data-group="recap"{% if group != 'recap' %} hidden{% endif %}>
         <a href="/recap" {% if here == '/recap' %}aria-current="page"{% endif %}>Recap</a>
@@ -126,8 +122,7 @@
 </nav>
 <noscript>
     <div class="nav-fallback">
-        <a href="/" {% if here == '/' %}aria-current="page"{% endif %}>Current standings</a>
-        <a href="/#projected">Live projections</a>
+        <a href="/" {% if here == '/' %}aria-current="page"{% endif %}>Top Six Tracker</a>
         <a href="/recap" {% if here == '/recap' %}aria-current="page"{% endif %}>Recap</a>
         <a href="/power" {% if here == '/power' %}aria-current="page"{% endif %}>Rankings</a>
         <a href="/power#what-if">Rankings what-if</a>

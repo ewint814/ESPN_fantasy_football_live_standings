@@ -99,7 +99,7 @@ tests/                        # python tests/test_*.py
 render.yaml Procfile          # start: python fantasy_tracker.py
 ```
 
-Saved data stays at the repo root: `history_snapshot.json`, `moves_snapshot.json`, `players_snapshot.json`, `draft_snapshot.json`, `pick_placeholders.json`, `league_sheet.xlsx`.
+Saved data stays at the repo root: `history_snapshot.json`, `moves_snapshot.json`, `players_snapshot.json`, `draft_snapshot.json`, `recap_snapshot.json`, `pick_placeholders.json`, `league_sheet.xlsx`.
 
 There is no `src/` package and no Dockerfile. Render runs Python directly. `gunicorn` is installed and is not the start command.
 

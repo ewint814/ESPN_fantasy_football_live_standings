@@ -49,7 +49,11 @@ Events, no page reloads. Private league. Phone-first UI.
  league's draft sheet (`league_sheet.xlsx`, needs `openpyxl`, not a runtime dependency) and
  Fantasy Football Calculator ADP.
 - Power pick weeks: `power_rankings.PICK_TEMPERATURE` is fit on the league's real picks.
- Refit it when a season's pick weeks finish.
+  Refit it when a season's pick weeks finish.
+- Finished recap weeks live in `recap_snapshot.json`. A deploy reads that file and asks ESPN
+  only for a week that is not in it. Saved weeks are re-checked in the background, one week
+  at a time, about every 6 hours, so a corrected score can replace the saved copy. After a
+  new week finishes, commit the file the running site wrote so the next deploy keeps it.
 
 ## League rules
 

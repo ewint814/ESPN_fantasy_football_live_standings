@@ -25,6 +25,8 @@ MOVES_REFRESH_SECONDS = 3600
 PICKS_REFRESH_SECONDS = 120
 # How long the Recap page reuses its ESPN connection before checking the current week again.
 RECAP_LEAGUE_SECONDS = 3600
+# How long a saved finished week is kept before one background re-check for a corrected score.
+RECAP_RECHECK_SECONDS = 6 * 60 * 60
 # How often the Power page checks whether a week has finished or started.
 POWER_REFRESH_SECONDS = 1800
 

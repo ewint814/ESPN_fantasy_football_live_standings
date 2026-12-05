@@ -34,6 +34,7 @@ from league_drafts import load_draft_snapshot
 from league_history import SEASONS
 from league_moves import load_moves, load_moves_snapshot
 from league_players import load_player_season, load_players_snapshot
+from league_recap import Recap, dump_recaps, load_recaps
 from pick_odds import Settings
 
 logger = logging.getLogger(__name__)
@@ -43,6 +44,7 @@ SNAPSHOT_FILE = "history_snapshot.json"
 MOVES_SNAPSHOT_FILE = "moves_snapshot.json"
 PLAYERS_SNAPSHOT_FILE = "players_snapshot.json"
 DRAFT_SNAPSHOT_FILE = "draft_snapshot.json"
+RECAP_SNAPSHOT_FILE = "recap_snapshot.json"
 WARM_SECONDS = 60
 
 
@@ -185,11 +187,7 @@ def _warm_once(tracker: Any) -> None:
     league = tracker._recap_league()
     if league is not None:
         weeks = tracker._finished_weeks(league, refresh=True)
-        for week in weeks:
-            try:
-                tracker._week_recap(league, week)
-            except Exception as exc:
-                logger.warning("Recap warm-up failed for week %s: %s", week, exc)
+        tracker._warm_recaps(league, weeks)
     from routes_league import prime_pages
 
     prime_pages(tracker)
@@ -281,6 +279,32 @@ def load_espn_moves(tracker: Any) -> None:
         logger.warning("ESPN moves failed: %s", exc)
     finally:
         tracker.moves_loading = False
+
+
+def load_recap_snapshot(tracker: Any) -> None:
+    """Finished weeks saved with the deploy. A fresh process can show them before ESPN answers."""
+    path = os.path.join(ROOT, RECAP_SNAPSHOT_FILE)
+    if not os.path.exists(path):
+        return
+    try:
+        with open(path, encoding="utf-8") as handle:
+            loaded = load_recaps(handle.read())
+    except Exception as exc:
+        logger.warning("Recap snapshot failed: %s", exc)
+        return
+    now = time.monotonic()
+    with tracker.recap_lock:
+        for key, recap in loaded.items():
+            tracker.recaps[key] = recap
+            tracker.recap_checked[key] = now
+
+
+def save_recap_snapshot(recaps: dict[tuple[int, int], Recap]) -> None:
+    path = os.path.join(ROOT, RECAP_SNAPSHOT_FILE)
+    temporary = path + ".tmp"
+    with open(temporary, "w", encoding="utf-8") as handle:
+        handle.write(dump_recaps(recaps))
+    os.replace(temporary, path)
 
 
 def load_history_snapshot(tracker: Any) -> None:

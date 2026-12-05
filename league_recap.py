@@ -7,6 +7,7 @@ have filled that starter's slot.
 
 from __future__ import annotations
 
+import json
 from collections import Counter
 from dataclasses import dataclass
 from typing import Any
@@ -29,6 +30,48 @@ class Recap:
     week: int
     summary: str
     cards: tuple[RecapCard, ...]
+
+
+def dump_recaps(recaps: dict[tuple[int, int], Recap]) -> str:
+    """Finished weeks, keyed by year then week. A finished week is safe to keep."""
+    years: dict[str, dict[str, Any]] = {}
+    for (year, week), recap in sorted(recaps.items()):
+        years.setdefault(str(year), {})[str(week)] = {
+            "week": recap.week,
+            "summary": recap.summary,
+            "cards": [
+                {"label": card.label, "big": card.big, "small": card.small, "wide": card.wide}
+                for card in recap.cards
+            ],
+        }
+    return json.dumps(years, indent=2, sort_keys=True) + "\n"
+
+
+def load_recaps(text: str) -> dict[tuple[int, int], Recap]:
+    loaded: dict[tuple[int, int], Recap] = {}
+    raw = json.loads(text)
+    if not isinstance(raw, dict):
+        return loaded
+    for year_text, weeks in raw.items():
+        if not isinstance(weeks, dict):
+            continue
+        year = int(year_text)
+        for week_text, data in weeks.items():
+            if not isinstance(data, dict):
+                continue
+            cards = tuple(
+                RecapCard(
+                    label=str(card["label"]),
+                    big=str(card["big"]),
+                    small=str(card["small"]),
+                    wide=bool(card.get("wide", False)),
+                )
+                for card in data.get("cards", [])
+                if isinstance(card, dict)
+            )
+            week = int(data.get("week", week_text))
+            loaded[(year, week)] = Recap(week, str(data.get("summary", "")), cards)
+    return loaded
 
 
 @dataclass(frozen=True)

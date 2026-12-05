@@ -28,7 +28,7 @@ Five items sit in a bar at the bottom. The selected one is gold.
 The other chips, each page at its own URL:
 
 - **Recap** — a finished week of the current season
-- **Rankings** — playoff and title odds after each finished week. What-if is on that page. Older weeks fill in after the latest one is up.
+- **Rankings** — playoff and title odds after each finished week. What-if is on that page, with a Best opponent for each team. The title chart runs through the last finished week. Older weeks fill in after the latest one is up.
 - **Picks** — weeks 12–14 pick-your-opponent odds
 - **History** — careers, records, streaks, and season results. Head to head is on that page.
 - **Rivals** — one pair of managers, meeting by meeting
@@ -99,7 +99,7 @@ tests/                        # python tests/test_*.py
 render.yaml Procfile          # start: python fantasy_tracker.py
 ```
 
-Saved data stays at the repo root: `history_snapshot.json`, `moves_snapshot.json`, `players_snapshot.json`, `draft_snapshot.json`, `pick_placeholders.json`, `league_sheet.xlsx`.
+Saved data stays at the repo root: `history_snapshot.json`, `moves_snapshot.json`, `players_snapshot.json`, `draft_snapshot.json`, `recap_snapshot.json`, `pick_placeholders.json`, `league_sheet.xlsx`.
 
 There is no `src/` package and no Dockerfile. Render runs Python directly. `gunicorn` is installed and is not the start command.
 
@@ -116,7 +116,7 @@ There is no `src/` package and no Dockerfile. Render runs Python directly. `guni
 | `/history`, `/history/data.json` | History page and its snapshot download |
 | `/moves`, `/moves/data.json` | Moves page and its snapshot download |
 | `/picks` | Pick-your-opponent odds |
-| `/power`, `/power/whatif.json` | Power rankings and a what-if |
+| `/power`, `/power/whatif.json`, `/power/best.json` | Power rankings, a what-if, and the best opponent for one team |
 | `/recap` | Finished-week recap |
 | `/rivals`, `/rivals/game.json` | A rivalry, and one meeting's box score |
 | `/drafts` | Draft grades |

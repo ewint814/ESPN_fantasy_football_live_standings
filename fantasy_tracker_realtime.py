@@ -29,6 +29,7 @@ from constants import (
     PICKS_REFRESH_SECONDS,
     PLAYOFF_CUTOFF,
     RECAP_LEAGUE_SECONDS,
+    RECAP_RECHECK_SECONDS,
 )
 from espn_access import current_week, open_league, scoreboard_has_game
 from espn_history import _person, read_history
@@ -45,8 +46,10 @@ from jobs import (
     load_espn_history,
     load_espn_moves,
     load_history_then_moves,
+    load_recap_snapshot,
     players_loop,
     power_loop,
+    save_recap_snapshot,
     slate_date,
     update_scores,
     warm_loop,
@@ -133,8 +136,10 @@ class FantasyTracker:
         self.past_leagues: dict[int, League] = {}
         self.past_boxes: dict[tuple[int, int], list[Any]] = {}
         self.past_lock = threading.Lock()
-        # Recaps of finished weeks only; ESPN stat corrections after that are rare.
+        # Recaps of finished weeks only. The snapshot fills these before any ESPN call.
+        # A background re-check can replace one later if ESPN corrects a score.
         self.recaps: dict[tuple[int, int], Recap | None] = {}
+        self.recap_checked: dict[tuple[int, int], float] = {}
         self.recap_lock = threading.Lock()
         self.recap_league: tuple[League | None, float] = (None, 0.0)
         # Box scores and the finished-week list. Past weeks stay. The current week is
@@ -189,6 +194,8 @@ class FantasyTracker:
 
         # Set up web routes
         self._setup_routes()
+
+        load_recap_snapshot(self)
 
         # Start aggressive background updates for real-time experience
         self._start_score_updates()
@@ -559,18 +566,21 @@ class FantasyTracker:
             self.recap_league = (league, time.time())
         return league
 
-    def _cached_boxes(self, league: League, week: int, *, refresh: bool = False) -> list[Any]:
+    def _cached_boxes(
+        self, league: League, week: int, *, refresh: bool = False, force: bool = False
+    ) -> list[Any]:
         """One week's box scores. A finished week is kept. The current week is fetched again
-        only when the warm loop asks, or after two minutes."""
+        only when the warm loop asks, or after two minutes. ``force`` is the quiet re-check."""
         key = (self.nfl_year, week)
         current = int(league.current_week or 0)
         now = time.monotonic()
-        with self.recap_lock:
-            cached = self.box_cache.get(key)
-        if cached is not None and (
-            week < current or (not refresh and now - cached[0] < 120)
-        ):
-            return cached[1]
+        if not force:
+            with self.recap_lock:
+                cached = self.box_cache.get(key)
+            if cached is not None and (
+                week < current or (not refresh and now - cached[0] < 120)
+            ):
+                return cached[1]
         boxes = list(league.box_scores(week))
         with self.recap_lock:
             self.box_cache[key] = (time.monotonic(), boxes)
@@ -597,26 +607,81 @@ class FantasyTracker:
             self.finished_cache = (key, time.monotonic(), list(weeks))
         return list(weeks)
 
-    def _week_recap(self, league: League, week: int) -> Recap | None:
+    def _stored_recap(self, week: int) -> Recap | None:
+        """A recap already built. A tap must not wait on ESPN for a week it did not ask for."""
         key = (self.nfl_year, week)
         with self.recap_lock:
-            if key in self.recaps:
-                return self.recaps[key]
+            return self.recaps.get(key)
+
+    def _compute_recap(self, league: League, week: int, *, force: bool) -> Recap | None:
         periods = getattr(league.settings, 'matchup_periods', {}) or {}
         weekly_score = not any(
             week in weeks and len(weeks) > 1 for weeks in periods.values()
         )
-        summary = week_recap(
-            self._cached_boxes(league, week),
+        return week_recap(
+            self._cached_boxes(league, week, force=force),
             week,
             self.nfl_year,
             int(getattr(league.settings, 'reg_season_count', 0) or 0),
             weekly_score,
             _person,
         )
+
+    def _remember_recap(self, key: tuple[int, int], summary: Recap | None) -> None:
         with self.recap_lock:
+            previous = self.recaps.get(key)
+            known = key in self.recaps
             self.recaps[key] = summary
+            self.recap_checked[key] = time.monotonic()
+            saved = {item: recap for item, recap in self.recaps.items() if recap is not None}
+        if summary is not None and (not known or previous != summary):
+            try:
+                save_recap_snapshot(saved)
+            except Exception as exc:
+                logger.warning("Recap snapshot save failed: %s", exc)
+
+    def _week_recap(self, league: League, week: int) -> Recap | None:
+        key = (self.nfl_year, week)
+        with self.recap_lock:
+            if key in self.recaps:
+                return self.recaps[key]
+        summary = self._compute_recap(league, week, force=False)
+        self._remember_recap(key, summary)
         return summary
+
+    def _warm_recaps(self, league: League, weeks: list[int]) -> None:
+        """Build a week the snapshot lacks. Re-check one saved week when it is due."""
+        year = self.nfl_year
+        now = time.monotonic()
+        missing: list[int] = []
+        due: list[int] = []
+        for week in weeks:
+            key = (year, week)
+            with self.recap_lock:
+                stored = key in self.recaps
+                checked = self.recap_checked.get(key, 0.0)
+            if not stored:
+                missing.append(week)
+            elif now - checked >= RECAP_RECHECK_SECONDS:
+                due.append(week)
+        for week in missing:
+            try:
+                self._remember_recap((year, week), self._compute_recap(league, week, force=False))
+            except Exception as exc:
+                logger.warning("Recap warm-up failed for week %s: %s", week, exc)
+        if not due:
+            return
+        week = due[0]
+        try:
+            fresh = self._compute_recap(league, week, force=True)
+        except Exception as exc:
+            logger.warning("Recap re-check failed for week %s: %s", week, exc)
+            return
+        if fresh is None:
+            with self.recap_lock:
+                self.recap_checked[(year, week)] = time.monotonic()
+            return
+        self._remember_recap((year, week), fresh)
 
     def _power_loop(self) -> None:
         power_loop(self)

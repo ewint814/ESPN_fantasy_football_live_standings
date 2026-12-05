@@ -74,10 +74,7 @@
             min-height: 40px;
         }
 
-        .summary {
-            color: #444;
-            margin-bottom: 14px;
-        }
+        .week-recap[hidden] { display: none; }
 
         .cards {
             display: grid;
@@ -139,8 +136,8 @@
     <div class="container">
         {% if weeks %}
         <form class="week-pick" method="get" action="/recap">
-            <h2>Week {{ week }} recap</h2>
-            <select name="week" aria-label="Week" onchange="this.form.submit()">
+            <h2 id="recap-title">Week {{ week }} recap</h2>
+            <select name="week" id="recap-week" aria-label="Week">
                 {% for number in weeks|reverse %}
                 <option value="{{ number }}"{% if number == week %} selected{% endif %}>Week {{ number }}</option>
                 {% endfor %}
@@ -148,20 +145,54 @@
             <noscript><button type="submit">Go</button></noscript>
         </form>
         {% endif %}
-        {% if recap %}
-        <p class="summary">{{ recap.summary }}</p>
-        <div class="cards">
-            {% for card in recap.cards %}
-            <div class="card{% if card.wide %} wide{% endif %}">
-                <div class="label">{{ card.label }}</div>
-                <div class="big">{{ card.big }}</div>
-                <div class="small">{{ card.small }}</div>
+        {% for item in recaps|default([]) %}
+        <div class="week-recap" data-week="{{ item.week }}"{% if item.week != week %} hidden{% endif %}>
+            <div class="cards">
+                {% for card in item.cards %}
+                <div class="card{% if card.wide %} wide{% endif %}">
+                    <div class="label">{{ card.label }}</div>
+                    <div class="big">{{ card.big }}</div>
+                    <div class="small">{{ card.small }}</div>
+                </div>
+                {% endfor %}
             </div>
-            {% endfor %}
         </div>
-        {% endif %}
+        {% endfor %}
         {% if message %}<p class="note">{{ message }}</p>{% endif %}
     </div>
+    <script>
+        (function () {
+            var form = document.querySelector(".week-pick");
+            var select = document.getElementById("recap-week");
+            var title = document.getElementById("recap-title");
+            if (!form || !select) return;
+            function show(value) {
+                var next = document.querySelector('.week-recap[data-week="' + value + '"]');
+                document.querySelectorAll(".week-recap").forEach(function (el) {
+                    el.hidden = el !== next;
+                });
+                if (title) title.textContent = "Week " + value + " recap";
+            }
+            select.addEventListener("change", function () {
+                var next = document.querySelector('.week-recap[data-week="' + select.value + '"]');
+                if (!next) {
+                    form.submit();
+                    return;
+                }
+                show(select.value);
+                history.pushState(null, "", "/recap?week=" + select.value);
+            });
+            window.addEventListener("popstate", function () {
+                var value = new URLSearchParams(location.search).get("week") || select.options[0].value;
+                if (!document.querySelector('.week-recap[data-week="' + value + '"]')) {
+                    location.reload();
+                    return;
+                }
+                select.value = value;
+                show(value);
+            });
+        })();
+    </script>
     {% include "_version.html" %}
 </body>
 </html>

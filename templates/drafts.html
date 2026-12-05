@@ -290,7 +290,7 @@
         .pick-val { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
         .pick-val b { font-size: 0.78em; }
 
-        .bar {
+        .meter {
             position: relative;
             width: 56px;
             height: 5px;
@@ -298,7 +298,7 @@
             border-radius: 3px;
         }
 
-        .bar .mid {
+        .meter .mid {
             position: absolute;
             left: 50%;
             top: -2px;
@@ -307,7 +307,7 @@
             background: #bbb;
         }
 
-        .bar .fill { position: absolute; top: 0; height: 5px; border-radius: 3px; }
+        .meter .fill { position: absolute; top: 0; height: 5px; border-radius: 3px; }
 
         @media (max-width: 768px) {
             .header { padding: 16px 12px; }
@@ -443,7 +443,7 @@
             fill.style.background = v > 0.05 ? '#2e7d32' : v < -0.05 ? '#c62828' : '#bbb';
             fill.style.left = v >= 0 ? '50%' : `${50 - width}%`;
             fill.style.width = `${width}%`;
-            return el('div', { class: 'bar' }, el('div', { class: 'mid' }), fill);
+            return el('div', { class: 'meter' }, el('div', { class: 'mid' }), fill);
         }
 
         function teamPicks(year, index) {

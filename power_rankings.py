@@ -36,6 +36,11 @@ from league_rules import Rules, rules_for
 from pick_odds import PICK_WEEKS, pick_order
 
 SIMULATIONS = 20_000
+# The table stays at SIMULATIONS. A what-if is a comparison, and the best-opponent
+# search is eleven of those. A few thousand draws is enough to rank a matchup;
+# more draws steady the tenths and don't change the model.
+WHAT_IF_RUNS = 4_000
+BEST_RUNS = 2_000
 SHRINK_WEEKS = 22
 EARLY_SPREAD = 26.0
 SPREAD_WIDEN = 1.15
@@ -468,6 +473,29 @@ def what_if(
     )
 
 
+def best_opponent(
+    season: Season, week: int, team: int, baseline: float, runs: int = BEST_RUNS
+) -> tuple[int, float]:
+    """Who ``team`` should play in ``week`` to raise its playoff chance the most.
+
+    ``baseline`` is that team's current playoff chance, as a fraction. The return is
+    the opponent and the change in percentage points. When every opponent lowers the
+    chance, this is the smallest drop.
+    """
+    best: tuple[float, float, int] | None = None
+    chosen = 0
+    for other in season.teams:
+        if other == team:
+            continue
+        odds = what_if(season, week, ((team, other),), runs=runs)
+        score = (odds[team].playoffs, odds[team].title, -other)
+        if best is None or score > best:
+            best = score
+            chosen = other
+    assert best is not None
+    return chosen, 100 * (best[0] - baseline)
+
+
 def _race(season: Season, upto: int) -> Race:
     rules = rules_for(season.year)
     start = records(season, rules, upto)
@@ -548,8 +576,14 @@ def week_view(
     before: _Point | None,
     runs: int = SIMULATIONS,
     exact: bool = True,
+    explain: bool = True,
 ) -> WeekView:
-    """The rankings after ``upto`` weeks, and what moved each team since the week before."""
+    """The rankings after ``upto`` weeks, and what moved each team since the week before.
+
+    ``explain`` splits the week's move into the team's own game, the other games, and
+    the strength update. That costs a simulation per game, so only the latest week asks
+    for it. Earlier weeks are the odds, which is what the title chart draws.
+    """
     rules = rules_for(season.year)
     known = _known_through(season, upto)
     order = _order(point.odds)
@@ -559,7 +593,7 @@ def week_view(
     settled = settle(season, upto, point.odds, seconds) if exact else {}
     games: dict[int, Game] = {}
     parts: dict[int, tuple[Part, Part, Part]] = {}
-    if before is not None and upto >= 1:
+    if explain and before is not None and upto >= 1:
         scores = season.scores[upto - 1]
         cut = top_half_cut(list(scores.values())) if rules.top_half_game else None
         league = simulate(season, upto, before.fit, runs, known_through=known)
@@ -634,12 +668,12 @@ def build(
             points[upto] = _Point(fit, simulate(season, upto, fit, runs, known_through=known))
         return points[upto]
 
-    def view(upto: int) -> WeekView:
+    def view(upto: int, *, explain: bool) -> WeekView:
         before = point(upto - 1) if upto >= 1 else None
-        return week_view(season, upto, point(upto), before, runs, exact)
+        return week_view(season, upto, point(upto), before, runs, exact, explain=explain)
 
     latest = min(season.played, season.regular_weeks)
-    views = {latest: view(latest)}
+    views = {latest: view(latest, explain=True)}
     if publish:
         publish(dict(views))
         time.sleep(0)
@@ -647,7 +681,7 @@ def build(
         if keep and upto in keep:
             views[upto] = keep[upto]
             continue
-        views[upto] = view(upto)
+        views[upto] = view(upto, explain=False)
         if publish:
             publish(dict(views))
             time.sleep(0)

@@ -7,7 +7,7 @@
     <meta name="apple-mobile-web-app-title" content="Schmacked">
     <meta name="theme-color" content="#333333">
     {% if not weeks %}<meta http-equiv="refresh" content="20">{% endif %}
-    <title>Schmacked Power</title>
+    <title>Schmacked Power Rankings</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
 
@@ -317,7 +317,7 @@
             white-space: nowrap;
         }
 
-        .bar {
+        .meter {
             position: relative;
             height: 6px;
             margin: 5px 0 4px;
@@ -325,7 +325,7 @@
             border-radius: 3px;
         }
 
-        .bar .mid {
+        .meter .mid {
             position: absolute;
             left: 50%;
             top: -2px;
@@ -334,7 +334,7 @@
             background: #bbb;
         }
 
-        .bar .fill {
+        .meter .fill {
             position: absolute;
             top: 0;
             height: 6px;
@@ -355,22 +355,21 @@
             margin: 10px 0 4px;
         }
 
-        .rules {
+        details.how summary {
+            cursor: pointer;
             list-style: none;
-            font-size: 0.88em;
         }
 
-        .rules li {
-            display: flex;
-            gap: 10px;
-            padding: 6px 0;
-            border-top: 1px solid #eee;
+        details.how summary::-webkit-details-marker { display: none; }
+
+        details.how summary h2 { display: inline; }
+
+        details.how summary::before {
+            content: '▸ ';
+            color: #888;
         }
 
-        .rules b {
-            width: 82px;
-            flex-shrink: 0;
-        }
+        details.how[open] summary::before { content: '▾ '; }
 
         .bullets {
             padding-left: 18px;
@@ -390,7 +389,7 @@
 
         .pick-row {
             display: grid;
-            grid-template-columns: 22px minmax(0, 1fr) minmax(0, 1.3fr);
+            grid-template-columns: 22px minmax(0, 1fr) minmax(0, 1.2fr) auto;
             gap: 8px;
             align-items: center;
             padding: 6px 0;
@@ -399,7 +398,29 @@
         }
 
         .pick-row:first-child { border-top: none; }
-        .pick-row .who { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .pick-row button.who {
+            font: inherit;
+            font-weight: 600;
+            text-align: left;
+            background: none;
+            border: none;
+            padding: 0;
+            color: #1565c0;
+            cursor: pointer;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .pick-row button.best {
+            font: inherit;
+            font-size: 0.85em;
+            padding: 4px 8px;
+            border-radius: 6px;
+            border: 1px solid #ccc;
+            background: white;
+            cursor: pointer;
+        }
+        .pick-row button.best:disabled { opacity: 0.5; cursor: default; }
         .pick-row select { width: 100%; font: inherit; padding: 4px 6px; border: 1px solid #ccc; border-radius: 6px; background: white; }
         .pick-actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
 
@@ -417,7 +438,7 @@
         .pick-actions button.plain { background: white; color: #333; border-color: #ccc; }
         .pick-actions button:disabled { opacity: 0.5; cursor: default; }
         .what-if-table td.odds { white-space: nowrap; }
-        .what-if-table tbody tr { cursor: default; }
+        .what-if-table tbody tr { cursor: pointer; }
 
         @media (max-width: 768px) {
             .header { padding: 16px 12px; }
@@ -435,7 +456,7 @@
     <div class="header">
         {% set here = '/power' %}
         {% include "_nav.html" %}
-    <h1>Schmacked Power</h1>
+    <h1>Schmacked Power Rankings</h1>
         </div>
 
     <div class="container">
@@ -464,7 +485,7 @@
                     <tbody id="rows"></tbody>
                 </table>
             </div>
-            <p class="fine">Arrows: change since last week (rank in places, odds in points). {% if spot %}Top 5 = a seed by record; 6th = the points spot. Together they're Playoffs. {% endif %}Tap a team to see why it moved. IN, BYE, and OUT only show once it's mathematically certain; otherwise odds stop at &gt;99% and &lt;1%.</p>
+            <p class="fine">Arrows are the change since last week.{% if spot %} Playoffs is the top 5 plus the points spot.{% endif %} Tap a team for why. IN, BYE, and OUT only when it's certain.</p>
             {% if building %}<p class="fine">Still working through earlier weeks. Refresh in a few minutes for the full history.</p>{% endif %}
         </div>
 
@@ -472,7 +493,7 @@
         <div class="block" id="what-if">
             <h2>What if: week {{ what_if.week }} picks</h2>
             <div class="card pad">
-                <p class="note" style="margin-bottom: 8px;">Set any matchups for week {{ what_if.week }} and see everyone's odds after week <span id="what-if-after"></span>. Matchups you leave open are still picked the usual way.{% if not what_if.final %} Pick order is from today's standings; this week's results can change it.{% endif %}</p>
+                <p class="note" style="margin-bottom: 8px;">Set a week {{ what_if.week }} matchup, or tap Best for the opponent that raises that team's playoff chance the most (or drops it the least). Tap a name to open them. Matchups you leave open are still picked the usual way.{% if not what_if.final %} Pick order is from today's standings; this week's results can change it.{% endif %}</p>
                 <div id="pick-rows"></div>
                 <div class="pick-actions">
                     <button type="button" id="what-if-run">See the odds</button>
@@ -489,38 +510,26 @@
             <div class="card pad">
                 <div class="chart" id="race"></div>
                 <div class="legend" id="race-legend"></div>
-                <p class="fine">Title chance after each week for this week's top six.</p>
+                <p class="fine" id="race-note">Title chance after each finished week, for the six teams on top in the table.</p>
             </div>
         </div>
 
-        <div class="block">
-            <h2>How it works</h2>
+        <details class="block how">
+            <summary><h2>How it works</h2></summary>
             <div class="card pad">
-                <div class="two">
-                    <div>
-                        <ul class="bullets">
-                            <li>Each week plays out the rest of the season and the playoffs {{ "{:,}".format(runs) }} times, under this season's rules.</li>
-                            <li>A team's strength is its average score with 22 weeks of league average blended in, so one big week moves it a little.</li>
-                            <li>ESPN's projection for next week counts 85% for next week and 30% for every week after it. Tested on 2019-2025, that beat league scores alone.</li>
-                            <li>For the latest week, the weeks after next use each roster's best lineup from ESPN's rest-of-season projections instead, leaving out injured-reserve and suspended players. ESPN doesn't keep those for past weeks, so that part can't be tested.</li>
-                            <li>Pick-your-opponent weeks are simulated until the picks are entered on ESPN or that week's games start. Each team on the clock takes a team left at random, weaker teams more often: a team {{ temperature|round|int }} points weaker is about 2.7 times as likely to be picked. That rate fits the league's real picks (2025 weeks 12-14, 2026 weeks 12-13) best.</li>
-                            <li>IN, BYE, and OUT come from an exact check of every possible finish: every result, any pick-week matchups, and any scores from 0 to 1,000 a week.</li>
-                            <li>The breakdown splits each week's change into the team's own game, everyone else's games, and the strength update.</li>
-                        </ul>
-                        <ul class="rules" style="margin-top: 12px;">
-                            <li><b>2021-2022</b><span>12 teams, 6 make it, byes for seeds 1-2</span></li>
-                            <li><b>2023-2024</b><span>Adds the top-half game every week; bracket reseeds</span></li>
-                            <li><b>2025-</b><span>Adds the points spot (6 seed) and pick-your-opponent weeks 12-14</span></li>
-                        </ul>
-                    </div>
-                    <div>
-                        <div style="font-weight: 600; font-size: 0.9em;">Did the playoff odds come true? (2019-2025)</div>
-                        <div class="chart" id="calibration"></div>
-                        <p class="fine">Every team after every week, 2019-2025 ({{ "{:,}".format(calibration|sum(attribute=2)) }} predictions), grouped by the model's playoff chance. Dots on the dashed line mean the odds were honest. Bigger dot = more predictions.</p>
-                    </div>
-                </div>
+                <ul class="bullets">
+                    <li>Each finished week plays out the rest of the season {{ "{:,}".format(runs) }} times.</li>
+                    <li>Strength is a team's average score with 22 weeks of the league average blended in, so one big week moves it a little.</li>
+                    <li>ESPN's projection counts 85% next week and 30% after that.</li>
+                    <li>On a pick week, a team {{ temperature|round|int }} points weaker is about 2.7 times as likely to be picked, until the picks are in.</li>
+                    <li>IN, BYE, and OUT show only when every possible finish says so.</li>
+                    <li>Tap a team and the week's move splits into that team's game, everyone else's games, and the strength update.</li>
+                </ul>
+                <div style="font-weight: 600; font-size: 0.9em; margin-top: 14px;">Did the playoff odds come true? (2019–2025)</div>
+                <div class="chart" id="calibration"></div>
+                <p class="fine">{{ "{:,}".format(calibration|sum(attribute=2)) }} predictions, grouped by the model's playoff chance. A dot on the dashed line means that chance came true about as often as the model said. Below 50% they came true a bit more often, and from 60% to 90% a bit less. The gaps are a few points, and several groups are small, so this isn't enough to retune the model on.</p>
             </div>
-        </div>
+        </details>
         {% endif %}
     </div>
 
@@ -572,6 +581,14 @@
         function signed(value) {
             if (Math.abs(value) < 0.05) return '0.0';
             return (value > 0 ? '+' : '−') + Math.abs(value).toFixed(1);
+        }
+
+        function signedPct(value) {
+            return signed(value) + '%';
+        }
+
+        function tone(value) {
+            return value > 0.05 ? '#2e7d32' : value < -0.05 ? '#c62828' : '#888';
         }
 
         function record(row) {
@@ -694,6 +711,16 @@
             const categories = WEEKS.map((w) => (w.week === 0 ? 'Pre' : 'W' + w.week));
             const series = top.map((row, i) => ({ name: row.person, color: COLORS[i], data: teamHistory(row.team, 'title') }));
             lineChart(document.getElementById('race'), categories, series, { height: 200, label: 'Title odds by week' });
+            const first = WEEKS[0].week;
+            const last = WEEKS[WEEKS.length - 1].week;
+            const raceNote = document.getElementById('race-note');
+            if (first > 0) {
+                raceNote.textContent = 'Through week ' + last + ' so far. Weeks before week ' + first
+                    + ' are still computing. Refresh in a minute for the rest of the season.';
+            } else {
+                raceNote.textContent = 'Title chance through week ' + (last === 0 ? '0' : last)
+                    + ', the last finished week, for the six teams on top in the table.';
+            }
             const legend = document.getElementById('race-legend');
             legend.textContent = '';
             for (const line of series) {
@@ -708,16 +735,18 @@
 
         function part(label, values, note) {
             const [po, ti] = values;
-            const color = po > 0.05 ? '#2e7d32' : po < -0.05 ? '#c62828' : '#bbb';
+            const color = tone(po);
             const box = el('div', { class: 'part' });
             const top = el('div', { class: 'part-top' });
             top.appendChild(el('span', { class: 'part-label' }, label));
-            const poText = el('span', { class: 'part-po' }, signed(po) + ' playoffs');
+            const poText = el('span', { class: 'part-po' }, signedPct(po) + ' playoffs');
             poText.style.color = color;
             top.appendChild(poText);
-            top.appendChild(el('span', { class: 'part-title' }, signed(ti) + ' title'));
+            const tiText = el('span', { class: 'part-title' }, signedPct(ti) + ' title');
+            tiText.style.color = tone(ti);
+            top.appendChild(tiText);
             box.appendChild(top);
-            const bar = el('div', { class: 'bar' });
+            const bar = el('div', { class: 'meter' });
             bar.appendChild(el('div', { class: 'mid' }));
             const fill = el('div', { class: 'fill' });
             const width = Math.min(50, (Math.abs(po) / 20) * 50);
@@ -740,7 +769,8 @@
             body.textContent = '';
             const moved = current === 0 || row.move === 0 ? '' : row.move > 0 ? ' (▲' + row.move + ')' : ' (▼' + -row.move + ')';
             body.appendChild(el('p', { class: 'note' }, '#' + row.rank + moved + ' · ' + record(row) + ' · '
-                + Math.round(row.points_for).toLocaleString('en-US') + ' PF · strength ' + row.strength.toFixed(1)));
+                + Math.round(row.points_for).toLocaleString('en-US') + ' PF · strength '
+                + row.strength.toFixed(1) + ' pts/week'));
             const facts = el('div', { class: 'facts' });
             for (const [field, settle] of COLUMNS) {
                 const label = { title: 'Title', playoffs: 'Playoffs', bye: 'Bye', top_five: 'Top 5', points_spot: '6th' }[field];
@@ -759,9 +789,10 @@
                     note = (game.score >= game.cut ? 'Top-half W' : 'Top-half L') + ' (cut ' + game.cut.toFixed(1) + ') · ' + note;
                 }
                 body.appendChild(part(label, row.parts[0], note));
-                body.appendChild(part('Other games', row.parts[1], ''));
+                body.appendChild(part('Everyone else\'s games', row.parts[1],
+                    'The other results that week, and how they moved this team.'));
                 body.appendChild(part('Strength ' + row.previous_strength.toFixed(1) + ' → ' + row.strength.toFixed(1),
-                    row.parts[2], ''));
+                    row.parts[2], 'Points a week the model expects. One week only moves it a little.'));
             }
             if (WEEKS.length > 1) {
                 body.appendChild(el('div', { style: 'font-weight: 600; font-size: 0.9em; margin-top: 12px;' }, row.person + "'s odds by week"));
@@ -833,15 +864,30 @@
             if (!WHAT_IF) return;
             const latestRows = byWeek.get(latest).rows;
             const name = (team) => latestRows.find((r) => r.team === team).person;
-            document.getElementById('what-if-after').textContent = latest;
             const partner = new Map();
             const box = document.getElementById('pick-rows');
             const selects = new Map();
+            const status = document.getElementById('what-if-status');
 
             function sync() {
                 for (const [team, chooser] of selects) {
                     chooser.value = partner.has(team) ? String(partner.get(team)) : '';
                 }
+            }
+
+            function setPair(team, other) {
+                for (const side of [team, partner.get(team)]) {
+                    if (side !== undefined) {
+                        partner.delete(partner.get(side));
+                        partner.delete(side);
+                    }
+                }
+                if (other) {
+                    if (partner.has(other)) partner.delete(partner.get(other));
+                    partner.set(team, other);
+                    partner.set(other, team);
+                }
+                sync();
             }
 
             WHAT_IF.order.forEach((team, i) => {
@@ -850,26 +896,36 @@
                 for (const other of WHAT_IF.order) {
                     if (other !== team) chooser.appendChild(el('option', { value: other }, 'vs ' + name(other)));
                 }
-                chooser.addEventListener('change', () => {
-                    for (const side of [team, partner.get(team)]) {
-                        if (side !== undefined) {
-                            partner.delete(partner.get(side));
-                            partner.delete(side);
-                        }
-                    }
-                    if (chooser.value) {
-                        const other = Number(chooser.value);
-                        if (partner.has(other)) partner.delete(partner.get(other));
-                        partner.set(team, other);
-                        partner.set(other, team);
-                    }
-                    sync();
-                });
+                chooser.addEventListener('change', () => setPair(team, chooser.value ? Number(chooser.value) : 0));
                 selects.set(team, chooser);
+                const who = el('button', { type: 'button', class: 'who' }, name(team));
+                who.addEventListener('click', () => openSheet(team));
+                const best = el('button', { type: 'button', class: 'best' }, 'Best');
+                best.addEventListener('click', async () => {
+                    best.disabled = true;
+                    status.textContent = 'Checking every opponent for ' + name(team) + '…';
+                    try {
+                        const response = await fetch('/power/best.json?week=' + WHAT_IF.week + '&team=' + team);
+                        const data = await response.json();
+                        if (!response.ok) throw new Error(data.error || 'Something went wrong');
+                        setPair(team, data.opponent);
+                        const change = data.delta > 0.05
+                            ? 'raises playoff odds ' + signedPct(data.delta)
+                            : data.delta < -0.05
+                                ? 'the smallest drop, ' + signedPct(data.delta) + ' playoffs'
+                                : 'about the same either way';
+                        status.textContent = name(team) + ' vs ' + data.person + ': ' + change + '.';
+                    } catch (error) {
+                        status.textContent = error.message;
+                    } finally {
+                        best.disabled = false;
+                    }
+                });
                 const row = el('div', { class: 'pick-row' });
                 row.appendChild(el('span', { class: 'note', style: 'margin:0' }, String(i + 1)));
-                row.appendChild(el('span', { class: 'who' }, name(team)));
+                row.appendChild(who);
                 row.appendChild(chooser);
+                row.appendChild(best);
                 box.appendChild(row);
             });
 
@@ -883,14 +939,13 @@
             document.getElementById('what-if-run').addEventListener('click', async () => {
                 const pairs = [];
                 for (const [team, other] of partner) if (team < other) pairs.push(team + '-' + other);
-                const status = document.getElementById('what-if-status');
                 const button = document.getElementById('what-if-run');
                 if (!pairs.length) {
                     status.textContent = 'Pick at least one matchup first.';
                     return;
                 }
                 button.disabled = true;
-                status.textContent = 'Running {{ "{:,}".format(runs) }} seasons…';
+                status.textContent = 'Running {{ "{:,}".format(what_if_runs) }} seasons…';
                 try {
                     const response = await fetch('/power/whatif.json?week=' + WHAT_IF.week + '&pairs=' + pairs.join(','));
                     const data = await response.json();
@@ -909,6 +964,7 @@
                     for (const row of latestRows) {
                         const odds = data.odds[row.team];
                         const tr = el('tr');
+                        tr.addEventListener('click', () => openSheet(row.team));
                         const who = el('td', { class: 'left name' }, row.person);
                         if (partner.has(row.team)) who.appendChild(el('span', { class: 'sub' }, 'vs ' + name(partner.get(row.team))));
                         tr.appendChild(who);

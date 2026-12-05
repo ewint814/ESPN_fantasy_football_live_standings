@@ -132,6 +132,12 @@ a,
 }
 
 html .theme-toggle { border-color: #444; }
+html .pick-row button.best {
+    background: #1c1c1c;
+    color: #f2f2f2;
+    border-color: #333;
+}
+
 html .theme-toggle button { color: #cfcfcf; background: transparent; }
 html .theme-toggle button.is-on { background: #f2f2f2; color: #141414; }
 html .bar { background: #1c1c1c; border-top-color: #2a2a2a; }

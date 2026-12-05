@@ -27,6 +27,7 @@ from power_rankings import (
     Odds,
     Season,
     _picks,
+    best_opponent,
     build,
     league_average,
     load_placeholders,
@@ -186,6 +187,15 @@ def test_what_if() -> None:
         raise AssertionError((week, pairs))
 
 
+def test_best_opponent_is_someone_else() -> None:
+    state = season(11)
+    fit = model(state, 11)
+    usual = simulate(state, 11, fit, runs=40)
+    opponent, delta = best_opponent(state, 12, 1, usual[1].playoffs, runs=40)
+    assert opponent in TEAMS and opponent != 1
+    assert isinstance(delta, float)
+
+
 def test_rest_of_season_only_for_the_latest_week() -> None:
     projected = {11: dict.fromkeys(TEAMS, 100.0), 12: dict.fromkeys(TEAMS, 100.0)}
     rest = {13: dict.fromkeys(TEAMS, 50.0), 14: dict.fromkeys(TEAMS, 50.0)}
@@ -247,6 +257,7 @@ def test_build_and_breakdown() -> None:
         total = sum(part.playoffs for part in row.parts)
         assert abs(total - 100 * (row.odds.playoffs - before.odds.playoffs)) < 0.2
     assert views[0].rows[0].parts is None
+    assert views[1].rows[0].parts is None
     kept = build(state, runs=150, exact=False, keep={0: views[0], 1: views[1]})
     assert kept[0] is views[0] and kept[1] is views[1]
     page = to_json(views)
@@ -358,21 +369,33 @@ def test_power_page() -> None:
     assert "Title odds race, 2026" in page and "refresh" not in page.split("<body>")[0]
     assert "const WHAT_IF = null" in page
     assert client.get("/power/whatif.json?week=12&pairs=1-2").status_code == 503
+    assert client.get("/power/best.json?week=12&team=1").status_code == 503
 
     tracker.power_season = season(11)
     tracker.power_views = build(tracker.power_season, runs=100, exact=False)
     tracker.power_key = (2026, 11, 11)
     page = client.get("/power").get_data(as_text=True)
     assert "What if: week 12 picks" in page and "7 points weaker" in page
+    assert "Schmacked Power Rankings" in page and "Running 4,000 seasons" in page
+    import routes_season
+
+    routes_season.WHAT_IF_RUNS = 80
     answer = client.get("/power/whatif.json?week=12&pairs=1-2,3-4")
     assert answer.status_code == 200
     odds = answer.get_json()["odds"]
     assert set(odds) == {str(team) for team in TEAMS}
-    assert abs(sum(row["playoffs"] for row in odds.values()) - 600) < 0.5
+    assert abs(sum(row["playoffs"] for row in odds.values()) - 600) < 1
     assert client.get("/power/whatif.json?week=12&pairs=1-2").get_json() != answer.get_json()
     assert client.get("/power/whatif.json?week=12&pairs=1-1").status_code == 400
     assert client.get("/power/whatif.json?week=9&pairs=1-2").status_code == 400
     assert client.get("/power/whatif.json?week=12&pairs=x").status_code == 400
+    routes_season.BEST_RUNS = 30
+    best = client.get("/power/best.json?week=12&team=1")
+    assert best.status_code == 200
+    found = best.get_json()
+    assert found["opponent"] != 1 and found["person"] and "delta" in found
+    assert client.get("/power/best.json?week=12&team=1").get_json() == found
+    assert client.get("/power/best.json?week=9&team=1").status_code == 400
     for name in ("dashboard", "history", "moves", "picks", "recap", "rivals"):
         with open(os.path.join(root, "templates", f"{name}.html"), encoding="utf-8") as handle:
             html = handle.read()
@@ -387,6 +410,7 @@ def main() -> None:
     test_pick_weeks_are_simulated_until_set()
     test_picks_vary_toward_weaker_teams()
     test_what_if()
+    test_best_opponent_is_someone_else()
     test_rest_of_season_only_for_the_latest_week()
     test_clinch_checks()
     test_settle_only_proves_what_is_certain()

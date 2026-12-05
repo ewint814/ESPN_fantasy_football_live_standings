@@ -8,7 +8,7 @@ from typing import Any
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from league_recap import week_complete, week_recap
+from league_recap import dump_recaps, load_recaps, week_complete, week_recap
 from league_rivals import matchup_weeks, rivals_json
 from league_stats import GameRecord, SeasonRecord, TeamRecord
 
@@ -146,6 +146,15 @@ def test_two_week_recap_scores_the_week_alone_and_old_years_skip_top_half() -> N
     assert "top-half" not in recap.summary
 
 
+def test_recap_snapshot_round_trip() -> None:
+    lineup = [player("A", "WR", 10), player("Bench", "BE", 30)]
+    other = [player("B", "WR", 4)]
+    recap = week_recap([box(1, 2, lineup, other)], 3, 2026, 14, True, lambda team: f"P{team.team_id}")
+    assert recap is not None
+    text = dump_recaps({(2026, 3): recap})
+    assert load_recaps(text) == {(2026, 3): recap}
+
+
 def test_week_complete_waits_for_live_starters() -> None:
     done = box(1, 2, [player("A", "WR", 1)], [player("B", "WR", 1, played=0)])
     assert not week_complete([done])
@@ -159,6 +168,7 @@ def main() -> None:
     test_second_meeting_in_one_postseason()
     test_recap_cards_and_legal_bench_blunder()
     test_two_week_recap_scores_the_week_alone_and_old_years_skip_top_half()
+    test_recap_snapshot_round_trip()
     test_week_complete_waits_for_live_starters()
     print("rivals and recap ok")
 

@@ -157,6 +157,21 @@ def test_cut_line() -> bool:
         return False
 
 
+def test_eastern_clock() -> bool:
+    """A live refresh keeps the Eastern clock, including the ET label."""
+    print("\n🧪 Testing the Eastern clock...")
+    try:
+        full = _render_scores(_sample_scores(1))
+        assert "toLocaleTimeString" not in full
+        assert "timeZone: 'America/New_York'" in full
+        assert "return clock + ' ET'" in full
+        print("  ✅ Refresh writes an Eastern time with ET")
+        return True
+    except Exception as e:
+        print(f"  ❌ Eastern clock test failed: {e}")
+        return False
+
+
 def test_history() -> bool:
     """History shows the sheet's finishes, and the standings page keeps two tabs."""
     print("\n🧪 Testing league history...")
@@ -463,6 +478,7 @@ def main():
     results.append(("NFL Utils", test_nfl_utils()))
     results.append(("Config", test_config()))
     results.append(("Cut line", test_cut_line()))
+    results.append(("Eastern clock", test_eastern_clock()))
     results.append(("History", test_history()))
     results.append(("Version tag", test_version_tag()))
     results.append(("Compression", test_compression()))

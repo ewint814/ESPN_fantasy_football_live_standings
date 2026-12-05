@@ -463,13 +463,23 @@
             };
         }
 
+        function formatEasternClock(iso) {
+            const clock = new Intl.DateTimeFormat('en-US', {
+                timeZone: 'America/New_York',
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+                hour12: true,
+            }).format(new Date(iso));
+            return clock + ' ET';
+        }
+
         function updateDashboard(data) {
-            // Update last update time
+            // Update last update time. Keep Eastern after a refresh, same as the first paint.
             if (data.last_update) {
-                const updateTime = new Date(data.last_update);
                 const lastUpdateEl = document.querySelector('.last-update');
                 if (lastUpdateEl) {
-                    lastUpdateEl.textContent = 'Last updated: ' + updateTime.toLocaleTimeString();
+                    lastUpdateEl.textContent = 'Last updated: ' + formatEasternClock(data.last_update);
                 }
             }
 

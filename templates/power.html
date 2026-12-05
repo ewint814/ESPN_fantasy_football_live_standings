@@ -317,7 +317,7 @@
             white-space: nowrap;
         }
 
-        .bar {
+        .meter {
             position: relative;
             height: 6px;
             margin: 5px 0 4px;
@@ -325,7 +325,7 @@
             border-radius: 3px;
         }
 
-        .bar .mid {
+        .meter .mid {
             position: absolute;
             left: 50%;
             top: -2px;
@@ -334,7 +334,7 @@
             background: #bbb;
         }
 
-        .bar .fill {
+        .meter .fill {
             position: absolute;
             top: 0;
             height: 6px;
@@ -717,7 +717,7 @@
             top.appendChild(poText);
             top.appendChild(el('span', { class: 'part-title' }, signed(ti) + ' title'));
             box.appendChild(top);
-            const bar = el('div', { class: 'bar' });
+            const bar = el('div', { class: 'meter' });
             bar.appendChild(el('div', { class: 'mid' }));
             const fill = el('div', { class: 'fill' });
             const width = Math.min(50, (Math.abs(po) / 20) * 50);

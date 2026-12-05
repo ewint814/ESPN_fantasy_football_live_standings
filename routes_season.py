@@ -56,6 +56,10 @@ def register_season(app: Flask, tracker: Any) -> None:
             if week not in weeks:
                 week = weeks[-1]
             summary = tracker._week_recap(league, week)
+            recaps = [
+                summary if number == week else tracker._stored_recap(number) for number in weeks
+            ]
+            recaps = [item for item in recaps if item is not None]
         except Exception as exc:
             logger.warning("Recap failed: %s", exc)
             return render_template(
@@ -68,6 +72,7 @@ def register_season(app: Flask, tracker: Any) -> None:
         return render_template(
             "recap.html",
             recap=summary,
+            recaps=recaps,
             weeks=weeks,
             week=week,
             year=tracker.nfl_year,

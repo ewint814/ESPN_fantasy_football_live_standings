@@ -597,6 +597,12 @@ class FantasyTracker:
             self.finished_cache = (key, time.monotonic(), list(weeks))
         return list(weeks)
 
+    def _stored_recap(self, week: int) -> Recap | None:
+        """A recap already built. A tap must not wait on ESPN for a week it did not ask for."""
+        key = (self.nfl_year, week)
+        with self.recap_lock:
+            return self.recaps.get(key)
+
     def _week_recap(self, league: League, week: int) -> Recap | None:
         key = (self.nfl_year, week)
         with self.recap_lock:

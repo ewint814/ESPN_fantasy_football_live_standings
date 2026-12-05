@@ -266,15 +266,16 @@
             .trades { grid-template-columns: minmax(0, 1fr); }
         }
     </style>
-    <link rel="stylesheet" href="/static/theme.css">
+        <link id="theme-dark" rel="stylesheet" href="/static/theme.css" media="(prefers-color-scheme: dark)">
+    {% include "_theme_boot.html" %}
 
 </head>
 <body>
     <div class="header">
-        <h1>Schmacked Moves</h1>
         {% set here = '/moves' %}
         {% include "_nav.html" %}
-    </div>
+    <h1>Schmacked Moves</h1>
+        </div>
 
     <div class="container">
         <p class="note">Pickups, trades, and lineups from ESPN, through the league's last week. Points are what a player scored while that team started him, in weeks the team had a game.</p>

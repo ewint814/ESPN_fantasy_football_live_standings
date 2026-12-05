@@ -115,15 +115,16 @@
             .container { padding: 12px 12px 28px; }
         }
     </style>
-    <link rel="stylesheet" href="/static/theme.css">
+        <link id="theme-dark" rel="stylesheet" href="/static/theme.css" media="(prefers-color-scheme: dark)">
+    {% include "_theme_boot.html" %}
 
 </head>
 <body>
     <div class="header">
-        <h1>Schmacked BYOLLM</h1>
         {% set here = '/byollm' %}
         {% include "_nav.html" %}
-    </div>
+    <h1>Schmacked BYOLLM</h1>
+        </div>
 
     <div class="container">
         <p class="intro">Bring your own LLM. Download the league's data and upload it to ChatGPT, Claude, Gemini, whatever you use. Each file has a read-me the AI uses to understand every field.</p>

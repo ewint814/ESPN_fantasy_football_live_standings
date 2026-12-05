@@ -2,14 +2,14 @@
 
 Real-time ESPN Fantasy Football standings for a private league. On the standings page, scores update in place over Server-Sent Events. The other pages are ordinary links.
 
-The page follows the phone. Light stays as each page draws it. Dark colors apply when the phone is set to dark.
+The page follows the phone until you use the Light / Dark switch at the top. That switch remembers on this browser.
 
-The header is five chips:
+Five items sit in a bar at the bottom. The selected one is gold.
 
-- **Top Six Tracker** opens the standings page. That page has two tabs: **Current Standings** and **Live Projections**.
+- **Top Six** opens the standings page. That page has two tabs: **Current Standings** and **Live Projections**.
 - **Recap** opens the finished-week recap.
-- **Rankings** opens Rankings, Rankings what-if, and Picks.
-- **History** opens History, Head to head, Rivals, Moves, Drafts, and Players.
+- **Rankings** opens the rankings page. Tap it again for Rankings, What-if, and Picks.
+- **History** opens the history page. Tap it again for History, Head to head, Rivals, Moves, Drafts, and Players.
 - **Export** opens BYOLLM.
 
 ## What it shows

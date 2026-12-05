@@ -294,17 +294,18 @@
             .table th, .table td { padding: 8px 5px; }
         }
     </style>
-    <link rel="stylesheet" href="/static/theme.css">
+        <link id="theme-dark" rel="stylesheet" href="/static/theme.css" media="(prefers-color-scheme: dark)">
+    {% include "_theme_boot.html" %}
 
 </head>
 <body>
     {% macro pct(value) %}{% if value >= 0.995 and value < 1 %}&gt;99{% elif value > 0 and value < 0.005 %}&lt;1{% else %}{{ "%.0f"|format(value * 100) }}{% endif %}%{% endmacro %}
     {% macro record(team) %}{{ team.wins }}-{{ team.losses }}{% if team.ties %}-{{ team.ties }}{% endif %}{% endmacro %}
     <div class="header">
-        <h1>Schmacked Picks</h1>
         {% set here = '/picks' %}
         {% include "_nav.html" %}
-    </div>
+    <h1>Schmacked Picks</h1>
+        </div>
 
     <div class="container">
         {% if not board %}

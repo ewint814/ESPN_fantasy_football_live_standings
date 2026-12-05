@@ -427,15 +427,16 @@
             .two { grid-template-columns: 1fr; }
         }
     </style>
-    <link rel="stylesheet" href="/static/theme.css">
+        <link id="theme-dark" rel="stylesheet" href="/static/theme.css" media="(prefers-color-scheme: dark)">
+    {% include "_theme_boot.html" %}
 
 </head>
 <body>
     <div class="header">
-        <h1>Schmacked Power</h1>
         {% set here = '/power' %}
         {% include "_nav.html" %}
-    </div>
+    <h1>Schmacked Power</h1>
+        </div>
 
     <div class="container">
         {% if not weeks %}

@@ -125,15 +125,16 @@
             .container { padding: 12px 12px 28px; }
         }
     </style>
-    <link rel="stylesheet" href="/static/theme.css">
+        <link id="theme-dark" rel="stylesheet" href="/static/theme.css" media="(prefers-color-scheme: dark)">
+    {% include "_theme_boot.html" %}
 
 </head>
 <body>
     <div class="header">
-        <h1>Schmacked Recap</h1>
         {% set here = '/recap' %}
         {% include "_nav.html" %}
-    </div>
+    <h1>Schmacked Recap</h1>
+        </div>
 
     <div class="container">
         {% if weeks %}

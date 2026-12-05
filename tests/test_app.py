@@ -146,11 +146,48 @@ def test_cut_line() -> bool:
 
         # Live updates rebuild both tables. The same rank check has to be there.
         assert "appendCutIfNeeded(tbody, team.rank, scores.length, 6)" in full
-        assert "appendCutIfNeeded(tbody, team.projected_rank, scores.length, 7)" in full
+        assert "appendCutIfNeeded(tbody, team.projected_rank, scores.length, 6)" in full
+        projected = full.split('id="projectedStandings"', 1)[1]
+        assert "status-cell" not in projected
+        assert 'colspan="6"' in projected
         print("  ✅ Line sits under 6th on both tabs, and hides when the league is shorter")
         return True
     except Exception as e:
         print(f"  ❌ Cut line test failed: {e}")
+        return False
+
+
+def test_bottom_bar() -> bool:
+    """The standings page has the bottom bar, its lists, and the color switch."""
+    print("\n🧪 Testing the bottom bar...")
+    try:
+        full = _render_scores(_sample_scores(1))
+        assert 'class="bar"' in full
+        assert 'data-theme-set="light"' in full
+        assert 'data-theme-set="dark"' in full
+        assert "nav-chip" not in full
+        assert "What-if" in full
+        assert "Head to head" in full
+        assert 'id="theme-dark"' in full
+        print("  ✅ Bar, lists, and the Light / Dark switch render")
+        return True
+    except Exception as e:
+        print(f"  ❌ Bottom bar test failed: {e}")
+        return False
+
+
+def test_eastern_clock() -> bool:
+    """A live refresh keeps the Eastern clock, including the ET label."""
+    print("\n🧪 Testing the Eastern clock...")
+    try:
+        full = _render_scores(_sample_scores(1))
+        assert "toLocaleTimeString" not in full
+        assert "timeZone: 'America/New_York'" in full
+        assert "return clock + ' ET'" in full
+        print("  ✅ Refresh writes an Eastern time with ET")
+        return True
+    except Exception as e:
+        print(f"  ❌ Eastern clock test failed: {e}")
         return False
 
 
@@ -460,6 +497,8 @@ def main():
     results.append(("NFL Utils", test_nfl_utils()))
     results.append(("Config", test_config()))
     results.append(("Cut line", test_cut_line()))
+    results.append(("Eastern clock", test_eastern_clock()))
+    results.append(("Bottom bar", test_bottom_bar()))
     results.append(("History", test_history()))
     results.append(("Version tag", test_version_tag()))
     results.append(("Compression", test_compression()))

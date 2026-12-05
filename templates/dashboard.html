@@ -348,27 +348,21 @@
                 margin-left: 10px;
             }
             .standings td.current-score {
-                display: inline-block;
-                float: none;
-                font-size: 1.05em;
-                margin-right: 12px;
-                padding-top: 4px;
+                display: block;
+                float: right;
+                clear: right;
+                font-size: 0.95em;
+                line-height: 1.2;
+                text-align: right;
+                margin: 2px 0 0 10px;
             }
             .standings tbody tr::after {
                 content: "";
                 display: block;
                 clear: both;
             }
-            #projectedStandings .standings td.team-cell {
-                display: block;
-                padding-right: 0;
-            }
             #projectedStandings .standings td.score-cell {
-                float: none;
-                display: inline-block;
-                margin: 4px 12px 0 0;
-                padding-top: 0;
-                font-size: 1.05em;
+                clear: right;
             }
             #projectedStandings .standings td.score-cell::before,
             .standings td.current-score::before {
@@ -608,15 +602,6 @@
                 const liveFlash = (flashes && flashes[team.team_name]) || '';
                 const projFlash = (flashes && flashes[team.team_name + '_proj']) || '';
                 
-                let statusBadge = '';
-                if (team.projected_rank === 1) {
-                    statusBadge = '<span class="status-badge top-scorer-badge">TOP</span>';
-                } else if (team.projected_rank === scores.length) {
-                    statusBadge = '<span class="status-badge parlay-badge">LAST</span>';
-                } else if (team.is_projected_top6) {
-                    statusBadge = '<span class="status-badge projected-badge">TOP 6</span>';
-                }
-                
                 const currentlyPlayingHTML = formatCurrentlyPlaying(team);
                 const yetToPlayHTML = formatYetToPlay(team);
 
@@ -627,10 +612,9 @@
                     <td class="current-score ${liveFlash}">${team.live_score.toFixed(1)}</td>
                     <td class="players-cell" data-label="Currently playing">${currentlyPlayingHTML}</td>
                     <td class="players-cell" data-label="Yet to play">${yetToPlayHTML}</td>
-                    <td class="status-cell">${statusBadge}</td>
                 `;
                 tbody.appendChild(row);
-                appendCutIfNeeded(tbody, team.projected_rank, scores.length, 7);
+                appendCutIfNeeded(tbody, team.projected_rank, scores.length, 6);
             });
         }
 
@@ -774,7 +758,6 @@
                         <th>Current</th>
                         <th>Currently Playing</th>
                         <th>Yet to Play</th>
-                        <th>Status</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -812,18 +795,9 @@
                                 <span class="no-players">All done</span>
                             {% endif %}
                         </td>
-                        <td class="status-cell">
-                            {% if team.projected_rank == 1 %}
-                                <span class="status-badge top-scorer-badge">TOP</span>
-                            {% elif team.projected_rank == scores|length %}
-                                <span class="status-badge parlay-badge">LAST</span>
-                            {% elif team.is_projected_top6 %}
-                                <span class="status-badge projected-badge">TOP 6</span>
-                            {% endif %}
-                        </td>
                     </tr>
                     {% if team.projected_rank == playoff_cutoff and scores|length > playoff_cutoff %}
-                    <tr class="cut-row" aria-hidden="true"><td colspan="7"><div class="cut-bar"></div></td></tr>
+                    <tr class="cut-row" aria-hidden="true"><td colspan="6"><div class="cut-bar"></div></td></tr>
                     {% endif %}
                     {% endfor %}
                 </tbody>

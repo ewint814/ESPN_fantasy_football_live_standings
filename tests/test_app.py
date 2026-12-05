@@ -146,7 +146,10 @@ def test_cut_line() -> bool:
 
         # Live updates rebuild both tables. The same rank check has to be there.
         assert "appendCutIfNeeded(tbody, team.rank, scores.length, 6)" in full
-        assert "appendCutIfNeeded(tbody, team.projected_rank, scores.length, 7)" in full
+        assert "appendCutIfNeeded(tbody, team.projected_rank, scores.length, 6)" in full
+        projected = full.split('id="projectedStandings"', 1)[1]
+        assert "status-cell" not in projected
+        assert 'colspan="6"' in projected
         print("  ✅ Line sits under 6th on both tabs, and hides when the league is shorter")
         return True
     except Exception as e:

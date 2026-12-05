@@ -1,8 +1,16 @@
 # Fantasy Football Live Tracker
 
-Real-time ESPN Fantasy Football standings for a private league. The dashboard updates in place over Server-Sent Events (no full page reload).
+Real-time ESPN Fantasy Football standings for a private league. On the standings page, scores update in place over Server-Sent Events. The other pages are ordinary links.
 
-The standings page is a light table with two tabs: **Current Standings** and **Live Projections**. History, Moves, Picks, Power, Recap, Rivals, Drafts, Players, and BYOLLM are separate pages.
+The page follows the phone. Light stays as each page draws it. Dark colors apply when the phone is set to dark.
+
+The header is five chips:
+
+- **Top Six Tracker** opens the standings page. That page has two tabs: **Current Standings** and **Live Projections**.
+- **Recap** opens the finished-week recap.
+- **Rankings** opens Rankings, Rankings what-if, and Picks.
+- **History** opens History, Head to head, Rivals, Moves, Drafts, and Players.
+- **Export** opens BYOLLM.
 
 ## What it shows
 
@@ -11,21 +19,20 @@ The standings page is a light table with two tabs: **Current Standings** and **L
 - **Currently playing** — taken from the ESPN NFL scoreboard and Sleeper live flags (not ESPN fantasy’s `game_played` heuristic). Overtime still counts as playing until the game is actually final
 - **Yet to play** — remaining starters with projection and kickoff time (Eastern)
 - **Score flash** — score cell blinks green/red when it changes
-- **Add to Home Screen** — bulletin on the dashboard plus a web app manifest (`Schmacked`)
-- **smooks story** — a plain link under that note. The label does not show the Instagram name. It does not mention, tag, or contact the account. Instagram only learns about it if someone taps the link.
+- **Add to Home Screen** — web app manifest, title Schmacked
 - **Mobile** — rows stack on a phone so player names and kickoffs do not break mid-word
 - **Last updated** — Eastern Time
 - Auto-detected NFL season year and week
 - Error banner if ESPN credentials fail
 
-Other pages, each at its own URL:
+The other chips, each page at its own URL:
 
-- **History** — careers, records, streaks, head-to-head, and season results
-- **Moves** — pickups, trades, and bench points
-- **Picks** — weeks 12–14 pick-your-opponent odds
-- **Power** — playoff and title odds, plus a what-if for the next pick week
 - **Recap** — a finished week of the current season
+- **Rankings** — playoff and title odds after each finished week. What-if is on that page. Older weeks fill in after the latest one is up.
+- **Picks** — weeks 12–14 pick-your-opponent odds
+- **History** — careers, records, streaks, and season results. Head to head is on that page.
 - **Rivals** — one pair of managers, meeting by meeting
+- **Moves** — pickups, trades, and bench points
 - **Drafts** — draft grades from the league sheet and ADP
 - **Players** — roster points and manager profiles
 - **BYOLLM** — downloads of everything the site computes, for use in your own model
@@ -71,8 +78,13 @@ Cookies typically expire every few weeks. If the dashboard errors or `/health` s
 ## Project layout
 
 ```
-fantasy_tracker_realtime.py   # Flask app, routes, background threads, SSE
-fantasy_tracker.py            # thin wrapper that runs the realtime app
+fantasy_tracker.py            # Render starts this; it runs the realtime app
+fantasy_tracker_realtime.py   # app, live scores, power refresh, SSE
+routes_live.py routes_season.py routes_league.py
+routes_players.py routes_byollm.py routes_web.py
+jobs.py                       # score, history, moves, players, power, and warm-up loops
+espn_access.py                # ESPN league and NFL scoreboard reads
+game_clocks.py                # live clocks, who's playing, live projections
 league_rules.py               # season rules (team count, playoffs, pick weeks)
 league_history.py             # sheet standings and champions
 league_stats.py league_streaks.py league_rivals.py league_recap.py
@@ -81,7 +93,8 @@ espn_history.py               # ESPN season reads and the history snapshot
 bracket.py clinch.py power_rankings.py pick_odds.py
 byollm.py                     # export of every computed section
 visit_log.py config.py constants.py nfl_utils.py
-templates/                    # one page each, plus _version.html
+static/theme.css              # dark colors when the phone is set to dark
+templates/                    # one page each, plus _nav.html and _version.html
 tests/                        # python tests/test_*.py
 render.yaml Procfile          # start: python fantasy_tracker.py
 ```
@@ -147,6 +160,8 @@ curl http://localhost:5000/health
 
 `render.yaml` and the `Procfile` both start `python fantasy_tracker.py`, which is the command in the service Settings. That file launches `fantasy_tracker_realtime.py`. Locally, `python fantasy_tracker_realtime.py` starts the same app.
 
+Render's free plan sleeps after about 15 idle minutes, and waking it reloads everything. `.github/workflows/keep-awake.yml` pings `/version` every 10 minutes so the service stays up. It reads the `SITE_URL` repository variable (Settings → Secrets and variables → Actions → Variables). If that variable is empty, the job exits without pinging.
+
 ## Tests
 
 ```bash
@@ -167,7 +182,7 @@ python tests/test_byollm.py
 python tests/test_routes_golden.py
 ```
 
-`test_routes_golden.py` hashes every page and download, the first SSE frames, and the score-loop sleep for each hour. It ships in the golden-harness PR. Re-record with `UPDATE_ROUTE_GOLDEN=1` only when an output change is intentional.
+`test_routes_golden.py` hashes every page and download, the first SSE frames, and the score-loop sleep for each hour. Re-record with `UPDATE_ROUTE_GOLDEN=1` only when an output change is intentional.
 
 With dev extras (`pip install -r requirements-dev.txt`), `pytest` collects the same tests. Coverage is not configured.
 

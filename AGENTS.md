@@ -48,8 +48,17 @@ Events, no page reloads. Private league. Phone-first UI.
  ends. The draft snapshot is built offline with `league_drafts.build_draft_snapshot` from the
  league's draft sheet (`league_sheet.xlsx`, needs `openpyxl`, not a runtime dependency) and
  Fantasy Football Calculator ADP.
-- Power pick weeks: `power_rankings.PICK_TEMPERATURE` is fit on the league's real picks.
-  Refit it when a season's pick weeks finish.
+- Power rankings (`power_rankings.py`): the published table uses `SIMULATIONS` (20,000).
+  The what-if button uses `WHAT_IF_RUNS` (4,000). Best opponent uses `BEST_RUNS` (2,000)
+  per opponent. More draws steady the tenths of a percent. They do not change the model.
+  Leave the calibration chart as the record of 2019–2025. Don't retune from it without
+  refitting on the historical seasons.
+- Only the latest week splits a move into the team's own game, everyone else's games,
+  and the strength update. Earlier weeks are the odds, so the title chart can fill in
+  through the last finished week. A week still being played waits until it finishes.
+- `PICK_TEMPERATURE` is fit on the league's real picks. Refit it when a season's pick
+  weeks finish. Season rules stay in `league_rules.py`. Don't put the year list back
+  on the power page.
 - Finished recap weeks live in `recap_snapshot.json`. A deploy reads that file and asks ESPN
   only for a week that is not in it. Saved weeks are re-checked in the background, one week
   at a time, about every 6 hours, so a corrected score can replace the saved copy. After a

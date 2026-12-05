@@ -20,7 +20,15 @@ from pick_odds import (
     parse_made,
     pick_order,
 )
-from power_rankings import CALIBRATION, PICK_TEMPERATURE, what_if
+from power_rankings import (
+    BEST_RUNS,
+    CALIBRATION,
+    PICK_TEMPERATURE,
+    WHAT_IF_RUNS,
+    best_opponent,
+    open_pick_weeks,
+    what_if,
+)
 from power_rankings import SIMULATIONS as POWER_SIMULATIONS
 from power_rankings import to_json as power_json
 
@@ -149,6 +157,7 @@ def register_season(app: Flask, tracker: Any) -> None:
             message=message,
             calibration=CALIBRATION,
             runs=POWER_SIMULATIONS,
+            what_if_runs=WHAT_IF_RUNS,
             temperature=PICK_TEMPERATURE,
             what_if=tracker._what_if_weeks(),
         )
@@ -172,7 +181,7 @@ def register_season(app: Flask, tracker: Any) -> None:
         cached = tracker.power_what_ifs.get(key)
         if cached is None:
             try:
-                odds = what_if(season, week, pairs)
+                odds = what_if(season, week, pairs, runs=WHAT_IF_RUNS)
             except ValueError as exc:
                 return jsonify({"error": str(exc)}), 400
             cached = {
@@ -187,6 +196,41 @@ def register_season(app: Flask, tracker: Any) -> None:
                     }
                     for team, chance in odds.items()
                 },
+            }
+            if len(tracker.power_what_ifs) >= 64:
+                tracker.power_what_ifs.clear()
+            tracker.power_what_ifs[key] = cached
+        return jsonify(cached)
+
+    @app.route("/power/best.json")
+    def power_best() -> tuple[Response, int] | Response:
+        season = tracker.power_season
+        if season is None or not tracker.power_views:
+            return jsonify({"error": "Still crunching. Try again in a minute."}), 503
+        try:
+            week = int(request.args.get("week", "0"))
+            team = int(request.args.get("team", "0"))
+        except ValueError:
+            return jsonify({"error": "Bad team"}), 400
+        if team not in season.teams:
+            return jsonify({"error": "Bad team"}), 400
+        if week not in open_pick_weeks(season):
+            return jsonify({"error": "Bad week"}), 400
+        latest = tracker.power_views[max(tracker.power_views)]
+        row = next((item for item in latest.rows if item.team == team), None)
+        if row is None:
+            return jsonify({"error": "Bad team"}), 400
+        key = (tracker.power_key, "best", week, team)
+        cached = tracker.power_what_ifs.get(key)
+        if cached is None:
+            opponent, delta = best_opponent(
+                season, week, team, row.odds.playoffs, runs=BEST_RUNS
+            )
+            cached = {
+                "team": team,
+                "opponent": opponent,
+                "person": season.people[opponent],
+                "delta": round(delta, 1),
             }
             if len(tracker.power_what_ifs) >= 64:
                 tracker.power_what_ifs.clear()

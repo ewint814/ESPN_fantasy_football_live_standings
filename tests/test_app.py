@@ -157,6 +157,25 @@ def test_cut_line() -> bool:
         return False
 
 
+def test_bottom_bar() -> bool:
+    """The standings page has the bottom bar, its lists, and the color switch."""
+    print("\n🧪 Testing the bottom bar...")
+    try:
+        full = _render_scores(_sample_scores(1))
+        assert 'class="bar"' in full
+        assert 'data-theme-set="light"' in full
+        assert 'data-theme-set="dark"' in full
+        assert "nav-chip" not in full
+        assert "What-if" in full
+        assert "Head to head" in full
+        assert 'id="theme-dark"' in full
+        print("  ✅ Bar, lists, and the Light / Dark switch render")
+        return True
+    except Exception as e:
+        print(f"  ❌ Bottom bar test failed: {e}")
+        return False
+
+
 def test_eastern_clock() -> bool:
     """A live refresh keeps the Eastern clock, including the ET label."""
     print("\n🧪 Testing the Eastern clock...")
@@ -479,6 +498,7 @@ def main():
     results.append(("Config", test_config()))
     results.append(("Cut line", test_cut_line()))
     results.append(("Eastern clock", test_eastern_clock()))
+    results.append(("Bottom bar", test_bottom_bar()))
     results.append(("History", test_history()))
     results.append(("Version tag", test_version_tag()))
     results.append(("Compression", test_compression()))

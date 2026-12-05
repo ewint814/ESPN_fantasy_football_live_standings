@@ -1,0 +1,13 @@
+<script>
+(function () {
+    var key = "schmacked-theme";
+    var saved = null;
+    try { saved = localStorage.getItem(key); } catch (e) {}
+    var link = document.getElementById("theme-dark");
+    if (link && saved === "dark") link.media = "all";
+    if (link && saved === "light") link.media = "not all";
+    var phoneDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+    var dark = saved === "dark" || (saved !== "light" && phoneDark);
+    document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+})();
+</script>

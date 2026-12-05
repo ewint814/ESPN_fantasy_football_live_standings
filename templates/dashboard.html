@@ -398,7 +398,8 @@
             .no-players { white-space: normal; }
         }
     </style>
-    <link rel="stylesheet" href="/static/theme.css">
+        <link id="theme-dark" rel="stylesheet" href="/static/theme.css" media="(prefers-color-scheme: dark)">
+    {% include "_theme_boot.html" %}
 
     <script>
         let currentView = 'current';
@@ -670,10 +671,10 @@
 </head>
 <body>
     <div class="header">
-        <h1>🏈 Schmacked Top Six Tracker</h1>
-        <div class="week-info">{{ nfl_year }} Season • Week {{ week }}</div>
         {% set here = '/' %}
         {% include "_nav.html" %}
+        <h1>🏈 Schmacked Top Six Tracker</h1>
+        <div class="week-info">{{ nfl_year }} Season • Week {{ week }}</div>
         {% if last_update %}
         <div class="last-update">Last updated: {{ last_update.astimezone(eastern).strftime('%I:%M:%S %p ET') }}</div>
         {% endif %}

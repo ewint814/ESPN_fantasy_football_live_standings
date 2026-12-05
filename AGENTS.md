@@ -32,6 +32,7 @@ Events, no page reloads. Private league. Phone-first UI.
 
 - Flat files at repo root. Don't invent a `src/` package.
 - All times Eastern.
+- A Light / Dark switch at the top forces a color and remembers it in the browser. Until it is used, the page follows the phone.
 - The standings page is a light table with exactly two tabs: Current Standings,
   Live Projections. Don't add a tab there. Other features are their own pages.
 - Phone layout matters: rows stack, no mid-word breaks on player names or kickoffs.

@@ -830,15 +830,16 @@
             .foes { grid-template-columns: minmax(0, 1fr); }
         }
     </style>
-    <link rel="stylesheet" href="/static/theme.css">
+        <link id="theme-dark" rel="stylesheet" href="/static/theme.css" media="(prefers-color-scheme: dark)">
+    {% include "_theme_boot.html" %}
 
 </head>
 <body>
     <div class="header">
-        <h1>Schmacked History</h1>
         {% set here = '/history' %}
         {% include "_nav.html" %}
-    </div>
+    <h1>Schmacked History</h1>
+        </div>
 
     <div class="container">
         <section class="trophy" aria-label="Champions">

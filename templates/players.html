@@ -231,15 +231,16 @@
             .lines { padding-left: 26px; }
         }
     </style>
-    <link rel="stylesheet" href="/static/theme.css">
+        <link id="theme-dark" rel="stylesheet" href="/static/theme.css" media="(prefers-color-scheme: dark)">
+    {% include "_theme_boot.html" %}
 
 </head>
 <body>
     <div class="header">
-        <h1>Schmacked Players</h1>
         {% set here = '/players' %}
         {% include "_nav.html" %}
-    </div>
+    <h1>Schmacked Players</h1>
+        </div>
 
     <div class="container">
         {% if not players %}

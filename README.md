@@ -160,7 +160,7 @@ curl http://localhost:5000/health
 
 `render.yaml` and the `Procfile` both start `python fantasy_tracker.py`, which is the command in the service Settings. That file launches `fantasy_tracker_realtime.py`. Locally, `python fantasy_tracker_realtime.py` starts the same app.
 
-Render's free plan sleeps after about 15 idle minutes, and waking it reloads everything. `.github/workflows/keep-awake.yml` pings `/version` every 10 minutes so the service stays up. It reads the `SITE_URL` repository variable (Settings → Secrets and variables → Actions → Variables). If that variable is empty, the job exits without pinging.
+The live site is [https://espn-fantasy-football-live-standings.onrender.com](https://espn-fantasy-football-live-standings.onrender.com). Render's free plan sleeps after about 15 idle minutes, and waking it reloads everything. `.github/workflows/keep-awake.yml` pings that address at `/version` every 10 minutes. A `SITE_URL` repository variable (Settings → Secrets and variables → Actions → Variables) overrides it when set.
 
 ## Tests
 

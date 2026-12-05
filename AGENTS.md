@@ -12,9 +12,9 @@ Events, no page reloads. Private league. Phone-first UI.
 - Deploy: Render (`render.yaml`, `Procfile`). Start command is
   `python fantasy_tracker.py`, the same command as the service Settings.
   `gunicorn` is installed and unused.
-- `.github/workflows/keep-awake.yml` pings `/version` every 10 minutes. It
-  needs the `SITE_URL` repository variable (Actions → Variables). If that
-  variable is unset, the job exits without pinging.
+- The live site is https://espn-fantasy-football-live-standings.onrender.com.
+  `.github/workflows/keep-awake.yml` pings that address at `/version` every 10
+  minutes. A `SITE_URL` repository variable overrides it when set.
 
 ## Test & lint
 

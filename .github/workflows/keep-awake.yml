@@ -1,7 +1,6 @@
-# Pings the site every 10 minutes so Render's free plan never puts it to sleep (it sleeps after
-# 15 idle minutes, and waking it reloads everything). Free on a public repo.
-# Set the site's address once: repo Settings > Secrets and variables > Actions > Variables >
-# New repository variable, name SITE_URL, value like https://your-app.onrender.com
+# Pings the live site every 10 minutes so Render's free plan never puts it to sleep (it sleeps
+# after 15 idle minutes, and waking it reloads everything). Free on a public repo.
+# The address is the live site. A SITE_URL repository variable overrides it when set.
 name: Keep site awake
 
 on:
@@ -20,10 +19,7 @@ jobs:
         env:
           SITE_URL: ${{ vars.SITE_URL }}
         run: |
-          if [ -z "$SITE_URL" ]; then
-            echo "SITE_URL isn't set; nothing to ping."
-            exit 0
-          fi
+          url="${SITE_URL:-https://espn-fantasy-football-live-standings.onrender.com}"
           curl --fail --silent --show-error --max-time 120 --retry 2 --retry-delay 20 \
             --output /dev/null --write-out "%{http_code} in %{time_total}s\n" \
-            "${SITE_URL%/}/version"
+            "${url%/}/version"

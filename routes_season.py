@@ -8,6 +8,7 @@ from urllib.parse import urlencode
 
 from flask import Flask, Response, jsonify, render_template, request
 
+from league_recap import season_counts
 from league_rules import rules_for
 from pick_odds import (
     GOALS,
@@ -57,8 +58,10 @@ def register_season(app: Flask, tracker: Any) -> None:
                     week=0,
                     message="No finished weeks yet this season.",
                 )
+            raw_week = request.args.get("week", "")
+            season_on = raw_week == "season"
             try:
-                week = int(request.args.get("week", ""))
+                week = int(raw_week)
             except ValueError:
                 week = weeks[-1]
             if week not in weeks:
@@ -84,7 +87,9 @@ def register_season(app: Flask, tracker: Any) -> None:
             weeks=weeks,
             week=week,
             year=tracker.nfl_year,
-            message="" if summary else "No games that week.",
+            season_on=season_on,
+            season=season_counts(recaps),
+            message="" if summary or season_on else "No games that week.",
         )
 
     @app.route("/picks")

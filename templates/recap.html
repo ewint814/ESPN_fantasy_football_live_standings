@@ -74,7 +74,58 @@
             min-height: 40px;
         }
 
-        .week-recap[hidden] { display: none; }
+        .week-recap[hidden],
+        #season-recap[hidden] { display: none; }
+
+        .scroll-x {
+            overflow-x: auto;
+            max-width: 100%;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .recap-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.88em;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .recap-table.wide { min-width: 40rem; }
+
+        .recap-table th,
+        .recap-table td {
+            padding: 8px 10px;
+            text-align: right;
+            border-bottom: 1px solid #eee;
+            vertical-align: top;
+        }
+
+        .recap-table th:first-child,
+        .recap-table td:first-child { text-align: left; }
+
+        .recap-table th {
+            font-size: 0.78em;
+            font-weight: 600;
+            color: #666;
+            white-space: normal;
+            hyphens: none;
+            overflow-wrap: normal;
+            word-break: keep-all;
+        }
+
+        .recap-table td:first-child,
+        .potw-week { white-space: nowrap; }
+
+        .who { font-weight: 600; }
+
+        .potw-week {
+            color: #777;
+            font-size: 0.92em;
+        }
+
+        .season-note { margin: 10px 0 16px; }
+
+        #season-recap .card { margin-bottom: 10px; }
 
         .cards {
             display: grid;
@@ -136,17 +187,18 @@
     <div class="container">
         {% if weeks %}
         <form class="week-pick" method="get" action="/recap">
-            <h2 id="recap-title">Week {{ week }} recap</h2>
-            <select name="week" id="recap-week" aria-label="Week">
+            <h2 id="recap-title">{% if season_on %}Season recap{% else %}Week {{ week }} recap{% endif %}</h2>
+            <select name="week" id="recap-week" aria-label="Recap">
+                <option value="season"{% if season_on %} selected{% endif %}>Season recap</option>
                 {% for number in weeks|reverse %}
-                <option value="{{ number }}"{% if number == week %} selected{% endif %}>Week {{ number }}</option>
+                <option value="{{ number }}"{% if not season_on and number == week %} selected{% endif %}>Week {{ number }}</option>
                 {% endfor %}
             </select>
             <noscript><button type="submit">Go</button></noscript>
         </form>
         {% endif %}
         {% for item in recaps|default([]) %}
-        <div class="week-recap" data-week="{{ item.week }}"{% if item.week != week %} hidden{% endif %}>
+        <div class="week-recap" data-week="{{ item.week }}"{% if season_on or item.week != week %} hidden{% endif %}>
             <div class="cards">
                 {% for card in item.cards %}
                 <div class="card{% if card.wide %} wide{% endif %}">
@@ -158,6 +210,69 @@
             </div>
         </div>
         {% endfor %}
+        {% if season %}
+        <div id="season-recap"{% if not season_on %} hidden{% endif %}>
+            <div class="card">
+                <div class="scroll-x">
+                    <table class="recap-table wide">
+                        <thead>
+                            <tr>
+                                <th>Person</th>
+                                <th>Top scorer</th>
+                                <th>Low scorer</th>
+                                <th>Week's biggest blowout</th>
+                                <th>Week's closest win</th>
+                                <th>Player of the week</th>
+                                <th>Blunders</th>
+                                <th>Blunder points</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in season.managers %}
+                            <tr>
+                                <td>{{ row.person }}</td>
+                                <td>{{ row.top }}</td>
+                                <td>{{ row.low }}</td>
+                                <td>{{ row.blowout }}</td>
+                                <td>{{ row.closest }}</td>
+                                <td>{{ row.potw }}</td>
+                                <td>{{ row.blunders }}</td>
+                                <td>{{ "%.1f"|format(row.blunder_points) }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <p class="note season-note">Week's biggest blowout is how many times they won the game with the largest margin. Week's closest win is how many times they won the closest game. Blunders are how many times they had the week's bench blunder, and blunder points add up the points left on the bench.</p>
+            {% if season.players %}
+            <div class="card">
+                <div class="label">Player of the week</div>
+                <table class="recap-table">
+                    <thead>
+                        <tr>
+                            <th>Player</th>
+                            <th>Times</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for player in season.players %}
+                        <tr>
+                            <td>
+                                <div class="who">{{ player.player }}</div>
+                                {% for score in player.scores %}
+                                <div class="potw-week">Week {{ score.week }}, {{ "%.1f"|format(score.points) }}</div>
+                                {% endfor %}
+                            </td>
+                            <td>{{ player.times }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% endif %}
+        </div>
+        {% endif %}
         {% if message %}<p class="note">{{ message }}</p>{% endif %}
     </div>
     <script>
@@ -166,16 +281,25 @@
             var select = document.getElementById("recap-week");
             var title = document.getElementById("recap-title");
             if (!form || !select) return;
+            function weekValue() {
+                var query = new URLSearchParams(location.search).get("week");
+                if (query) return query;
+                var option = select.querySelector("option:not([value='season'])");
+                return option ? option.value : "";
+            }
             function show(value) {
-                var next = document.querySelector('.week-recap[data-week="' + value + '"]');
+                var seasonOn = value === "season";
                 document.querySelectorAll(".week-recap").forEach(function (el) {
-                    el.hidden = el !== next;
+                    el.hidden = seasonOn || el.getAttribute("data-week") !== value;
                 });
-                if (title) title.textContent = "Week " + value + " recap";
+                var season = document.getElementById("season-recap");
+                if (season) season.hidden = !seasonOn;
+                if (title) title.textContent = seasonOn ? "Season recap" : "Week " + value + " recap";
             }
             select.addEventListener("change", function () {
+                var seasonOn = select.value === "season";
                 var next = document.querySelector('.week-recap[data-week="' + select.value + '"]');
-                if (!next) {
+                if (!seasonOn && !next) {
                     form.submit();
                     return;
                 }
@@ -183,8 +307,8 @@
                 history.pushState(null, "", "/recap?week=" + select.value);
             });
             window.addEventListener("popstate", function () {
-                var value = new URLSearchParams(location.search).get("week") || select.options[0].value;
-                if (!document.querySelector('.week-recap[data-week="' + value + '"]')) {
+                var value = weekValue();
+                if (value !== "season" && !document.querySelector('.week-recap[data-week="' + value + '"]')) {
                     location.reload();
                     return;
                 }

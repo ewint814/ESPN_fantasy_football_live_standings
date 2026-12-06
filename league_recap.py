@@ -8,7 +8,8 @@ have filled that starter's slot.
 from __future__ import annotations
 
 import json
-from collections import Counter
+import re
+from collections import Counter, defaultdict
 from dataclasses import dataclass
 from typing import Any
 
@@ -236,3 +237,125 @@ def week_recap(
         ordered = sorted((side.score for side in sides), reverse=True)
         parts.append(f"You needed {_one(ordered[len(ordered) // 2 - 1])} for the top-half win.")
     return Recap(week, " ".join(parts), tuple(cards))
+
+
+_SCORE_RE = re.compile(r"^(?P<name>.*) (?P<value>\d+\.\d+)$")
+_BY_RE = re.compile(r"^(?P<name>.*) by (?P<value>\d+\.\d+)$")
+_LEFT_RE = re.compile(r"^(?P<name>.*) left (?P<value>\d+\.\d+) on the bench$")
+
+
+def _named(text: str, pattern: re.Pattern[str]) -> tuple[str, float] | None:
+    match = pattern.match(text.strip())
+    if match is None:
+        return None
+    return match.group("name"), float(match.group("value"))
+
+
+@dataclass(frozen=True)
+class PotwScore:
+    week: int
+    points: float
+    manager: str
+
+
+@dataclass(frozen=True)
+class ManagerLine:
+    person: str
+    top: int
+    low: int
+    blowout: int
+    closest: int
+    potw: int
+    blunders: int
+    blunder_points: float
+
+
+@dataclass(frozen=True)
+class PlayerLine:
+    player: str
+    times: int
+    scores: tuple[PotwScore, ...]
+
+
+@dataclass(frozen=True)
+class SeasonCounts:
+    managers: tuple[ManagerLine, ...]
+    players: tuple[PlayerLine, ...]
+
+
+def season_counts(recaps: list[Recap]) -> SeasonCounts:
+    """How often each weekly recap result happened.
+
+    Blowout counts the winner of that week's largest margin. Closest counts the
+    winner of that week's closest game. Blunders count the person who left the
+    most points on the bench that week, and blunder points add those up.
+    """
+    top: Counter[str] = Counter()
+    low: Counter[str] = Counter()
+    blowout: Counter[str] = Counter()
+    closest: Counter[str] = Counter()
+    potw: Counter[str] = Counter()
+    blunders: Counter[str] = Counter()
+    blunder_points: dict[str, float] = defaultdict(float)
+    player_scores: dict[str, list[PotwScore]] = defaultdict(list)
+
+    for recap in sorted(recaps, key=lambda item: item.week):
+        cards = {card.label: card for card in recap.cards}
+        counted = _named(cards["Top score"].big, _SCORE_RE) if "Top score" in cards else None
+        if counted is not None:
+            top[counted[0]] += 1
+        counted = _named(cards["Low score"].big, _SCORE_RE) if "Low score" in cards else None
+        if counted is not None:
+            low[counted[0]] += 1
+        counted = _named(cards["Blowout"].big, _BY_RE) if "Blowout" in cards else None
+        if counted is not None:
+            blowout[counted[0]] += 1
+        counted = _named(cards["Nail-biter"].big, _BY_RE) if "Nail-biter" in cards else None
+        if counted is not None:
+            closest[counted[0]] += 1
+        if "Player of the week" in cards:
+            card = cards["Player of the week"]
+            counted = _named(card.big, _SCORE_RE)
+            if counted is not None:
+                manager = card.small.split("·")[-1].strip()
+                potw[manager] += 1
+                player_scores[counted[0]].append(PotwScore(recap.week, counted[1], manager))
+        if "Bench blunder" in cards:
+            counted = _named(cards["Bench blunder"].big, _LEFT_RE)
+            if counted is not None:
+                blunders[counted[0]] += 1
+                blunder_points[counted[0]] += counted[1]
+
+    names = set(top) | set(low) | set(blowout) | set(closest) | set(potw) | set(blunders)
+    managers = tuple(
+        sorted(
+            (
+                ManagerLine(
+                    person,
+                    top[person],
+                    low[person],
+                    blowout[person],
+                    closest[person],
+                    potw[person],
+                    blunders[person],
+                    round(blunder_points[person], 1),
+                )
+                for person in names
+            ),
+            key=lambda row: (-row.top, row.person),
+        )
+    )
+    players = tuple(
+        sorted(
+            (
+                PlayerLine(
+                    player,
+                    len(scores),
+                    tuple(sorted(scores, key=lambda score: score.week)),
+                )
+                for player, scores in player_scores.items()
+            ),
+            key=lambda row: (-row.times, row.player),
+        )
+    )
+    return SeasonCounts(managers, players)

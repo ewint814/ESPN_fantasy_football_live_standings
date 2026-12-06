@@ -8,7 +8,7 @@ from typing import Any
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from league_recap import dump_recaps, load_recaps, week_complete, week_recap
+from league_recap import dump_recaps, load_recaps, season_counts, week_complete, week_recap
 from league_rivals import matchup_weeks, rivals_json
 from league_stats import GameRecord, SeasonRecord, TeamRecord
 
@@ -146,6 +146,111 @@ def test_two_week_recap_scores_the_week_alone_and_old_years_skip_top_half() -> N
     assert "top-half" not in recap.summary
 
 
+def test_season_counts_add_up_the_weekly_cards() -> None:
+    people = {1: "Ann", 2: "Bob", 3: "Cy", 4: "Di"}
+
+    def names(team: Any) -> str:
+        return str(people[team.team_id])
+
+    first = week_recap(
+        [
+            box(
+                1,
+                2,
+                [
+                    player("Star", "RB", 40, "RB"),
+                    player("Dud", "WR", 2),
+                    player("Kicker", "BE", 25, "K", ["K", "BE"]),
+                    player("Bench WR", "BE", 20, "WR", ["WR", "RB/WR/TE", "BE"]),
+                ],
+                [player("Solid", "WR", 30)],
+            ),
+            box(3, 4, [player("Mid", "WR", 31)], [player("Low", "WR", 5)]),
+        ],
+        5,
+        2025,
+        14,
+        True,
+        names,
+    )
+    second = week_recap(
+        [
+            box(1, 2, [player("Ace", "QB", 50, "QB")], [player("Bit", "WR", 20)]),
+            box(3, 4, [player("Cat", "WR", 22)], [player("Dot", "WR", 21)]),
+        ],
+        6,
+        2025,
+        14,
+        True,
+        names,
+    )
+    assert first is not None and second is not None
+    counted = season_counts([second, first])
+    rows = {row.person: row for row in counted.managers}
+    assert counted.managers[0].person == "Ann"
+    assert rows["Ann"].top == 2
+    assert rows["Ann"].blowout == 1
+    assert rows["Cy"].blowout == 1
+    assert rows["Ann"].closest == 1
+    assert rows["Cy"].closest == 1
+    assert rows["Ann"].potw == 2
+    assert rows["Ann"].blunders == 1
+    assert rows["Ann"].blunder_points == 18.0
+    assert rows["Di"].low == 1
+    assert rows["Bob"].low == 1
+    players = {row.player: row for row in counted.players}
+    assert players["Star"].times == 1
+    assert players["Star"].scores[0].week == 5
+    assert players["Star"].scores[0].points == 40.0
+    assert players["Ace"].scores[0].week == 6
+    assert players["Ace"].scores[0].points == 50.0
+
+
+def test_season_picker_sits_above_the_latest_week() -> None:
+    from flask import Flask, render_template
+
+    people = {1: "Ann", 2: "Bob", 3: "Cy", 4: "Di"}
+    recap = week_recap(
+        [box(1, 2, [player("Star", "RB", 40, "RB")], [player("Bit", "WR", 10)])],
+        12,
+        2026,
+        14,
+        True,
+        lambda team: people[team.team_id],
+    )
+    assert recap is not None
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    app = Flask(__name__, template_folder=os.path.join(root, "templates"))
+    with app.app_context():
+        page = render_template(
+            "recap.html",
+            recaps=[recap],
+            weeks=[12],
+            week=12,
+            season_on=False,
+            season=season_counts([recap]),
+            message="",
+        )
+        opened = render_template(
+            "recap.html",
+            recaps=[recap],
+            weeks=[12],
+            week=12,
+            season_on=True,
+            season=season_counts([recap]),
+            message="",
+        )
+    select = page.split('id="recap-week"', 1)[1].split("</select>", 1)[0]
+    assert select.find("Season recap") < select.find(">Week 12<")
+    assert "Top scorer" in page and "Low scorer" in page
+    assert "Week's biggest blowout" in page
+    assert "Week's closest win" in page
+    assert "Week 12, 40.0" in page
+    assert 'id="season-recap" hidden' in page
+    assert 'id="season-recap" hidden' not in opened
+    assert ">Season recap</h2>" in opened
+
+
 def test_recap_snapshot_round_trip() -> None:
     lineup = [player("A", "WR", 10), player("Bench", "BE", 30)]
     other = [player("B", "WR", 4)]
@@ -167,6 +272,8 @@ def main() -> None:
     test_two_week_game_reads_both_weeks_with_team_a_on_the_left()
     test_second_meeting_in_one_postseason()
     test_recap_cards_and_legal_bench_blunder()
+    test_season_counts_add_up_the_weekly_cards()
+    test_season_picker_sits_above_the_latest_week()
     test_two_week_recap_scores_the_week_alone_and_old_years_skip_top_half()
     test_recap_snapshot_round_trip()
     test_week_complete_waits_for_live_starters()

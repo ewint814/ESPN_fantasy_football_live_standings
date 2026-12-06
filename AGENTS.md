@@ -13,8 +13,9 @@ Events, no page reloads. Private league. Phone-first UI.
   `python fantasy_tracker.py`, the same command as the service Settings.
   `gunicorn` is installed and unused.
 - The live site is https://espn-fantasy-football-live-standings.onrender.com.
-  `.github/workflows/keep-awake.yml` pings that address at `/version` every 10
-  minutes. A `SITE_URL` repository variable overrides it when set.
+  Render's free plan sleeps after about 15 idle minutes. A monitor of `/version`
+  every 5 minutes (UptimeRobot's free plan) keeps that service awake. Do not add
+  a GitHub Actions schedule for this. GitHub drops most of those runs.
 
 ## Test & lint
 

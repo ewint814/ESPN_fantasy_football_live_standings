@@ -157,6 +157,40 @@ def test_cut_line() -> bool:
         return False
 
 
+def test_points_counts() -> bool:
+    """Both tabs open on the full rows. Points shows a playing and left count."""
+    print("\n🧪 Testing the points count...")
+    try:
+        scores = _sample_scores(12)
+        scores[0]["currently_playing"] = ["A (1.0)", "B (2.0)"]
+        scores[0]["yet_to_play_details"] = [
+            {"name": "C", "projection": 1.0, "kickoff": "Sun 1:00 PM"},
+            {"name": "D", "projection": 2.0, "kickoff": ""},
+            {"name": "E", "projection": 3.0, "kickoff": "Sun 4:25 PM"},
+        ]
+        scores[1]["currently_playing"] = ["F (4.0)"]
+        scores[1]["yet_to_play"] = ["G", "H"]
+        scores[1]["yet_to_play_details"] = []
+        html = _render_scores(scores)
+        assert html.count('class="toggle-btn') == 2
+        assert 'id="pointsBtn"' in html and 'id="fullBtn"' in html
+        assert 'id="fullBtn" class="density-btn is-on" aria-pressed="true"' in html
+        assert 'id="currentStandings" class="standings-table"' in html
+        assert 'id="projectedStandings" class="standings-table"' in html
+        assert html.count("2 playing · 3 left") == 2
+        assert html.count("1 playing · 2 left") == 2
+        assert html.count("0 playing · 0 left") == 20
+        assert html.count("${formatCounts(team)}") == 2
+        assert "const rowMode = { current: 'full', projected: 'full' };" in html
+        assert "rowMode[currentView] = 'points'" in html
+        assert "rowMode[currentView] = 'full'" in html
+        print("  ✅ Full rows open, and Points keeps a count on both tabs")
+        return True
+    except Exception as e:
+        print(f"  ❌ Points count test failed: {e}")
+        return False
+
+
 def test_bottom_bar() -> bool:
     """The standings page has the bottom bar, its lists, and the color switch."""
     print("\n🧪 Testing the bottom bar...")
@@ -497,6 +531,7 @@ def main():
     results.append(("NFL Utils", test_nfl_utils()))
     results.append(("Config", test_config()))
     results.append(("Cut line", test_cut_line()))
+    results.append(("Points count", test_points_counts()))
     results.append(("Eastern clock", test_eastern_clock()))
     results.append(("Bottom bar", test_bottom_bar()))
     results.append(("History", test_history()))

@@ -94,16 +94,18 @@
 
         .recap-table th,
         .recap-table td {
-            padding: 8px 10px;
             text-align: right;
             border-bottom: 1px solid #eee;
             vertical-align: top;
         }
 
+        .recap-table td { padding: 8px 10px; }
+
         .recap-table th:first-child,
         .recap-table td:first-child { text-align: left; }
 
         .recap-table th {
+            padding: 0;
             font-size: 0.78em;
             font-weight: 600;
             color: #666;
@@ -112,6 +114,26 @@
             overflow-wrap: normal;
             word-break: keep-all;
         }
+
+        .recap-table th button {
+            display: block;
+            width: 100%;
+            margin: 0;
+            padding: 8px 10px;
+            border: 0;
+            background: none;
+            color: inherit;
+            font: inherit;
+            text-align: inherit;
+            cursor: pointer;
+            white-space: inherit;
+            hyphens: none;
+            overflow-wrap: inherit;
+            word-break: inherit;
+        }
+
+        .recap-table th[aria-sort="descending"] button::after { content: " \2193"; }
+        .recap-table th[aria-sort="ascending"] button::after { content: " \2191"; }
 
         .recap-table td:first-child,
         .potw-week { white-space: nowrap; }
@@ -122,8 +144,6 @@
             color: #777;
             font-size: 0.92em;
         }
-
-        .season-note { margin: 10px 0 16px; }
 
         #season-recap .card { margin-bottom: 10px; }
 
@@ -217,14 +237,14 @@
                     <table class="recap-table wide">
                         <thead>
                             <tr>
-                                <th>Person</th>
-                                <th>Top scorer</th>
-                                <th>Low scorer</th>
-                                <th>Week's biggest blowout</th>
-                                <th>Week's closest win</th>
-                                <th>Player of the week</th>
-                                <th>Blunders</th>
-                                <th>Blunder points</th>
+                                <th data-type="text"><button type="button">Person</button></th>
+                                <th data-type="num" aria-sort="descending"><button type="button">Top scorer</button></th>
+                                <th data-type="num"><button type="button">Low scorer</button></th>
+                                <th data-type="num"><button type="button">Week's biggest blowout</button></th>
+                                <th data-type="num"><button type="button">Week's closest win</button></th>
+                                <th data-type="num"><button type="button">Player of the week</button></th>
+                                <th data-type="num"><button type="button">Blunders</button></th>
+                                <th data-type="num"><button type="button">Blunder points</button></th>
                             </tr>
                         </thead>
                         <tbody>
@@ -244,15 +264,14 @@
                     </table>
                 </div>
             </div>
-            <p class="note season-note">Week's biggest blowout is how many times they won the game with the largest margin. Week's closest win is how many times they won the closest game. Blunders are how many times they had the week's bench blunder, and blunder points add up the points left on the bench.</p>
             {% if season.players %}
             <div class="card">
                 <div class="label">Player of the week</div>
                 <table class="recap-table">
                     <thead>
                         <tr>
-                            <th>Player</th>
-                            <th>Times</th>
+                            <th data-type="text"><button type="button">Player</button></th>
+                            <th data-type="num" aria-sort="descending"><button type="button">Times</button></th>
                         </tr>
                     </thead>
                     <tbody>
@@ -314,6 +333,39 @@
                 }
                 select.value = value;
                 show(value);
+            });
+        })();
+        (function () {
+            var season = document.getElementById("season-recap");
+            if (!season) return;
+            season.querySelectorAll("table").forEach(function (table) {
+                var headers = table.querySelectorAll("th");
+                headers.forEach(function (th, index) {
+                    var button = th.querySelector("button");
+                    if (!button) return;
+                    button.addEventListener("click", function () {
+                        var numeric = th.getAttribute("data-type") === "num";
+                        var current = th.getAttribute("aria-sort");
+                        var dir = current === "descending" ? "ascending"
+                            : current === "ascending" ? "descending"
+                            : (numeric ? "descending" : "ascending");
+                        headers.forEach(function (other) { other.removeAttribute("aria-sort"); });
+                        th.setAttribute("aria-sort", dir);
+                        var body = table.tBodies[0];
+                        var rows = Array.prototype.slice.call(body.rows);
+                        rows.sort(function (a, b) {
+                            var left = a.cells[index].innerText.trim();
+                            var right = b.cells[index].innerText.trim();
+                            var cmp = numeric ? (parseFloat(left) - parseFloat(right)) : left.localeCompare(right);
+                            if (dir === "descending") cmp = -cmp;
+                            if (cmp === 0) {
+                                cmp = a.cells[0].innerText.trim().localeCompare(b.cells[0].innerText.trim());
+                            }
+                            return cmp;
+                        });
+                        rows.forEach(function (row) { body.appendChild(row); });
+                    });
+                });
             });
         })();
     </script>

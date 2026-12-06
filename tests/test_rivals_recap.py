@@ -243,6 +243,8 @@ def test_season_picker_sits_above_the_latest_week() -> None:
     select = page.split('id="recap-week"', 1)[1].split("</select>", 1)[0]
     assert select.find("Season recap") < select.find(">Week 12<")
     assert "Top scorer" in page and "Low scorer" in page
+    assert "largest margin" not in page
+    assert 'data-type="num"' in page
     assert "Week's biggest blowout" in page
     assert "Week's closest win" in page
     assert "Week 12, 40.0" in page

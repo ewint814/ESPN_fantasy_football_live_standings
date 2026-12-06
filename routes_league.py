@@ -8,6 +8,7 @@ from typing import Any
 from flask import Flask, Response, jsonify, render_template, request
 
 from espn_history import dump_snapshot
+from league_badges import BadgeStatus, badge_board, finish_chart
 from league_history import finishes, season_views
 from league_moves import dump_moves, moves_view
 from league_rivals import BOX_SCORE_FIRST_YEAR, matchup_weeks, rivals_json, weeks_to_dict
@@ -75,17 +76,55 @@ def _moves_body(tracker: Any) -> str:
     return _page(tracker, "moves", key, render)
 
 
+def _badges_body(tracker: Any, person: str, show_locked: bool) -> str:
+    key = (id(tracker.espn_records), id(tracker.espn_titles), person, show_locked, tracker.version)
+
+    def render() -> str:
+        board = badge_board(tracker.espn_records, finishes(tracker.espn_titles))
+        shelf = board.shelf_for(person) if person else None
+        if shelf is None and board.shelves:
+            shelf = board.shelves[0]
+        groups: list[tuple[str, tuple[BadgeStatus, ...]]] = []
+        if shelf is not None:
+            for name in ("Tiered", "Special", "Hall of shame"):
+                rows = tuple(
+                    status
+                    for status in shelf.badges
+                    if status.badge.group == name and (show_locked or status.earned)
+                )
+                if rows:
+                    groups.append((name, rows))
+        return str(
+            render_template(
+                "badges.html",
+                board=board,
+                shelf=shelf,
+                groups=groups,
+                show_locked=show_locked,
+                chart=finish_chart(shelf) if shelf is not None else "",
+            )
+        )
+
+    return _page(tracker, f"badges:{person}:{int(show_locked)}", key, render)
+
+
 def prime_pages(tracker: Any) -> None:
     """Build the heavy pages once, in the background, before a tap asks for them."""
     with tracker.app.app_context():
         _history_body(tracker)
         _moves_body(tracker)
+        _badges_body(tracker, "", False)
 
 
 def register_league(app: Flask, tracker: Any) -> None:
     @app.route("/history")
     def history() -> str:
         return _history_body(tracker)
+
+    @app.route("/badges")
+    def badges() -> str:
+        person = request.args.get("p", "").strip()
+        return _badges_body(tracker, person, request.args.get("locked") == "1")
 
     @app.route("/history/data.json")
     def history_data() -> Response:

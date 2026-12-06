@@ -13,6 +13,7 @@ from datetime import date, datetime
 from typing import Any
 
 from espn_history import Title
+from league_badges import badges_export
 from league_history import finishes, ring_counts
 from league_moves import SeasonMoves, moves_view
 from league_recap import Recap
@@ -463,6 +464,16 @@ def _streaks(src: Sources) -> Any:
     return plain(streaks_board(dict(src.records), src.active))
 
 
+def _badges(src: Sources) -> Any:
+    return badges_export(dict(src.records), finishes(src.titles))
+
+
+def _team_badges(src: Sources, person: str) -> Any:
+    data = _badges(src)
+    data["people"] = [row for row in data["people"] if row["person"] == person]
+    return data
+
+
 def _recaps(src: Sources) -> dict[str, Any]:
     weeks = {week: recap for week, recap in sorted(src.recaps.items()) if recap is not None}
     return {"year": src.nfl_year, "weeks": plain(weeks)}
@@ -681,6 +692,15 @@ SECTIONS: tuple[Section, ...] = (
         _same(_stats),
     ),
     Section("streaks", "history", "Win, loss and scoring streaks.", _streaks, _same(_streaks)),
+    Section(
+        "badges",
+        "badges",
+        "Achievement badges through the last finished season. Tiered badges run bronze, "
+        "silver, gold, platinum. The bars are set so the leaders just reach silver. "
+        "Special badges are one-time. The hall of shame is earned either way.",
+        _badges,
+        _team_badges,
+    ),
     Section("recaps", "recap", "This season's weekly recap cards.", _recaps, _same(_recaps)),
     Section(
         "picks",

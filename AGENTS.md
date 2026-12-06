@@ -23,8 +23,8 @@ Events, no page reloads. Private league. Phone-first UI.
   `python tests/test_bracket.py`, `python tests/test_stats.py`, `python tests/test_streaks.py`,
   `python tests/test_rules.py`, `python tests/test_visit_log.py`, `python tests/test_moves.py`,
   `python tests/test_rivals_recap.py`, `python tests/test_picks.py`, `python tests/test_byollm.py`,
-  `python tests/test_power.py`, `python tests/test_players.py`, `python tests/test_drafts.py`,
-  `python tests/test_routes_golden.py`
+  `python tests/test_power.py`,   `python tests/test_players.py`, `python tests/test_drafts.py`,
+  `python tests/test_badges.py`, `python tests/test_routes_golden.py`
 - pytest collects the same tests. Coverage is not configured. Flat layout, no `src/` package. Ever.
 - Ruff: line length 100, target py311 (isort + bugbear on, E501 ignored).
 - mypy: `disallow_untyped_defs` — type your function signatures.
@@ -49,6 +49,10 @@ Events, no page reloads. Private league. Phone-first UI.
  ends. The draft snapshot is built offline with `league_drafts.build_draft_snapshot` from the
  league's draft sheet (`league_sheet.xlsx`, needs `openpyxl`, not a runtime dependency) and
  Fantasy Football Calculator ADP.
+- Badges (`/badges`, `league_badges.py`) are the PlayStation-style shelf Eli signed off on.
+  Tiered bars are bronze, silver, gold, platinum, set so the leaders just reach silver.
+  Head-to-head wins leave out the top-half bonus. 200 and 250 count one regular-season
+  week. Don't move the bars without him.
 - Power rankings (`power_rankings.py`): the published table uses `SIMULATIONS` (20,000).
   The what-if button uses `WHAT_IF_RUNS` (4,000). Best opponent uses `BEST_RUNS` (2,000)
   per opponent. More draws steady the tenths of a percent. They do not change the model.

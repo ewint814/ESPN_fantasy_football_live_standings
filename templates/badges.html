@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Schmacked">
+    <meta name="theme-color" content="#333333">
+    <title>Schmacked Badges</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+            background: #f5f5f5;
+            min-height: 100vh;
+            color: #333;
+            line-height: 1.5;
+        }
+        .header {
+            background: white;
+            border-bottom: 1px solid #ddd;
+            padding: 24px 20px;
+            text-align: center;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        .header h1 { font-size: 2em; font-weight: 600; margin-bottom: 8px; }
+        .container { max-width: 720px; margin: 0 auto; padding: 20px 16px 32px; }
+        .note { color: #666; font-size: 0.9em; margin: 0 0 14px; }
+        .picker {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px 16px;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+        .picker label { font-size: 0.85em; font-weight: 700; color: #444; }
+        .picker select {
+            font: inherit;
+            font-weight: 650;
+            margin-left: 6px;
+            padding: 8px 10px;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            background: #fff;
+            color: #222;
+        }
+        .picker .show {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-weight: 650;
+        }
+        .count { font-size: 0.8em; letter-spacing: 0.04em; text-transform: uppercase; color: #777; margin: 14px 0 4px; }
+        h2 { font-size: 0.95em; margin: 16px 0 8px; }
+        .grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px 4px; }
+        .badge-btn {
+            border: 0;
+            background: transparent;
+            padding: 0;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            min-width: 0;
+            font: inherit;
+            color: inherit;
+        }
+        .badge-btn .name {
+            font-size: 10px;
+            line-height: 1.15;
+            text-align: center;
+            color: #555;
+            hyphens: none;
+            overflow-wrap: normal;
+            word-break: normal;
+        }
+        .badge-btn.locked .name { color: #999; }
+        .hex { width: 52px; height: 52px; display: block; }
+        .hex polygon { fill: none; stroke: #c4c4c4; stroke-width: 5; stroke-linejoin: round; }
+        .hex text { font-size: 28px; font-weight: 800; fill: #9a9a9a; }
+        .hex.long text { font-size: 20px; }
+        .hex .pip-off { fill: none; stroke: #9a9a9a; stroke-width: 1.2; }
+        .hex .pip-on { stroke: none; }
+        .hex.on.metal.t1 polygon { fill: #c46a2b; stroke: #c46a2b; }
+        .hex.on.metal.t1 text, .hex.on.metal.t1 .pip-on { fill: #fff; }
+        .hex.on.metal.t2 polygon { fill: #8e8e8e; stroke: #8e8e8e; }
+        .hex.on.metal.t2 text, .hex.on.metal.t2 .pip-on { fill: #1c1c1c; }
+        .hex.on.metal.t3 polygon { fill: #d4a017; stroke: #d4a017; }
+        .hex.on.metal.t3 text, .hex.on.metal.t3 .pip-on { fill: #1c1c1c; }
+        .hex.on.metal.t4 polygon { fill: #1a8a96; stroke: #1a8a96; }
+        .hex.on.metal.t4 text, .hex.on.metal.t4 .pip-on { fill: #fff; }
+        .hex.on.once.special polygon { fill: #6a4b9a; stroke: #6a4b9a; }
+        .hex.on.once.special text { fill: #fff; }
+        .hex.on.once.shame polygon { fill: #b33a3a; stroke: #b33a3a; }
+        .hex.on.once.shame text { fill: #fff; }
+        .timeline {
+            margin-top: 18px;
+            font: inherit;
+            font-weight: 700;
+            border: 1px solid #ccc;
+            background: #fff;
+            color: #222;
+            border-radius: 999px;
+            padding: 8px 14px;
+            cursor: pointer;
+        }
+        dialog.sheet {
+            border: 0;
+            padding: 0;
+            width: min(480px, 100%);
+            max-height: 86vh;
+            margin: auto auto 0;
+            border-radius: 16px 16px 0 0;
+            background: #fff;
+            color: #222;
+        }
+        dialog.sheet::backdrop { background: rgba(0, 0, 0, 0.45); }
+        .sheet-body { padding: 8px 16px 20px; overflow-y: auto; max-height: 86vh; }
+        .grab {
+            width: 36px; height: 4px; border-radius: 2px; background: #ccc; margin: 4px auto 10px;
+        }
+        .sheet-top { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+        .sheet-top h3 { flex: 1; font-size: 1.15em; }
+        .close {
+            border: 0; background: transparent; font-size: 1.4em; line-height: 1;
+            cursor: pointer; color: #666; padding: 4px 6px;
+        }
+        .how { font-size: 0.92em; margin-bottom: 10px; }
+        .level { font-size: 0.78em; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; }
+        .level.t1 { color: #c46a2b; }
+        .level.t2 { color: #666; }
+        .level.t3 { color: #a07910; }
+        .level.t4 { color: #1a8a96; }
+        .value { font-size: 1.5em; font-weight: 750; }
+        .unit { color: #666; font-size: 0.85em; margin-left: 6px; }
+        .next { color: #666; font-size: 0.85em; margin: 4px 0 10px; }
+        .track { position: relative; height: 8px; border-radius: 4px; background: #eee; margin: 8px 0 4px; }
+        .track > span { display: block; height: 8px; border-radius: 4px; background: #888; max-width: 100%; }
+        .track > span.t1 { background: #c46a2b; }
+        .track > span.t2 { background: #8e8e8e; }
+        .track > span.t3 { background: #d4a017; }
+        .track > span.t4 { background: #1a8a96; }
+        .steps { display: flex; justify-content: space-between; font-size: 10px; color: #888; margin-bottom: 12px; }
+        .who { font-size: 0.72em; letter-spacing: 0.04em; text-transform: uppercase; color: #888; margin: 8px 0 4px; }
+        .leader { display: flex; gap: 8px; padding: 4px 0; border-top: 1px solid #eee; font-size: 0.92em; }
+        .leader b { flex: 1; font-weight: 650; }
+        .chart { width: 100%; height: auto; display: block; }
+        .chart-band { fill: rgba(0, 0, 0, 0.045); }
+        .chart-grid { stroke: #ddd; stroke-dasharray: 2 3; }
+        .chart-era { stroke: #888; }
+        .chart-line { fill: none; stroke: #999; stroke-width: 1.2; }
+        .chart-label { font-size: 9px; fill: #888; }
+        .dot { cursor: pointer; }
+        .dot-title { fill: #d4a017; stroke: #333; stroke-width: 1; }
+        .dot-playoffs { fill: #2e7d32; stroke: #333; stroke-width: 1; }
+        .dot-last { fill: #c62828; stroke: #333; stroke-width: 1; }
+        .dot-missed { fill: #fff; stroke: #888; stroke-width: 1; }
+        .dot-num { font-size: 9px; font-weight: 700; }
+        .dot-num.on { fill: #fff; }
+        .dot-num.light { fill: #333; }
+        .chart-read { font-size: 0.92em; font-weight: 700; margin-top: 8px; }
+        .legend { display: flex; flex-wrap: wrap; gap: 8px 12px; font-size: 11px; color: #666; margin-top: 8px; }
+        .swatch { width: 9px; height: 9px; border-radius: 5px; display: inline-block; margin-right: 4px; border: 1px solid #888; }
+        .plain { margin-top: 18px; }
+        .plain h2 { margin-top: 14px; }
+        .plain details { border-top: 1px solid #e4e4e4; padding: 8px 0; }
+        .plain summary { cursor: pointer; font-weight: 700; }
+        .js .plain { display: none; }
+        @media (max-width: 768px) {
+            .header { padding: 16px 12px; }
+            .header h1 { font-size: 1.35em; }
+            .container { padding: 12px 12px 28px; }
+            .hex { width: 46px; height: 46px; }
+        }
+    </style>
+    <link id="theme-dark" rel="stylesheet" href="/static/theme.css" media="(prefers-color-scheme: dark)">
+    {% include "_theme_boot.html" %}
+</head>
+<body>
+    {% set here = '/badges' %}
+    <div class="header">
+        {% include "_nav.html" %}
+        <h1>Schmacked Badges</h1>
+    </div>
+    <div class="container">
+        {% if not shelf %}
+        <p class="note">History is still loading.</p>
+        {% else %}
+        <form class="picker" method="get" action="/badges">
+            <label>Person
+                <select name="p" aria-label="Person" onchange="this.form.submit()">
+                    {% for name in board.people %}
+                    <option value="{{ name }}"{% if name == shelf.person %} selected{% endif %}>{{ name }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <label class="show"><input type="checkbox" name="locked" value="1" onchange="this.form.submit()"{% if show_locked %} checked{% endif %}> Show locked</label>
+        </form>
+        <p class="note">Bronze, silver, gold, platinum. The leaders just reach silver, so gold is still open. Tap a badge. Purple is a one-time achievement. Red is a one-time hall of shame. Cellar Dweller uses the metal levels.</p>
+        <p class="count">Badges · {{ shelf.earned_count }} of {{ shelf.badges|length }}</p>
+        {% for group, shown in groups %}
+        <h2>{{ group }}</h2>
+        <div class="grid">
+            {% for status in shown %}
+            <button type="button" class="badge-btn{% if not status.earned %} locked{% endif %}" data-open="{{ status.badge.id }}">
+                <svg class="hex {% if status.badge.steps %}metal{% else %}once{% endif %} {% if status.badge.group == 'Special' %}special{% elif status.badge.group == 'Hall of shame' %}shame{% endif %} t{{ status.tier }}{% if status.earned %} on{% endif %}{% if status.badge.code|length > 2 %} long{% endif %}" viewBox="0 0 100 100" aria-hidden="true">
+                    <polygon points="25,2 75,2 99,50 75,98 25,98 1,50"/>
+                    <text x="50" y="{% if status.badge.steps and status.earned %}48{% else %}58{% endif %}" text-anchor="middle">{{ status.badge.code }}</text>
+                    {% if status.badge.steps and status.earned %}
+                    {% for pip in range(4) %}
+                    <circle cx="{{ 50 + (pip - 1.5) * 11 }}" cy="72" r="3.5" class="{% if pip < status.tier %}pip-on{% else %}pip-off{% endif %}"/>
+                    {% endfor %}
+                    {% endif %}
+                </svg>
+                <span class="name">{{ status.badge.name }}</span>
+            </button>
+            {% endfor %}
+        </div>
+        {% endfor %}
+        {% if shelf.years %}
+        <button type="button" class="timeline" id="open-timeline">Timeline</button>
+        {% endif %}
+
+        <dialog class="sheet" id="badge-sheet">
+            <div class="sheet-body">
+                <div class="grab"></div>
+                {% for status in shelf.badges %}
+                <div class="detail" data-detail="{{ status.badge.id }}" hidden>
+                    <div class="sheet-top">
+                        <h3>{{ status.badge.name }}</h3>
+                        <button type="button" class="close" data-close aria-label="Close">×</button>
+                    </div>
+                    <p class="how">{{ status.badge.how }}.</p>
+                    {% if status.badge.steps %}
+                    <div><span class="value">{{ "{:,}".format(status.value) }}</span><span class="unit">{{ status.badge.unit }}</span></div>
+                    <p class="level t{{ status.tier }}">{{ status.tier_name }}</p>
+                    <p class="next">{{ status.next_text }}</p>
+                    {% if status.detail %}<p class="how">{{ status.detail }}</p>{% endif %}
+                    {% set cap = status.badge.steps[-1] %}
+                    <div class="track"><span class="t{{ status.tier }}" style="width: {{ [100, (100 * status.value / cap)|round(0, 'floor')|int]|min }}%"></span></div>
+                    <div class="steps">
+                        {% for step in status.badge.steps %}
+                        <span>{{ "{:,}".format(step) }}</span>
+                        {% endfor %}
+                    </div>
+                    <p class="who">League leaders</p>
+                    {% for leader in board.leaders[status.badge.id] %}
+                    <div class="leader"><span>{{ loop.index }}</span><b>{{ leader.person }}</b><span>{{ "{:,}".format(leader.value) }}</span><span class="level t{{ leader.tier }}">{{ ["Locked", "Bronze", "Silver", "Gold", "Platinum"][leader.tier] }}</span></div>
+                    {% endfor %}
+                    {% else %}
+                    {% if status.earned %}
+                    <p class="how"><b>{{ shelf.person }}:</b> {{ status.detail }}</p>
+                    {% else %}
+                    <p class="how">{{ shelf.person }} hasn't earned this yet.</p>
+                    {% endif %}
+                    {% set others = board.holders[status.badge.id]|reject("equalto", shelf.person)|list %}
+                    <p class="who">{% if status.earned %}Also earned by{% else %}Earned by{% endif %}</p>
+                    <p class="how">{% if others %}{{ others|join(", ") }}{% elif status.earned %}Nobody else.{% else %}Nobody yet.{% endif %}</p>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+        </dialog>
+
+        {% if shelf.years %}
+        <dialog class="sheet" id="timeline-sheet">
+            <div class="sheet-body">
+                <div class="grab"></div>
+                <div class="sheet-top">
+                    <h3>{{ shelf.person }}'s timeline</h3>
+                    <button type="button" class="close" data-close aria-label="Close">×</button>
+                </div>
+                <p class="note">Higher is better. The number in each dot is the finish. Tap a season.</p>
+                {{ chart|safe }}
+                <p class="chart-read" id="chart-read">{{ shelf.years[-1].year }} · {{ shelf.years[-1].place }} of {{ shelf.years[-1].teams }} · {{ shelf.years[-1].what }} · {{ shelf.years[-1].record }} · {{ "{:,.1f}".format(shelf.years[-1].points) }} points</p>
+                <div class="legend">
+                    <span><i class="swatch" style="background:#d4a017"></i>Title</span>
+                    <span><i class="swatch" style="background:#2e7d32"></i>Playoffs</span>
+                    <span><i class="swatch" style="background:#fff"></i>Missed</span>
+                    <span><i class="swatch" style="background:#c62828"></i>Last</span>
+                    <span><i class="swatch" style="background:rgba(0,0,0,.08); border-radius:2px; width:12px"></i>Playoff places</span>
+                </div>
+            </div>
+        </dialog>
+        {% endif %}
+
+        <div class="plain">
+            {% for status in shelf.badges if status.earned or show_locked %}
+            <details>
+                <summary>{{ status.badge.name }}{% if status.badge.steps %} · {{ status.tier_name }}{% endif %}</summary>
+                <p class="how">{{ status.badge.how }}. {% if status.detail %}{{ status.detail }}{% else %}{{ "{:,}".format(status.value) }} {{ status.badge.unit }}{% endif %}</p>
+            </details>
+            {% endfor %}
+        </div>
+        {% endif %}
+    </div>
+    <script>
+        document.documentElement.classList.add("js");
+        var sheet = document.getElementById("badge-sheet");
+        var timeline = document.getElementById("timeline-sheet");
+        function closeAll() {
+            if (sheet && sheet.open) sheet.close();
+            if (timeline && timeline.open) timeline.close();
+        }
+        document.querySelectorAll("[data-open]").forEach(function (button) {
+            button.addEventListener("click", function () {
+                var id = button.getAttribute("data-open");
+                document.querySelectorAll("[data-detail]").forEach(function (block) {
+                    block.hidden = block.getAttribute("data-detail") !== id;
+                });
+                if (sheet.showModal) sheet.showModal();
+            });
+        });
+        var openTimeline = document.getElementById("open-timeline");
+        if (openTimeline && timeline) {
+            openTimeline.addEventListener("click", function () {
+                if (timeline.showModal) timeline.showModal();
+            });
+        }
+        document.querySelectorAll("[data-close]").forEach(function (button) {
+            button.addEventListener("click", function () { closeAll(); });
+        });
+        document.querySelectorAll(".dot").forEach(function (dot) {
+            function show() {
+                var read = document.getElementById("chart-read");
+                if (read) read.textContent = dot.getAttribute("data-read");
+            }
+            dot.addEventListener("click", show);
+            dot.addEventListener("keydown", function (event) {
+                if (event.key === "Enter" || event.key === " ") { event.preventDefault(); show(); }
+            });
+        });
+    </script>
+</body>
+</html>

@@ -278,9 +278,17 @@ class PlayerLine:
 
 
 @dataclass(frozen=True)
+class WeekHigh:
+    week: int
+    person: str
+    points: float
+
+
+@dataclass(frozen=True)
 class SeasonCounts:
     managers: tuple[ManagerLine, ...]
     players: tuple[PlayerLine, ...]
+    highs: tuple[WeekHigh, ...]
 
 
 def season_counts(recaps: list[Recap]) -> SeasonCounts:
@@ -289,6 +297,7 @@ def season_counts(recaps: list[Recap]) -> SeasonCounts:
     Blowout counts the winner of that week's largest margin. Closest counts the
     winner of that week's closest game. Blunders count the person who left the
     most points on the bench that week, and blunder points add those up.
+    Highs are each week's top score, highest first.
     """
     top: Counter[str] = Counter()
     low: Counter[str] = Counter()
@@ -298,12 +307,14 @@ def season_counts(recaps: list[Recap]) -> SeasonCounts:
     blunders: Counter[str] = Counter()
     blunder_points: dict[str, float] = defaultdict(float)
     player_scores: dict[str, list[PotwScore]] = defaultdict(list)
+    highs: list[WeekHigh] = []
 
     for recap in sorted(recaps, key=lambda item: item.week):
         cards = {card.label: card for card in recap.cards}
         counted = _named(cards["Top score"].big, _SCORE_RE) if "Top score" in cards else None
         if counted is not None:
             top[counted[0]] += 1
+            highs.append(WeekHigh(recap.week, counted[0], counted[1]))
         counted = _named(cards["Low score"].big, _SCORE_RE) if "Low score" in cards else None
         if counted is not None:
             low[counted[0]] += 1
@@ -358,4 +369,5 @@ def season_counts(recaps: list[Recap]) -> SeasonCounts:
             key=lambda row: (-row.times, row.player),
         )
     )
-    return SeasonCounts(managers, players)
+    ranked = tuple(sorted(highs, key=lambda row: (-row.points, row.week)))
+    return SeasonCounts(managers, players, ranked)

@@ -147,3 +147,14 @@ html .bar-item.is-on .mark { background: #3d3414; color: #f0d78c; }
 html .bar-sheet { background: #1c1c1c; border-color: #333; box-shadow: none; }
 html .bar-sheet a { color: #f2f2f2; border-top-color: #2a2a2a; }
 html .nav-fallback a { color: #f2f2f2; }
+html .career td a { color: #f2f2f2; }
+html .picker label { color: #e4e4e4; }
+html dialog.sheet { background: #1c1c1c; color: #f2f2f2; }
+html .hex polygon { stroke: #666; }
+html .badge-btn .name { color: #cfcfcf; }
+html .dot-missed { fill: #1c1c1c; }
+html .dot-num.light { fill: #f2f2f2; }
+html .chart-band { fill: rgba(255, 255, 255, 0.06); }
+html .chart-grid { stroke: #444; }
+html .leader { border-top-color: #2a2a2a; }
+html .timeline { background: #1c1c1c; color: #f2f2f2; border-color: #444; }

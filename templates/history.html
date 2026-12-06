@@ -314,6 +314,13 @@
             white-space: nowrap;
         }
 
+        .career td a {
+            color: inherit;
+            font-weight: 700;
+            text-decoration: underline;
+            text-underline-offset: 2px;
+        }
+
         .career th {
             font-size: 0.78em;
             letter-spacing: 0.06em;
@@ -914,7 +921,7 @@
                     <tbody>
                         {% for row in stats.careers %}
                         <tr{% if row.active %} data-active="1"{% endif %}>
-                            <td>{{ row.person }}</td>
+                            <td><a href="/badges?p={{ row.person }}">{{ row.person }}</a></td>
                             <td data-v="{{ row.seasons }}">{{ row.seasons }}</td>
                             <td data-v="{{ row.titles }}">{% if row.titles %}<span class="rings">{{ "●" * row.titles }}</span>{% else %}0{% endif %}</td>
                             <td data-v="{{ row.sackos }}">{{ row.sackos }}</td>

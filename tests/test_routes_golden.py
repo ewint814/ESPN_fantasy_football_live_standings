@@ -167,6 +167,8 @@ def _routes(tracker: appmod.FantasyTracker) -> list[dict[str, Any]]:
     gets = [
         "/",
         "/history",
+        "/badges",
+        "/badges?p=Nobody&locked=1",
         "/history/data.json",
         "/rivals",
         "/rivals/game.json",

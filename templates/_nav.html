@@ -4,6 +4,7 @@
     '/power': 'rankings',
     '/picks': 'rankings',
     '/history': 'history',
+    '/badges': 'history',
     '/rivals': 'history',
     '/moves': 'history',
     '/drafts': 'history',
@@ -184,6 +185,7 @@
 </div>
 <div class="bar-sheet" id="sheet-history" data-group="history" hidden>
     <a href="/history"{% if here == '/history' %} aria-current="page"{% endif %}>History</a>
+    <a href="/badges"{% if here == '/badges' %} aria-current="page"{% endif %}>Badges</a>
     <a href="/history#h2h">Head to head</a>
     <a href="/rivals"{% if here == '/rivals' %} aria-current="page"{% endif %}>Rivals</a>
     <a href="/moves"{% if here == '/moves' %} aria-current="page"{% endif %}>Moves</a>
@@ -198,6 +200,7 @@
         <a href="/power#what-if">Rankings what-if</a>
         <a href="/picks"{% if here == '/picks' %} aria-current="page"{% endif %}>Picks</a>
         <a href="/history"{% if here == '/history' %} aria-current="page"{% endif %}>History</a>
+        <a href="/badges"{% if here == '/badges' %} aria-current="page"{% endif %}>Badges</a>
         <a href="/history#h2h">Head to head</a>
         <a href="/rivals"{% if here == '/rivals' %} aria-current="page"{% endif %}>Rivals</a>
         <a href="/moves"{% if here == '/moves' %} aria-current="page"{% endif %}>Moves</a>
@@ -244,7 +247,7 @@
         });
     }
 
-    var pages = ["/", "/recap", "/power", "/picks", "/history", "/rivals", "/moves", "/drafts", "/players", "/byollm"];
+    var pages = ["/", "/recap", "/power", "/picks", "/history", "/badges", "/rivals", "/moves", "/drafts", "/players", "/byollm"];
     pages.forEach(function (href) {
         if (href === location.pathname) return;
         var link = document.createElement("link");

@@ -102,7 +102,9 @@
         .recap-table td { padding: 8px 10px; }
 
         .recap-table th:first-child,
-        .recap-table td:first-child { text-align: left; }
+        .recap-table td:first-child,
+        .recap-table.highs th:nth-child(2),
+        .recap-table.highs td:nth-child(2) { text-align: left; }
 
         .recap-table th {
             padding: 0;
@@ -290,6 +292,29 @@
                 </table>
             </div>
             {% endif %}
+            {% if season.highs %}
+            <div class="card">
+                <div class="label">Highest score each week</div>
+                <table class="recap-table highs">
+                    <thead>
+                        <tr>
+                            <th data-type="num"><button type="button">Week</button></th>
+                            <th data-type="text"><button type="button">Person</button></th>
+                            <th data-type="num" aria-sort="descending"><button type="button">Score</button></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for high in season.highs %}
+                        <tr>
+                            <td data-value="{{ high.week }}">Week {{ high.week }}</td>
+                            <td>{{ high.person }}</td>
+                            <td>{{ "%.1f"|format(high.points) }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% endif %}
         </div>
         {% endif %}
         {% if message %}<p class="note">{{ message }}</p>{% endif %}
@@ -354,8 +379,8 @@
                         var body = table.tBodies[0];
                         var rows = Array.prototype.slice.call(body.rows);
                         rows.sort(function (a, b) {
-                            var left = a.cells[index].innerText.trim();
-                            var right = b.cells[index].innerText.trim();
+                            var left = a.cells[index].getAttribute("data-value") || a.cells[index].innerText.trim();
+                            var right = b.cells[index].getAttribute("data-value") || b.cells[index].innerText.trim();
                             var cmp = numeric ? (parseFloat(left) - parseFloat(right)) : left.localeCompare(right);
                             if (dir === "descending") cmp = -cmp;
                             if (cmp === 0) {

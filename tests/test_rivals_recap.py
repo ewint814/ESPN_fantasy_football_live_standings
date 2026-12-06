@@ -204,6 +204,10 @@ def test_season_counts_add_up_the_weekly_cards() -> None:
     assert players["Star"].scores[0].points == 40.0
     assert players["Ace"].scores[0].week == 6
     assert players["Ace"].scores[0].points == 50.0
+    assert [(row.week, row.person, row.points) for row in counted.highs] == [
+        (6, "Ann", 50.0),
+        (5, "Ann", 42.0),
+    ]
 
 
 def test_season_picker_sits_above_the_latest_week() -> None:
@@ -248,6 +252,7 @@ def test_season_picker_sits_above_the_latest_week() -> None:
     assert "Week's biggest blowout" in page
     assert "Week's closest win" in page
     assert "Week 12, 40.0" in page
+    assert "Highest score each week" in page
     assert 'id="season-recap" hidden' in page
     assert 'id="season-recap" hidden' not in opened
     assert ">Season recap</h2>" in opened

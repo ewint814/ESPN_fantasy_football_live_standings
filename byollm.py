@@ -16,7 +16,7 @@ from espn_history import Title
 from league_badges import badges_export
 from league_history import finishes, ring_counts
 from league_moves import SeasonMoves, moves_view
-from league_recap import Recap
+from league_recap import Recap, season_counts
 from league_rules import rules_for
 from league_stats import SeasonRecord, head_to_head, stats_view
 from league_streaks import streaks_board
@@ -479,6 +479,11 @@ def _recaps(src: Sources) -> dict[str, Any]:
     return {"year": src.nfl_year, "weeks": plain(weeks)}
 
 
+def _season(src: Sources) -> dict[str, Any]:
+    finished = [recap for recap in src.recaps.values() if recap is not None]
+    return {"year": src.nfl_year, "counts": plain(season_counts(finished))}
+
+
 def _picks(src: Sources) -> Any:
     if src.picks is None:
         return {"available": False}
@@ -702,6 +707,19 @@ SECTIONS: tuple[Section, ...] = (
         _team_badges,
     ),
     Section("recaps", "recap", "This season's weekly recap cards.", _recaps, _same(_recaps)),
+    Section(
+        "season",
+        "recap",
+        "Season recap counts from this season's finished weeks. Top scorer and low scorer "
+        "are how many weeks that person had the highest or lowest score. Week's biggest "
+        "blowout is how many times they won the game with the largest margin. Week's closest "
+        "win is how many times they won the closest game. Player of the week counts the "
+        "manager, and the player list gives each winning week and score. Blunders are how "
+        "many times they had the week's bench blunder. Blunder points add up the points "
+        "left on the bench in those weeks.",
+        _season,
+        _same(_season),
+    ),
     Section(
         "picks",
         "picks",

@@ -108,6 +108,56 @@
             border-color: #333;
         }
 
+        .density {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            margin: -12px 0 20px;
+        }
+
+        .density-btn {
+            padding: 4px 14px;
+            border: 1px solid #ddd;
+            background: white;
+            color: #666;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.85em;
+            font-family: inherit;
+        }
+
+        .density-btn:hover {
+            background: #f8f8f8;
+            color: #333;
+        }
+
+        .density-btn.is-on {
+            background: #333;
+            color: white;
+            border-color: #333;
+        }
+
+        .standings td.points-counts,
+        .standings th.counts-head {
+            display: none;
+        }
+
+        .is-points td.points-counts,
+        .is-points th.counts-head {
+            display: table-cell;
+            white-space: nowrap;
+            font-size: 0.85em;
+            font-weight: 600;
+            color: #666;
+            vertical-align: middle;
+        }
+
+        .is-points td.players-cell,
+        .is-points td.status-cell,
+        .is-points th.detail-col {
+            display: none;
+        }
+
         .standings-table {
             background: white;
             border-radius: 4px;
@@ -296,6 +346,7 @@
             .container { padding: 12px; }
             .toggle-container { gap: 8px; margin-bottom: 14px; }
             .toggle-btn { flex: 1; padding: 10px 12px; }
+            .density { margin: -4px 0 12px; }
 
             /* Stack each standings row so names don't shatter in skinny columns */
             .standings thead { display: none; }
@@ -391,6 +442,21 @@
                 letter-spacing: 0.04em;
                 margin-bottom: 2px;
             }
+            .standings td.points-counts { display: none; }
+            .is-points td.points-counts {
+                display: block;
+                clear: both;
+                float: none;
+                width: auto;
+                max-width: none;
+                padding-top: 4px;
+                text-align: left;
+                white-space: nowrap;
+            }
+            .is-points td.players-cell,
+            .is-points td.status-cell {
+                display: none;
+            }
             .player-entry {
                 padding: 1px 0;
                 white-space: normal;
@@ -443,6 +509,42 @@
 
             document.getElementById('currentBtn').classList.toggle('active', currentView === 'current');
             document.getElementById('projectedBtn').classList.toggle('active', currentView === 'projected');
+            applyRowMode();
+        }
+
+        // Points / Full lasts for this visit only. Each tab keeps its own choice.
+        const rowMode = { current: 'full', projected: 'full' };
+
+        function showPoints() {
+            rowMode[currentView] = 'points';
+            applyRowMode();
+        }
+
+        function showFull() {
+            rowMode[currentView] = 'full';
+            applyRowMode();
+        }
+
+        function applyRowMode() {
+            const currentTable = document.getElementById('currentStandings');
+            const projectedTable = document.getElementById('projectedStandings');
+            if (currentTable) currentTable.classList.toggle('is-points', rowMode.current === 'points');
+            if (projectedTable) projectedTable.classList.toggle('is-points', rowMode.projected === 'points');
+            const points = rowMode[currentView] === 'points';
+            const pointsBtn = document.getElementById('pointsBtn');
+            const fullBtn = document.getElementById('fullBtn');
+            if (!pointsBtn || !fullBtn) return;
+            pointsBtn.classList.toggle('is-on', points);
+            pointsBtn.setAttribute('aria-pressed', points ? 'true' : 'false');
+            fullBtn.classList.toggle('is-on', !points);
+            fullBtn.setAttribute('aria-pressed', points ? 'false' : 'true');
+        }
+
+        function formatCounts(team) {
+            const playing = (team.currently_playing || []).length;
+            const details = team.yet_to_play_details || [];
+            const left = details.length ? details.length : (team.yet_to_play || []).length;
+            return `${playing} playing · ${left} left`;
         }
 
         // Real-time updates using Server-Sent Events
@@ -591,6 +693,7 @@
                     <td class="rank-cell">${team.rank}</td>
                     <td class="team-cell">${team.team_name}</td>
                     <td class="score-cell">${formatScoreWithProj(team, flashes)}</td>
+                    <td class="points-counts">${formatCounts(team)}</td>
                     <td class="players-cell" data-label="Currently playing">${currentlyPlayingHTML}</td>
                     <td class="players-cell" data-label="Yet to play">${yetToPlayHTML}</td>
                     <td class="status-cell">${statusBadge}</td>
@@ -621,6 +724,7 @@
                     <td class="team-cell">${team.team_name}</td>
                     <td class="score-cell ${projFlash}">${team.projected_score.toFixed(1)}</td>
                     <td class="current-score ${liveFlash}">${team.live_score.toFixed(1)}</td>
+                    <td class="points-counts">${formatCounts(team)}</td>
                     <td class="players-cell" data-label="Currently playing">${currentlyPlayingHTML}</td>
                     <td class="players-cell" data-label="Yet to play">${yetToPlayHTML}</td>
                 `;
@@ -691,6 +795,10 @@
             <button id="currentBtn" class="toggle-btn active" onclick="showCurrent()">Current Standings</button>
             <button id="projectedBtn" class="toggle-btn" onclick="showProjected()">Live Projections</button>
         </div>
+        <div class="density" role="group" aria-label="Row length">
+            <button type="button" id="pointsBtn" class="density-btn" aria-pressed="false" onclick="showPoints()">Points</button>
+            <button type="button" id="fullBtn" class="density-btn is-on" aria-pressed="true" onclick="showFull()">Full</button>
+        </div>
 
         <div id="currentStandings" class="standings-table">
             <table class="standings">
@@ -699,9 +807,10 @@
                         <th>Rank</th>
                         <th>Team</th>
                         <th>Score / Proj</th>
-                        <th>Currently Playing</th>
-                        <th>Yet to Play</th>
-                        <th>Status</th>
+                        <th class="counts-head">Playing</th>
+                        <th class="detail-col">Currently Playing</th>
+                        <th class="detail-col">Yet to Play</th>
+                        <th class="detail-col">Status</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -713,6 +822,7 @@
                             <div class="score-now">{{ "%.1f"|format(team.live_score) }}</div>
                             <div class="live-proj">proj {{ "%.1f"|format(team.projected_score) }}</div>
                         </td>
+                        <td class="points-counts">{{ (team.currently_playing|default([], true))|length }} playing · {{ ((team.yet_to_play_details|default([], true)) or (team.yet_to_play|default([], true)))|length }} left</td>
                         <td class="players-cell" data-label="Currently playing">
                             {% if team.currently_playing %}
                                 <div class="playing-names">
@@ -767,8 +877,9 @@
                         <th>Team</th>
                         <th>Projected</th>
                         <th>Current</th>
-                        <th>Currently Playing</th>
-                        <th>Yet to Play</th>
+                        <th class="counts-head">Playing</th>
+                        <th class="detail-col">Currently Playing</th>
+                        <th class="detail-col">Yet to Play</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -778,6 +889,7 @@
                         <td class="team-cell">{{ team.team_name }}</td>
                         <td class="score-cell">{{ "%.1f"|format(team.projected_score) }}</td>
                         <td class="current-score">{{ "%.1f"|format(team.live_score) }}</td>
+                        <td class="points-counts">{{ (team.currently_playing|default([], true))|length }} playing · {{ ((team.yet_to_play_details|default([], true)) or (team.yet_to_play|default([], true)))|length }} left</td>
                         <td class="players-cell" data-label="Currently playing">
                             {% if team.currently_playing %}
                                 <div class="playing-names">

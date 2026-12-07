@@ -205,6 +205,42 @@
             font-weight: 700;
         }
 
+        .race-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .race-head h2 {
+            margin: 0;
+        }
+
+        .race-switch {
+            display: flex;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+
+        .toggle-btn {
+            font: inherit;
+            font-weight: 600;
+            font-size: 0.85em;
+            padding: 6px 10px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            background: white;
+            color: #333;
+            cursor: pointer;
+        }
+
+        .toggle-btn.active {
+            background: #333;
+            color: #fff;
+            border-color: #333;
+        }
+
         .legend {
             display: flex;
             flex-wrap: wrap;
@@ -228,6 +264,9 @@
             width: 100%;
             height: auto;
         }
+
+        .chart-grid { stroke: #eee; }
+        .chart-axis { fill: #888; }
 
         .fine {
             color: #888;
@@ -506,7 +545,13 @@
         {% endif %}
 
         <div class="block">
-            <h2>Title odds race, {{ year }}</h2>
+            <div class="race-head">
+                <h2 id="race-heading">Title odds race, {{ year }}</h2>
+                <div class="race-switch" role="group" aria-label="Odds race">
+                    <button type="button" class="toggle-btn active" id="race-title" aria-pressed="true">Title</button>
+                    <button type="button" class="toggle-btn" id="race-playoffs" aria-pressed="false">Playoffs</button>
+                </div>
+            </div>
             <div class="card pad">
                 <div class="chart" id="race"></div>
                 <div class="legend" id="race-legend"></div>
@@ -680,13 +725,13 @@
             const y = (v) => top + (1 - v / 100) * plotH;
             const root = svg('svg', { viewBox: '0 0 ' + width + ' ' + height, role: 'img', 'aria-label': opts.label });
             for (const tick of [0, 25, 50, 75, 100]) {
-                root.appendChild(svg('line', { x1: left, x2: width - right, y1: y(tick), y2: y(tick), stroke: '#eee' }));
-                root.appendChild(svg('text', { x: left - 6, y: y(tick) + 4, 'font-size': 13, 'text-anchor': 'end', fill: '#888' }, tick + '%'));
+                root.appendChild(svg('line', { class: 'chart-grid', x1: left, x2: width - right, y1: y(tick), y2: y(tick) }));
+                root.appendChild(svg('text', { class: 'chart-axis', x: left - 6, y: y(tick) + 4, 'font-size': 13, 'text-anchor': 'end' }, tick + '%'));
             }
             const step = Math.max(1, Math.ceil(categories.length / 8));
             categories.forEach((label, i) => {
                 if (i % step === 0 || i === categories.length - 1) {
-                    root.appendChild(svg('text', { x: x(i), y: height - 6, 'font-size': 13, 'text-anchor': 'middle', fill: '#888' }, label));
+                    root.appendChild(svg('text', { class: 'chart-axis', x: x(i), y: height - 6, 'font-size': 13, 'text-anchor': 'middle' }, label));
                 }
             });
             for (const line of series) {
@@ -706,11 +751,18 @@
             });
         }
 
+        let raceField = 'title';
+
         function renderRace() {
             const top = byWeek.get(current).rows.slice(0, 6);
             const categories = WEEKS.map((w) => (w.week === 0 ? 'Pre' : 'W' + w.week));
-            const series = top.map((row, i) => ({ name: row.person, color: COLORS[i], data: teamHistory(row.team, 'title') }));
-            lineChart(document.getElementById('race'), categories, series, { height: 200, label: 'Title odds by week' });
+            const titleOn = raceField === 'title';
+            const noun = titleOn ? 'Title' : 'Playoff';
+            const series = top.map((row, i) => ({
+                name: row.person, color: COLORS[i], data: teamHistory(row.team, raceField),
+            }));
+            lineChart(document.getElementById('race'), categories, series, { height: 200, label: noun + ' odds by week' });
+            document.getElementById('race-heading').textContent = noun + ' odds race, ' + {{ year }};
             const first = WEEKS[0].week;
             const last = WEEKS[WEEKS.length - 1].week;
             const raceNote = document.getElementById('race-note');
@@ -718,7 +770,7 @@
                 raceNote.textContent = 'Through week ' + last + ' so far. Weeks before week ' + first
                     + ' are still computing. Refresh in a minute for the rest of the season.';
             } else {
-                raceNote.textContent = 'Title chance through week ' + (last === 0 ? '0' : last)
+                raceNote.textContent = noun + ' chance through week ' + (last === 0 ? '0' : last)
                     + ', the last finished week, for the six teams on top in the table.';
             }
             const legend = document.getElementById('race-legend');
@@ -853,6 +905,17 @@
             current = Number(select.value);
             render();
         });
+        for (const [id, field] of [['race-title', 'title'], ['race-playoffs', 'playoffs']]) {
+            document.getElementById(id).addEventListener('click', () => {
+                raceField = field;
+                for (const button of document.querySelectorAll('.race-switch .toggle-btn')) {
+                    const on = button.id === id;
+                    button.classList.toggle('active', on);
+                    button.setAttribute('aria-pressed', on ? 'true' : 'false');
+                }
+                renderRace();
+            });
+        }
         document.getElementById('sheet-close').addEventListener('click', closeSheet);
         document.getElementById('sheet-back').addEventListener('click', (event) => {
             if (event.target.id === 'sheet-back') closeSheet();

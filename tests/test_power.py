@@ -366,7 +366,8 @@ def test_power_page() -> None:
     tracker.power_building = False
     page = client.get("/power").get_data(as_text=True)
     assert "Schmacked Power" in page and "const WEEKS" in page and '"person": "P1"' in page
-    assert "Title odds race, 2026" in page and "refresh" not in page.split("<body>")[0]
+    assert "Title odds race, 2026" in page and "id=\"race-playoffs\"" in page
+    assert "refresh" not in page.split("<body>")[0]
     assert "const WHAT_IF = null" in page
     assert client.get("/power/whatif.json?week=12&pairs=1-2").status_code == 503
     assert client.get("/power/best.json?week=12&team=1").status_code == 503

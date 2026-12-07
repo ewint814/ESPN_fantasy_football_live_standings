@@ -717,7 +717,8 @@ SECTIONS: tuple[Section, ...] = (
         "manager, and the player list gives each winning week and score. Blunders are how "
         "many times they had the week's bench blunder. Blunder points add up the points "
         "left on the bench in those weeks. Highest score each week lists that week's "
-        "top score, highest first.",
+        "top score, highest first. Lowest score each week lists that week's low "
+        "score, lowest first.",
         _season,
         _same(_season),
     ),

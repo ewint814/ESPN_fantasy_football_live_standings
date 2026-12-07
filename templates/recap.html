@@ -104,7 +104,9 @@
         .recap-table th:first-child,
         .recap-table td:first-child,
         .recap-table.highs th:nth-child(2),
-        .recap-table.highs td:nth-child(2) { text-align: left; }
+        .recap-table.highs td:nth-child(2),
+        .recap-table.lows th:nth-child(2),
+        .recap-table.lows td:nth-child(2) { text-align: left; }
 
         .recap-table th {
             padding: 0;
@@ -309,6 +311,29 @@
                             <td data-value="{{ high.week }}">Week {{ high.week }}</td>
                             <td>{{ high.person }}</td>
                             <td>{{ "%.1f"|format(high.points) }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% endif %}
+            {% if season.lows %}
+            <div class="card">
+                <div class="label">Lowest score each week</div>
+                <table class="recap-table lows">
+                    <thead>
+                        <tr>
+                            <th data-type="num"><button type="button">Week</button></th>
+                            <th data-type="text"><button type="button">Person</button></th>
+                            <th data-type="num" aria-sort="ascending"><button type="button">Score</button></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for low in season.lows %}
+                        <tr>
+                            <td data-value="{{ low.week }}">Week {{ low.week }}</td>
+                            <td>{{ low.person }}</td>
+                            <td>{{ "%.1f"|format(low.points) }}</td>
                         </tr>
                         {% endfor %}
                     </tbody>

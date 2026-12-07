@@ -173,8 +173,8 @@ def test_points_counts() -> bool:
         scores[1]["yet_to_play_details"] = []
         html = _render_scores(scores)
         assert html.count('class="toggle-btn') == 2
-        assert 'id="pointsBtn"' in html and 'id="fullBtn"' in html
-        assert 'id="fullBtn" class="density-btn is-on" aria-pressed="true"' in html
+        assert 'id="rowModeBtn"' in html and "Points" in html
+        assert 'id="pointsBtn"' not in html and 'id="fullBtn"' not in html
         assert 'id="currentStandings" class="standings-table"' in html
         assert 'id="projectedStandings" class="standings-table"' in html
         assert html.count("2 playing · 3 left") == 2
@@ -182,8 +182,7 @@ def test_points_counts() -> bool:
         assert html.count("0 playing · 0 left") == 20
         assert html.count("${formatCounts(team)}") == 2
         assert "const rowMode = { current: 'full', projected: 'full' };" in html
-        assert "rowMode[currentView] = 'points'" in html
-        assert "rowMode[currentView] = 'full'" in html
+        assert "rowMode[currentView] === 'points' ? 'full' : 'points'" in html
         print("  ✅ Full rows open, and Points keeps a count on both tabs")
         return True
     except Exception as e:

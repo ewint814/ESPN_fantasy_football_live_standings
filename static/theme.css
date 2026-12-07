@@ -105,7 +105,6 @@ th {
 }
 
 .toggle-btn,
-.density-btn,
 .week-tab,
 .button.light {
     background: #1c1c1c;
@@ -114,14 +113,31 @@ th {
 }
 
 .toggle-btn:hover,
-.density-btn:hover,
 .week-tab:hover {
     background: #2a2a2a;
     color: #f2f2f2;
 }
 
+html .density-btn {
+    background: transparent;
+    color: #f2f2f2;
+    border: none;
+    text-decoration: underline;
+}
+
+html .density-btn:hover,
+html .density-btn:focus-visible {
+    background: transparent;
+    color: #fff;
+}
+
+html .density-btn:hover::after,
+html .density-btn:focus-visible::after {
+    background: #f2f2f2;
+    color: #141414;
+}
+
 .toggle-btn.active,
-.density-btn.is-on,
 .week-tab[aria-pressed="true"],
 .button {
     background: #f2f2f2;

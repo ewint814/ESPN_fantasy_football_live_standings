@@ -1,0 +1,885 @@
+"""What this season did to the league's records.
+
+Regular-season games. A playoff game is its own line. The headline follows the
+all-time mark when this season passed or tied it, and the era mark otherwise.
+Era names stay in words: since the league went to 12 teams, since the top-half
+game, since the playoffs became six teams. The old mark keeps its year.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import dataclass
+
+from league_rules import rules_for
+from league_stats import GameRecord, SeasonRecord, TeamRecord, WeekScores
+from league_streaks import Streak, _game_steps, _runs, _season_steps, _top_half, _week_steps
+
+TWELVE = "the league went to 12 teams"
+TOP_HALF = "the top-half game"
+SIX = "the playoffs became six teams"
+CLOSE_POINTS = 5.0
+
+
+@dataclass(frozen=True)
+class Mark:
+    group: str  # broken, tied, close, open
+    name: str
+    status: str
+    line: str
+    since: str
+    back: str
+
+
+@dataclass(frozen=True)
+class WeekNote:
+    week: int
+    status: str
+    line: str
+
+
+@dataclass(frozen=True)
+class Marks:
+    marks: tuple[Mark, ...]
+    weeks: tuple[WeekNote, ...]
+
+
+@dataclass(frozen=True)
+class _Hit:
+    value: float
+    who: str
+    year: int
+    week: int
+
+
+def season_marks(records: dict[int, SeasonRecord], year: int, regular_weeks: int) -> Marks:
+    """Records this season broke, tied, came close to, or can still catch."""
+    current = records.get(year)
+    if current is None:
+        return Marks((), ())
+    rules = rules_for(year)
+    played = max((week.week for week in current.weeks), default=0)
+    weeks_left = max(0, regular_weeks - played)
+    games_left = weeks_left * (2 if rules.top_half_game else 1)
+    finished = weeks_left == 0 and played > 0
+    live = frozenset(team.person for team in current.teams) if not finished else frozenset()
+    ordered = [records[item] for item in sorted(records)]
+    marks: list[Mark] = []
+    notes: list[WeekNote] = []
+
+    marks += _margin_mark(ordered, year)
+    marks += _score_mark(ordered, year, high=True)
+    marks += _score_mark(ordered, year, high=False)
+    marks += _high_count_mark(ordered, year, weeks_left)
+    marks += _week_streak(
+        ordered, year, live, weeks_left,
+        "High score weeks in a row",
+        lambda score, ordered_scores: bool(ordered_scores) and score >= ordered_scores[0],
+        TWELVE,
+    )
+    marks += _week_streak(
+        ordered, year, live, weeks_left,
+        "Weeks without the low score",
+        lambda score, ordered_scores: bool(ordered_scores) and score > ordered_scores[-1],
+        TWELVE,
+    )
+    if rules.top_half_game:
+        marks += _week_streak(
+            ordered, year, live, weeks_left,
+            "Top-half weeks in a row",
+            _top_half,
+            TOP_HALF,
+        )
+        marks += _loss_streak(ordered, year, live, weeks_left)
+        marks += _record_mark(ordered, year, games_left, finished)
+    marks += _winning_seasons(ordered, year, games_left, finished)
+    marks += _playoff_trips(ordered, year, finished)
+    marks += _playoff_misses(ordered, year, finished)
+    marks += _points_mark(ordered, year, played, weeks_left)
+    notes += _week_notes(ordered, year, live)
+    order = {"broken": 0, "tied": 1, "close": 2, "open": 3}
+    marks.sort(key=lambda mark: order[mark.group])
+    notes.sort(key=lambda note: note.week)
+    return Marks(tuple(marks), tuple(notes))
+
+
+def _era(record: SeasonRecord, name: str) -> bool:
+    rules = rules_for(record.year)
+    if name == "twelve":
+        return rules.teams >= 12
+    if name == "top":
+        return rules.top_half_game
+    if name == "six":
+        return rules.playoff_teams >= 6
+    return True
+
+
+def _people(record: SeasonRecord) -> dict[int, str]:
+    return {team.team_id: team.person for team in record.teams}
+
+
+def _week_number(game: GameRecord) -> int:
+    parts = game.label.split()
+    return int(parts[-1]) if parts and parts[-1].isdigit() else 0
+
+
+def _num(value: float) -> str:
+    return f"{value:.1f}"
+
+
+def _ordinal(rank: int) -> str:
+    teen = rank % 100
+    if teen in (11, 12, 13):
+        suffix = "th"
+    else:
+        suffix = {1: "st", 2: "nd", 3: "rd"}.get(rank % 10, "th")
+    return f"{rank}{suffix}"
+
+
+def _margins(record: SeasonRecord) -> list[_Hit]:
+    people = _people(record)
+    found: list[_Hit] = []
+    for game in record.games:
+        if game.kind != "regular":
+            continue
+        margin = round(abs(game.home_score - game.away_score), 2)
+        if margin == 0:
+            continue
+        home_won = game.home_score > game.away_score
+        winner = game.home if home_won else game.away
+        loser = game.away if home_won else game.home
+        who = f"{people.get(winner, '?')} over {people.get(loser, '?')}"
+        found.append(_Hit(margin, who, record.year, _week_number(game)))
+    return found
+
+
+def _scores(record: SeasonRecord) -> list[_Hit]:
+    people = _people(record)
+    found: list[_Hit] = []
+    for week in record.weeks:
+        for team_id, score in week.scores:
+            person = people.get(team_id)
+            if person:
+                found.append(_Hit(round(score, 2), person, record.year, week.week))
+    return found
+
+
+def _best(hits: list[_Hit], high: bool) -> _Hit | None:
+    if not hits:
+        return None
+    return max(hits, key=lambda hit: hit.value if high else -hit.value)
+
+
+def _pool(records: list[SeasonRecord], year: int, era: str, before: bool) -> list[SeasonRecord]:
+    return [
+        record
+        for record in records
+        if _era(record, era) and (record.year < year if before else record.year <= year)
+    ]
+
+
+def _phrase(hit: _Hit, margin: bool) -> str:
+    when = f"{hit.year} week {hit.week}" if hit.week else str(hit.year)
+    return f"{_num(hit.value)}, {hit.who}, {when}" if margin or hit.week else f"{_num(hit.value)}, {hit.who}, {hit.year}"
+
+
+def _back_line(current: _Hit, all_time: _Hit | None, high: bool, margin: bool) -> str:
+    if all_time is None:
+        return ""
+    same = abs(current.value - all_time.value) < 0.01 and current.who == all_time.who and current.year == all_time.year
+    if same:
+        return "That is also the best back to 2011."
+    beaten = current.value > all_time.value if high else current.value < all_time.value
+    tied = abs(current.value - all_time.value) < 0.01
+    best = f"the best back to 2011 was {_phrase(all_time, margin)}"
+    if beaten:
+        return f"Back to 2011, {best}. This passed that too."
+    if tied:
+        return f"Back to 2011, this ties {_phrase(all_time, margin)}."
+    return f"Back to 2011, {best}."
+
+
+def _score_status(
+    current: _Hit,
+    era_best: _Hit | None,
+    all_time: _Hit | None,
+    high: bool,
+    rank: int,
+) -> tuple[str, str] | None:
+    """(group, status) against the era record, then the all-time record."""
+    if era_best is None and all_time is None:
+        return None
+    def beats(other: _Hit | None) -> bool:
+        if other is None:
+            return False
+        return current.value > other.value if high else current.value < other.value
+
+    def ties(other: _Hit | None) -> bool:
+        return other is not None and abs(current.value - other.value) < 0.01
+
+    if beats(all_time) or (all_time is None and beats(era_best)):
+        return "broken", "Record broken"
+    if ties(all_time):
+        return "tied", "Tied the record"
+    if beats(era_best):
+        return "broken", "Record broken"
+    if ties(era_best):
+        return "tied", "Tied the record"
+    if era_best is None:
+        return None
+    gap = (era_best.value - current.value) if high else (current.value - era_best.value)
+    if gap <= CLOSE_POINTS or rank <= 3:
+        return "close", "Close"
+    return None
+
+
+def _rank(value: float, hits: list[_Hit], high: bool) -> int:
+    better = [
+        hit for hit in hits if (hit.value > value if high else hit.value < value)
+    ]
+    return len({hit.value for hit in better}) + 1
+
+
+def _margin_mark(records: list[SeasonRecord], year: int) -> list[Mark]:
+    current = records[-1] if records and records[-1].year == year else None
+    # records is sorted, but current may not be last if the dict order differs. Find it.
+    current = next((record for record in records if record.year == year), None)
+    if current is None:
+        return []
+    best = _best(_margins(current), high=True)
+    if best is None:
+        return []
+    era_hits = [hit for record in _pool(records, year, "twelve", True) for hit in _margins(record)]
+    all_hits = [hit for record in _pool(records, year, "all", True) for hit in _margins(record)]
+    era_best = _best(era_hits, high=True)
+    all_best = _best(all_hits, high=True)
+    ranked = [hit for record in _pool(records, year, "twelve", False) for hit in _margins(record)]
+    judged = _score_status(best, era_best, all_best, True, _rank(best.value, ranked, True))
+    if judged is None or era_best is None and all_best is None:
+        return []
+    group, status = judged
+    gap = (era_best.value - best.value) if era_best else 0
+    line = f"{_num(best.value)}, {best.who}, week {best.week}."
+    if group == "close" and era_best is not None and gap <= CLOSE_POINTS:
+        line = f"{line[:-1]}, {gap:.1f} short."
+    since = ""
+    if era_best is not None:
+        since = f"Since {TWELVE}, the best was {_phrase(era_best, True)}."
+    return [Mark(group, "Biggest win", status, line, since, _back_line(best, all_best, True, True))]
+
+
+def _score_mark(records: list[SeasonRecord], year: int, high: bool) -> list[Mark]:
+    current = next((record for record in records if record.year == year), None)
+    if current is None:
+        return []
+    best = _best(_scores(current), high=high)
+    if best is None:
+        return []
+    era_name = "twelve"
+    era_hits = [hit for record in _pool(records, year, era_name, True) for hit in _scores(record)]
+    all_hits = [hit for record in _pool(records, year, "all", True) for hit in _scores(record)]
+    era_best = _best(era_hits, high=high)
+    all_best = _best(all_hits, high=high)
+    ranked = [hit for record in _pool(records, year, era_name, False) for hit in _scores(record)]
+    judged = _score_status(best, era_best, all_best, high, _rank(best.value, ranked, high))
+    if judged is None:
+        return []
+    group, status = judged
+    name = "Highest week" if high else "Lowest week"
+    gap = ((era_best.value - best.value) if high else (best.value - era_best.value)) if era_best else 0
+    if group == "close" and era_best is not None and 0 < gap <= CLOSE_POINTS:
+        line = f"{_num(best.value)}, {best.who}, week {best.week}. {gap:.1f} short."
+    elif group == "close":
+        line = (
+            f"{_num(best.value)}, {best.who}, week {best.week}. "
+            f"{_ordinal(_rank(best.value, ranked, high))} since {TWELVE}."
+        )
+    else:
+        line = f"{_num(best.value)}, {best.who}, week {best.week}."
+    since = f"Since {TWELVE}, the best was {_phrase(era_best, False)}." if era_best else ""
+    word = "best" if high else "lowest"
+    back = _back_line(best, all_best, high, False).replace("the best back to 2011", f"the {word} back to 2011")
+    return [Mark(group, name, status, line, since, back)]
+
+
+def _counts(record: SeasonRecord) -> dict[str, int]:
+    people = _people(record)
+    totals: dict[str, int] = {}
+    for week in record.weeks:
+        if not week.scores:
+            continue
+        high = max(score for _team, score in week.scores)
+        for team_id, score in week.scores:
+            person = people.get(team_id)
+            if person and score == high:
+                totals[person] = totals.get(person, 0) + 1
+    return totals
+
+
+def _high_count_mark(records: list[SeasonRecord], year: int, weeks_left: int) -> list[Mark]:
+    current = next((record for record in records if record.year == year), None)
+    if current is None:
+        return []
+    now = _counts(current)
+    if not now:
+        return []
+    count = max(now.values())
+    people = sorted(person for person, total in now.items() if total == count)
+    who = " and ".join(people)
+
+    def best_in(era: str) -> tuple[int, str, int] | None:
+        found: tuple[int, str, int] | None = None
+        for record in _pool(records, year, era, True):
+            for person, total in _counts(record).items():
+                if found is None or total > found[0]:
+                    found = (total, person, record.year)
+        return found
+
+    era_best = best_in("twelve")
+    all_best = best_in("all")
+    era_n = era_best[0] if era_best else 0
+    all_n = all_best[0] if all_best else 0
+    line = f"{count}, {who}."
+    if weeks_left:
+        word = "week" if weeks_left == 1 else "weeks"
+        line = f"{count}, {who}. {weeks_left} {word} left."
+    since = ""
+    if era_best:
+        since = f"Since {TWELVE}, the most was {era_best[0]}, {era_best[1]}, {era_best[2]}."
+    if count > all_n and all_best:
+        back = f"Back to 2011, the most was {all_best[0]}, {all_best[1]}, {all_best[2]}. This passed that too."
+        group, status = "broken", "Record broken"
+    elif count == all_n and all_best and count:
+        back = f"Back to 2011, this ties {all_best[0]}, {all_best[1]}, {all_best[2]}."
+        group, status = "tied", "Tied the record"
+    elif count > era_n and era_best:
+        back = f"Back to 2011, the most was {all_n}, {all_best[1]}, {all_best[2]}." if all_best else ""
+        group, status = "broken", "Record broken"
+    elif count == era_n and era_best and count:
+        back = f"Back to 2011, the most was {all_n}, {all_best[1]}, {all_best[2]}." if all_best else ""
+        group, status = "tied", "Tied the record"
+    elif weeks_left and count + weeks_left > era_n and era_best:
+        need = era_n - count + 1
+        word = "more" if need != 1 else "more"
+        line = f"{line[:-1]} {need} {word} would pass it."
+        back = f"Back to 2011, the most was {all_n}, {all_best[1]}, {all_best[2]}." if all_best else ""
+        group, status = "open", "Still open"
+    elif weeks_left == 0 and era_best and count == era_n - 1:
+        line = f"{count}, {who}. One short."
+        back = f"Back to 2011, the most was {all_n}, {all_best[1]}, {all_best[2]}." if all_best else ""
+        group, status = "close", "Close"
+    else:
+        return []
+    return [Mark(group, "Weeks with the high score", status, line, since, back)]
+
+
+def _length_before(runs: list[Streak], year: int) -> tuple[int, str]:
+    earlier = [run for run in runs if int(run.end[:4]) < year]
+    if not earlier:
+        return 0, ""
+    best = max(earlier, key=lambda run: run.length)
+    return best.length, f"{best.length}, {best.person}, {best.span}"
+
+
+def _this_run(runs: list[Streak], year: int) -> Streak | None:
+    chosen = [run for run in runs if run.end.startswith(f"{year} ")]
+    if not chosen:
+        return None
+    return max(chosen, key=lambda run: (run.length, run.live))
+
+
+def _streak_mark(
+    name: str,
+    era_phrase: str,
+    era_runs: list[Streak],
+    all_runs: list[Streak],
+    year: int,
+    remaining: int,
+    ended_word: str,
+) -> Mark | None:
+    era_best, era_text = _length_before(era_runs, year)
+    all_best, all_text = _length_before(all_runs, year)
+    run = _this_run(era_runs, year) or _this_run(all_runs, year)
+    if run is None or (era_best == 0 and all_best == 0):
+        return None
+    length = run.length
+    line = f"{length}, {run.person}, {run.span}."
+    since = f"Since {era_phrase}, the longest was {era_text}." if era_text else ""
+    back = f"Back to 2011, the longest was {all_text}." if all_text else ""
+    if length > all_best and all_best:
+        back = f"{back} This passed that too." if back else "This passed the best back to 2011."
+        return Mark("broken", name, "Record broken", line, since, back)
+    if all_best and length == all_best:
+        back = f"Back to 2011, this ties {all_text}."
+        return Mark("tied", name, "Tied the record", line, since, back)
+    if length > era_best and era_best:
+        return Mark("broken", name, "Record broken", line, since, back)
+    if era_best and length == era_best:
+        return Mark("tied", name, "Tied the record", line, since, back)
+    if run.live and remaining and era_best and length + remaining >= era_best:
+        need = era_best - length
+        if need <= 0:
+            return None
+        more = "One more would pass it." if need == 1 else f"{need} more would pass it."
+        return Mark("open", name, "Still open", f"{line[:-1]} {more}", since, back)
+    if not run.live and era_best and length == era_best - 1:
+        return Mark("close", name, "Close", f"{length}, {run.person}. One short. {ended_word}", since, back)
+    return None
+
+
+def _week_streak(
+    records: list[SeasonRecord],
+    year: int,
+    live: frozenset[str],
+    weeks_left: int,
+    name: str,
+    counts: Callable[[float, list[float]], bool],
+    era_phrase: str,
+) -> list[Mark]:
+    era = "top" if era_phrase == TOP_HALF else "twelve"
+
+    def steps(chosen: list[SeasonRecord]) -> dict[str, list[tuple[str, bool]]]:
+        return _week_steps(chosen, counts)
+
+    era_runs = _runs(steps([record for record in records if _era(record, era) and record.year <= year]), live)
+    all_runs = _runs(steps([record for record in records if record.year <= year]), live)
+    mark = _streak_mark(name, era_phrase, era_runs, all_runs, year, weeks_left, "It ended.")
+    return [mark] if mark else []
+
+
+def _loss_streak(
+    records: list[SeasonRecord], year: int, live: frozenset[str], weeks_left: int
+) -> list[Mark]:
+    def steps(chosen: list[SeasonRecord]) -> dict[str, list[tuple[str, bool]]]:
+        return _game_steps(chosen, ("regular",), False)
+
+    era_runs = _runs(steps([record for record in records if _era(record, "top") and record.year <= year]), live)
+    all_runs = _runs(steps([record for record in records if record.year <= year]), live)
+    mark = _streak_mark(
+        "Losses in a row", TOP_HALF, era_runs, all_runs, year, weeks_left, "It ended."
+    )
+    return [mark] if mark else []
+
+
+def _winning_seasons(
+    records: list[SeasonRecord], year: int, games_left: int, finished: bool
+) -> list[Mark]:
+    def winning(team: TeamRecord) -> bool:
+        return team.wins > team.losses
+
+    def decided(team: TeamRecord) -> bool | None:
+        wins = team.wins
+        losses = team.losses
+        if wins > losses + games_left:
+            return True
+        if finished or wins + games_left <= losses:
+            return wins > losses
+        return None
+
+    mark = _season_run(
+        records, year, not finished, "Winning seasons in a row", TWELVE, "twelve", winning, decided
+    )
+    return [mark] if mark else []
+
+
+def _playoff_trips(records: list[SeasonRecord], year: int, finished: bool) -> list[Mark]:
+    def made(team: TeamRecord) -> bool:
+        return bool(team.seed)
+
+    def decided(team: TeamRecord) -> bool | None:
+        if team.seed:
+            return True
+        if finished:
+            return False
+        return None
+
+    mark = _season_run(
+        records, year, not finished, "Playoff trips in a row", SIX, "six", made, decided
+    )
+    return [mark] if mark else []
+
+
+def _playoff_misses(records: list[SeasonRecord], year: int, finished: bool) -> list[Mark]:
+    """One line, for the longest active drought that a miss this year would lead."""
+
+    def missed(team: TeamRecord) -> bool:
+        return not bool(team.seed)
+
+    past = [record for record in records if record.year < year]
+    era_past = [record for record in past if _era(record, "twelve")]
+    people = frozenset(team.person for record in past for team in record.teams)
+    era_prior = _runs(_season_steps(era_past, missed), people)
+    all_prior = _runs(_season_steps(past, missed), people)
+    era_best, era_text = _length_before(era_prior, year + 1)
+    all_best, all_text = _length_before(all_prior, year + 1)
+    if not era_best:
+        return []
+    current = next(record for record in records if record.year == year)
+    best: Mark | None = None
+    best_base = -1
+    for team in current.teams:
+        runs = [run for run in era_prior if run.person == team.person and run.live]
+        base = max((run.length for run in runs), default=0)
+        if team.seed or base + 1 < era_best:
+            continue
+        if finished:
+            length = base + 1
+            group = _season_group(length, era_best, all_best)
+            if group is None:
+                continue
+            status = "Record broken" if group == "broken" else "Tied the record"
+            line = f"{length}, {team.person}."
+            candidate = _season_result(
+                group, status, "Playoff misses in a row", line, TWELVE, era_text, all_text, all_best, length
+            )
+        else:
+            line = f"{team.person}, if he misses. That would be {base + 1}."
+            candidate = _season_result(
+                "open", "Still open", "Playoff misses in a row", line, TWELVE, era_text, all_text, all_best, base + 1
+            )
+        if base > best_base:
+            best, best_base = candidate, base
+    return [best] if best else []
+
+
+def _season_run(
+    records: list[SeasonRecord],
+    year: int,
+    still_going: bool,
+    name: str,
+    era_phrase: str,
+    era: str,
+    past_counts: Callable[[TeamRecord], bool],
+    decided: Callable[[TeamRecord], bool | None],
+) -> Mark | None:
+    """A season-by-season run. This year counts only once it is decided."""
+    past = [record for record in records if record.year < year]
+    era_past = [record for record in past if _era(record, era)]
+    people = frozenset(team.person for record in past for team in record.teams)
+    era_prior = _runs(_season_steps(era_past, past_counts), people)
+    all_prior = _runs(_season_steps(past, past_counts), people)
+    era_best, era_text = _length_before(era_prior, year + 1)
+    all_best, all_text = _length_before(all_prior, year + 1)
+    current = next(record for record in records if record.year == year)
+    best_mark: Mark | None = None
+    best_length = -1
+    for team in current.teams:
+        runs = [run for run in era_prior if run.person == team.person and run.live]
+        base = max((run.length for run in runs), default=0)
+        outcome = decided(team)
+        if outcome is True:
+            length = base + 1
+            group = _season_group(length, era_best, all_best)
+            if group not in ("broken", "tied"):
+                continue
+            status = {"broken": "Record broken", "tied": "Tied the record"}[group]
+            extra = " Already locked." if still_going else ""
+            line = f"{length}, {team.person}.{extra}"
+            candidate = _season_result(
+                group, status, name, line, era_phrase, era_text, all_text, all_best, length
+            )
+            if length > best_length:
+                best_mark, best_length = candidate, length
+        elif outcome is None and still_going and era_best and base < era_best and base + 1 >= era_best:
+            line = f"{base}, {team.person}. One more would pass it."
+            candidate = _season_result(
+                "open", "Still open", name, line, era_phrase, era_text, all_text, all_best, base
+            )
+            if base > best_length:
+                best_mark, best_length = candidate, base
+        elif outcome is False and era_best and base == era_best - 1:
+            line = f"{base}, {team.person}. One short. It ended."
+            return _season_result(
+                "close", "Close", name, line, era_phrase, era_text, all_text, all_best, base
+            )
+    return best_mark
+
+
+def _leading_number(mark: Mark) -> int:
+    piece = mark.line.split(",", 1)[0]
+    return int(piece) if piece.isdigit() else 0
+
+
+def _season_group(length: int, era_best: int, all_best: int) -> str | None:
+    if all_best and length > all_best:
+        return "broken"
+    if all_best and length == all_best:
+        return "tied"
+    if era_best and length > era_best:
+        return "broken"
+    if era_best and length == era_best:
+        return "tied"
+    if era_best and length == era_best - 1:
+        return "close"
+    return None
+
+
+def _season_result(
+    group: str,
+    status: str,
+    name: str,
+    line: str,
+    era_phrase: str,
+    era_text: str,
+    all_text: str,
+    all_best: int,
+    length: int,
+) -> Mark:
+    since = f"Since {era_phrase}, the longest was {era_text}." if era_text else ""
+    if all_text and length > all_best:
+        back = f"Back to 2011, the longest was {all_text}. This passed that too."
+    elif all_text and length == all_best:
+        back = f"Back to 2011, this ties {all_text}."
+    elif all_text:
+        back = f"Back to 2011, the longest was {all_text}."
+    else:
+        back = ""
+    return Mark(group, name, status, line, since, back)
+
+
+def _record_mark(
+    records: list[SeasonRecord], year: int, games_left: int, finished: bool
+) -> list[Mark]:
+    current = next(record for record in records if record.year == year)
+    if not current.teams:
+        return []
+    leader = max(current.teams, key=lambda team: (team.wins, team.points_for))
+    possible = leader.wins + games_left
+
+    def best_wins(era: str, before: bool) -> tuple[int, str, int, int] | None:
+        found: tuple[int, str, int, int] | None = None
+        for record in _pool(records, year, era, before):
+            if not _era(record, "top"):
+                continue
+            for team in record.teams:
+                if found is None or team.wins > found[0]:
+                    found = (team.wins, team.person, record.year, team.losses)
+        return found
+
+    era_best = best_wins("top", True)
+    if era_best is None:
+        return []
+    line_record = f"{era_best[0]}-{era_best[3]}, {era_best[1]}, {era_best[2]}"
+    since = f"Since {TOP_HALF}, the best was {line_record}."
+    back = "Before that extra game, a season was one win a week, so this record has no older twin."
+    record_wins = era_best[0]
+    if leader.wins > record_wins:
+        group, status = "broken", "Record broken"
+        line = f"{leader.wins}-{leader.losses}, {leader.person}."
+    elif finished and leader.wins == record_wins:
+        group, status = "tied", "Tied the record"
+        line = f"{leader.wins}-{leader.losses}, {leader.person}."
+    elif not finished and possible > record_wins:
+        group, status = "open", "Still open"
+        line = (
+            f"{leader.wins}-{leader.losses}, {leader.person}. {games_left} games left. "
+            f"A win-out would pass {line_record}."
+        )
+    elif not finished and possible == record_wins:
+        group, status = "open", "Still open"
+        line = (
+            f"{leader.wins}-{leader.losses}, {leader.person}. {games_left} games left. "
+            f"A win-out would tie {line_record}."
+        )
+    elif finished and leader.wins == record_wins - 1:
+        group, status = "close", "Close"
+        line = f"{leader.wins}-{leader.losses}, {leader.person}. One win short."
+    else:
+        return []
+    return [Mark(group, "Best record", status, line, since, back)]
+
+
+def _points_mark(
+    records: list[SeasonRecord], year: int, played: int, weeks_left: int
+) -> list[Mark]:
+    current = next((record for record in records if record.year == year), None)
+    if current is None or not current.teams or played <= 0:
+        return []
+    leader = max(current.teams, key=lambda team: team.points_for)
+    highs = [hit.value for record in records if record.year <= year for hit in _scores(record)]
+    ceiling = (max(highs) if highs else 0) * weeks_left
+
+    def best_points(era: str) -> tuple[float, str, int] | None:
+        found: tuple[float, str, int] | None = None
+        for record in _pool(records, year, era, True):
+            for team in record.teams:
+                if found is None or team.points_for > found[0]:
+                    found = (round(team.points_for, 2), team.person, record.year)
+        return found
+
+    era_best = best_points("twelve")
+    all_best = best_points("all")
+    target = era_best[0] if era_best else (all_best[0] if all_best else 0)
+    if not target:
+        return []
+    need = round(target - leader.points_for, 1)
+    since = ""
+    if era_best:
+        since = f"Since {TWELVE}, the most was {_num(era_best[0])}, {era_best[1]}, {era_best[2]}."
+    if all_best and leader.points_for > all_best[0]:
+        back = f"Back to 2011, the most was {_num(all_best[0])}, {all_best[1]}, {all_best[2]}. This passed that too."
+        group, status = "broken", "Record broken"
+    elif all_best and abs(leader.points_for - all_best[0]) < 0.05:
+        back = f"Back to 2011, this ties {_num(all_best[0])}, {all_best[1]}, {all_best[2]}."
+        group, status = "tied", "Tied the record"
+    elif era_best and leader.points_for > era_best[0]:
+        back = f"Back to 2011, the most was {_num(all_best[0])}, {all_best[1]}, {all_best[2]}." if all_best else ""
+        group, status = "broken", "Record broken"
+    elif weeks_left and leader.points_for + ceiling >= target:
+        pace = leader.points_for / played * (played + weeks_left)
+        back = f"Back to 2011, the most was {_num(all_best[0])}, {all_best[1]}, {all_best[2]}." if all_best else ""
+        group, status = "open", "Still open"
+        line = (
+            f"{leader.points_for:,.1f}, {leader.person}, through week {played}. "
+            f"Needs {need:,.1f} more. On pace for {pace:,.0f}."
+        )
+        return [Mark(group, "Most points", status, line, since, back)]
+    elif weeks_left == 0 and era_best and 0 < need <= CLOSE_POINTS * 10:
+        back = f"Back to 2011, the most was {_num(all_best[0])}, {all_best[1]}, {all_best[2]}." if all_best else ""
+        line = f"{leader.points_for:,.1f}, {leader.person}. {need:,.1f} short."
+        return [Mark("close", "Most points", "Close", line, since, back)]
+    else:
+        return []
+    line = f"{leader.points_for:,.1f}, {leader.person}."
+    return [Mark(group, "Most points", status, line, since, back)]
+
+
+def _week_notes(records: list[SeasonRecord], year: int, live: frozenset[str]) -> list[WeekNote]:
+    current = next((record for record in records if record.year == year), None)
+    if current is None:
+        return []
+    notes: list[WeekNote] = []
+    era_margin = [hit for record in _pool(records, year, "twelve", True) for hit in _margins(record)]
+    all_margin = [hit for record in _pool(records, year, "all", True) for hit in _margins(record)]
+    era_scores = [hit for record in _pool(records, year, "twelve", True) for hit in _scores(record)]
+    for week in sorted(current.weeks, key=lambda item: item.week):
+        best_margin = _best(
+            [hit for hit in _margins(current) if hit.week == week.week], True
+        )
+        scores = _scores_in(current, week)
+        if best_margin is not None:
+            prior = _best(era_margin, True)
+            if prior is not None and best_margin.value > prior.value:
+                all_prior = _best(all_margin, True)
+                extra = ""
+                if all_prior is not None and best_margin.value > all_prior.value:
+                    extra = f" Back to 2011, the best had been {_phrase(all_prior, True)}."
+                notes.append(WeekNote(
+                    week.week,
+                    "Record broken",
+                    f"{_num(best_margin.value)}, {best_margin.who}. Since {TWELVE}, the best had been {_phrase(prior, True)}.{extra}",
+                ))
+            elif prior is not None and 0 < prior.value - best_margin.value <= CLOSE_POINTS:
+                notes.append(WeekNote(
+                    week.week,
+                    "Close",
+                    f"{_num(best_margin.value)}, {best_margin.who}, {prior.value - best_margin.value:.1f} short of {_phrase(prior, True)}.",
+                ))
+            era_margin.append(best_margin)
+            all_margin.append(best_margin)
+        if scores:
+            high = max(scores, key=lambda hit: hit.value)
+            low = min(scores, key=lambda hit: hit.value)
+            prior_high = _best(era_scores, True)
+            prior_low = _best(era_scores, False)
+            if prior_high is not None and high.value > prior_high.value:
+                notes.append(WeekNote(
+                    week.week,
+                    "Record broken",
+                    f"{_num(high.value)}, {high.who}. Since {TWELVE}, the best week had been {_phrase(prior_high, False)}.",
+                ))
+            elif prior_high is not None and 0 < prior_high.value - high.value <= CLOSE_POINTS:
+                notes.append(WeekNote(
+                    week.week,
+                    "Close",
+                    f"{_num(high.value)}, {high.who}, {prior_high.value - high.value:.1f} short of {_phrase(prior_high, False)}, the best week since {TWELVE}.",
+                ))
+            if prior_low is not None and low.value < prior_low.value:
+                notes.append(WeekNote(
+                    week.week,
+                    "Record broken",
+                    f"{_num(low.value)}, {low.who}. Since {TWELVE}, the lowest week had been {_phrase(prior_low, False)}.",
+                ))
+            era_scores.extend(scores)
+    notes += _count_notes(records, year)
+    notes += _streak_end_notes(records, year, live)
+    return notes
+
+
+def _scores_in(record: SeasonRecord, week: WeekScores) -> list[_Hit]:
+    people = _people(record)
+    return [
+        _Hit(round(score, 2), people[team_id], record.year, week.week)
+        for team_id, score in week.scores
+        if team_id in people
+    ]
+
+
+def _count_notes(records: list[SeasonRecord], year: int) -> list[WeekNote]:
+    current = next(record for record in records if record.year == year)
+    prior = 0
+    who = ""
+    when = 0
+    for record in _pool(records, year, "twelve", True):
+        for person, total in _counts(record).items():
+            if total > prior:
+                prior, who, when = total, person, record.year
+    if not prior:
+        return []
+    running: dict[str, int] = {}
+    notes: list[WeekNote] = []
+    people = _people(current)
+    water = prior
+    for week in sorted(current.weeks, key=lambda item: item.week):
+        if not week.scores:
+            continue
+        high = max(score for _team, score in week.scores)
+        for team_id, score in week.scores:
+            name = people.get(team_id)
+            if name and score == high:
+                running[name] = running.get(name, 0) + 1
+                if running[name] > water:
+                    notes.append(WeekNote(
+                        week.week,
+                        "Record broken",
+                        f"{name} had the high score for the {_ordinal(running[name])} time. "
+                        f"Since {TWELVE}, the most had been {prior}, {who}, {when}.",
+                    ))
+                    water = running[name]
+    return notes
+
+
+def _streak_end_notes(
+    records: list[SeasonRecord], year: int, live: frozenset[str]
+) -> list[WeekNote]:
+    notes: list[WeekNote] = []
+    if not any(rules_for(record.year).top_half_game and record.year == year for record in records):
+        return notes
+    chosen = [record for record in records if _era(record, "top") and record.year <= year]
+    runs = _runs(_week_steps(chosen, _top_half), live)
+    best, text = _length_before(runs, year)
+    if not best:
+        return notes
+    for run in runs:
+        if not run.end.startswith(f"{year} Wk"):
+            continue
+        week = int(run.end.rsplit(" ", 1)[-1])
+        if run.live and run.length + 1 == best:
+            notes.append(WeekNote(
+                week,
+                "Still open",
+                f"{run.person} has {run.length} top-half weeks in a row. One more would pass {text}.",
+            ))
+        elif not run.live and run.length >= best:
+            notes.append(WeekNote(
+                week,
+                "Streak ended",
+                f"{run.person}'s {run.length} top-half weeks ended. {run.length} is the longest since {TOP_HALF}.",
+            ))
+        elif not run.live and run.length == best - 1:
+            notes.append(WeekNote(
+                week,
+                "Close",
+                f"{run.person}'s {run.length} top-half weeks ended. One short of {text}.",
+            ))
+    return notes

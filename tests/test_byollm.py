@@ -24,7 +24,7 @@ from league_stats import head_to_head
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 EASTERN = pytz.timezone("America/New_York")
-NOT_PAGES = {"_version", "_nav", "_theme_boot", "byollm"}
+NOT_PAGES = {"_version", "_nav", "_theme_boot", "_what_if", "byollm"}
 
 
 def sources() -> Sources:

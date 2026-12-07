@@ -105,7 +105,6 @@ th {
 }
 
 .toggle-btn,
-.density-btn,
 .week-tab,
 .button.light {
     background: #1c1c1c;
@@ -114,14 +113,31 @@ th {
 }
 
 .toggle-btn:hover,
-.density-btn:hover,
 .week-tab:hover {
     background: #2a2a2a;
     color: #f2f2f2;
 }
 
+html .density-btn {
+    background: transparent;
+    color: #f2f2f2;
+    border: none;
+    text-decoration: underline;
+}
+
+html .density-btn:hover,
+html .density-btn:focus-visible {
+    background: transparent;
+    color: #fff;
+}
+
+html .density-btn:hover::after,
+html .density-btn:focus-visible::after {
+    background: #f2f2f2;
+    color: #141414;
+}
+
 .toggle-btn.active,
-.density-btn.is-on,
 .week-tab[aria-pressed="true"],
 .button {
     background: #f2f2f2;
@@ -140,6 +156,13 @@ a,
 }
 
 html .theme-toggle { border-color: #444; }
+html .pick-row select,
+html .week-pick select {
+    background: #1c1c1c;
+    color: #f2f2f2;
+    border-color: #444;
+}
+
 html .pick-row button.best {
     background: #1c1c1c;
     color: #f2f2f2;
@@ -160,6 +183,7 @@ html .recap-table th,
 html .recap-table td { border-bottom-color: #2a2a2a; color: #f2f2f2; }
 html .recap-table th { color: #9a9a9a; }
 html .potw-week { color: #9a9a9a; }
+html .mark-more summary { color: #8ab4f8; }
 html .picker label { color: #e4e4e4; }
 html dialog.sheet { background: #1c1c1c; color: #f2f2f2; }
 html .hex polygon { stroke: #666; }
@@ -168,5 +192,7 @@ html .dot-missed { fill: #1c1c1c; }
 html .dot-num.light { fill: #f2f2f2; }
 html .chart-band { fill: rgba(255, 255, 255, 0.06); }
 html .chart-grid { stroke: #444; }
+html .chart-axis { fill: #9a9a9a; }
+html .legend { color: #9a9a9a; }
 html .leader { border-top-color: #2a2a2a; }
 html .timeline { background: #1c1c1c; color: #f2f2f2; border-color: #444; }

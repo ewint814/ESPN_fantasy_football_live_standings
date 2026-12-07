@@ -287,6 +287,56 @@
             display: none;
         }
 
+        .card.pad { padding: 12px 14px; }
+        .fine { color: #777; font-size: 0.82em; margin-top: 8px; }
+        .pick-row {
+            display: grid;
+            grid-template-columns: 22px minmax(0, 1fr) minmax(0, 1.2fr) auto;
+            gap: 8px;
+            align-items: center;
+            padding: 6px 0;
+            border-top: 1px solid #eee;
+            font-size: 0.9em;
+        }
+        .pick-row:first-child { border-top: none; }
+        .pick-row button.best {
+            font: inherit;
+            font-size: 0.85em;
+            padding: 4px 8px;
+            border-radius: 6px;
+            border: 1px solid #ccc;
+            background: white;
+            color: #333;
+            cursor: pointer;
+        }
+        .pick-row button.best:disabled { opacity: 0.5; cursor: default; }
+        .pick-row select {
+            width: 100%;
+            font: inherit;
+            padding: 4px 6px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            background: white;
+            color: #333;
+        }
+        .pick-actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+        .pick-actions button {
+            font: inherit;
+            font-size: 0.9em;
+            padding: 6px 14px;
+            border-radius: 6px;
+            border: 1px solid #333;
+            background: #333;
+            color: white;
+            cursor: pointer;
+        }
+        .pick-actions button.plain { background: white; color: #333; border-color: #ccc; }
+        .pick-actions button:disabled { opacity: 0.5; cursor: default; }
+        .what-if-table td.odds { white-space: nowrap; }
+        .delta { display: block; font-size: 0.72em; font-weight: 700; line-height: 1.3; }
+        .up { color: #2e7d32; }
+        .down { color: #c62828; }
+
         @media (max-width: 768px) {
             .header { padding: 16px 12px; }
             .header h1 { font-size: 1.35em; }
@@ -310,6 +360,7 @@
     <div class="container">
         {% if not board %}
         <p class="note">{{ message }}</p>
+        {% include "_what_if.html" %}
         {% else %}
 
         <p class="note">
@@ -349,6 +400,7 @@
         {% set goal_label = goals[board.settings.goal] %}
         {% if board.locked %}
         <p class="note"><strong>Week {{ board.week }} has started</strong>, so these are ESPN's matchups and odds as the games go.</p>
+        {% include "_what_if.html" %}
         {% elif board.on_clock %}
         {% set clock = teams[board.on_clock] %}
         <section class="block" aria-label="On the clock">
@@ -418,6 +470,7 @@
                 Tapping Pick only plays it out here; the commissioner still enters the real picks in ESPN.
             </p>
         </section>
+        {% include "_what_if.html" %}
 
         <section class="block" aria-label="Most chaos">
             <h2>Most chaos</h2>
@@ -524,6 +577,9 @@
                 <li>Odds are rounded and can move by about a point between refreshes.</li>
             </ul>
         </details>
+        {% if board and not board.locked and not board.on_clock %}
+        {% include "_what_if.html" %}
+        {% endif %}
         {% endif %}
     </div>
     <div class="working" id="working" hidden>Running the numbers…</div>
@@ -533,6 +589,170 @@
         });
         window.addEventListener("pageshow", () => { document.getElementById("working").hidden = true; });
     </script>
+    {% if what_if %}
+    <script>
+        const WHAT_IF = {{ what_if|tojson }};
+        const ROWS = WHAT_IF.rows;
+        const nameOf = (team) => {
+            const row = ROWS.find((item) => item.team === team);
+            return row ? row.person : "";
+        };
+
+        function el(tag, attrs, text) {
+            const node = document.createElement(tag);
+            for (const [key, value] of Object.entries(attrs || {})) node.setAttribute(key, value);
+            if (text !== undefined) node.textContent = text;
+            return node;
+        }
+
+        function pct(value, settled) {
+            if (settled === "in") return "100%";
+            if (settled === "out") return "0%";
+            if (value >= 99.5) return ">99%";
+            if (value < 0.5) return "<1%";
+            return Math.round(value) + "%";
+        }
+
+        function signed(value) {
+            if (Math.abs(value) < 0.05) return "0.0";
+            return (value > 0 ? "+" : "−") + Math.abs(value).toFixed(1);
+        }
+
+        function arrow(change) {
+            return el("span", { class: "delta " + (change > 0 ? "up" : "down") },
+                change > 0 ? "▲" + change : change < 0 ? "▼" + -change : "");
+        }
+
+        const COLUMNS = [
+            ["title", (row) => row.playoffs_settled === "out" ? "out" : null],
+            ["playoffs", (row) => row.playoffs_settled],
+        ];
+        if (WHAT_IF.byes) COLUMNS.push(["bye", (row) => row.bye_settled]);
+        if (WHAT_IF.spot) {
+            COLUMNS.push(["top_five", (row) => row.bye_settled === "in" ? "in" : (row.playoffs_settled === "out" ? "out" : null)]);
+            COLUMNS.push(["points_spot", (row) => (row.bye_settled === "in" || row.playoffs_settled === "out") ? "out" : null]);
+        }
+        const LABELS = { title: "Title", playoffs: "Playoffs", bye: "Bye", top_five: "Top 5", points_spot: "6th" };
+
+        const partner = new Map();
+        const selects = new Map();
+        const status = document.getElementById("what-if-status");
+
+        function sync() {
+            for (const [team, chooser] of selects) {
+                chooser.value = partner.has(team) ? String(partner.get(team)) : "";
+            }
+        }
+
+        function setPair(team, other) {
+            for (const side of [team, partner.get(team)]) {
+                if (side !== undefined) {
+                    partner.delete(partner.get(side));
+                    partner.delete(side);
+                }
+            }
+            if (other) {
+                if (partner.has(other)) partner.delete(partner.get(other));
+                partner.set(team, other);
+                partner.set(other, team);
+            }
+            sync();
+        }
+
+        WHAT_IF.order.forEach((team, index) => {
+            const chooser = el("select", { "aria-label": nameOf(team) + "'s opponent" });
+            chooser.appendChild(el("option", { value: "" }, "Open"));
+            for (const other of WHAT_IF.order) {
+                if (other !== team) chooser.appendChild(el("option", { value: other }, "vs " + nameOf(other)));
+            }
+            chooser.addEventListener("change", () => setPair(team, chooser.value ? Number(chooser.value) : 0));
+            selects.set(team, chooser);
+            const best = el("button", { type: "button", class: "best" }, "Best");
+            best.addEventListener("click", async () => {
+                best.disabled = true;
+                status.textContent = "Checking every opponent for " + nameOf(team) + "…";
+                try {
+                    const response = await fetch("/power/best.json?week=" + WHAT_IF.week + "&team=" + team);
+                    const data = await response.json();
+                    if (!response.ok) throw new Error(data.error || "Something went wrong");
+                    setPair(team, data.opponent);
+                    const change = data.delta > 0.05
+                        ? "raises playoff odds " + signed(data.delta) + "%"
+                        : data.delta < -0.05
+                            ? "the smallest drop, " + signed(data.delta) + "% playoffs"
+                            : "about the same either way";
+                    status.textContent = nameOf(team) + " vs " + data.person + ": " + change + ".";
+                } catch (error) {
+                    status.textContent = error.message;
+                } finally {
+                    best.disabled = false;
+                }
+            });
+            const row = el("div", { class: "pick-row" });
+            row.appendChild(el("span", { class: "note", style: "margin:0" }, String(index + 1)));
+            row.appendChild(el("span", { class: "who" }, nameOf(team)));
+            row.appendChild(chooser);
+            row.appendChild(best);
+            document.getElementById("pick-rows").appendChild(row);
+        });
+
+        document.getElementById("what-if-clear").addEventListener("click", () => {
+            partner.clear();
+            sync();
+            document.getElementById("what-if-result").textContent = "";
+            status.textContent = "";
+        });
+
+        document.getElementById("what-if-run").addEventListener("click", async () => {
+            const pairs = [];
+            for (const [team, other] of partner) if (team < other) pairs.push(team + "-" + other);
+            const button = document.getElementById("what-if-run");
+            if (!pairs.length) {
+                status.textContent = "Pick at least one matchup first.";
+                return;
+            }
+            button.disabled = true;
+            status.textContent = "Running {{ "{:,}".format(what_if.runs) }} seasons…";
+            try {
+                const response = await fetch("/power/whatif.json?week=" + WHAT_IF.week + "&pairs=" + pairs.join(","));
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.error || "Something went wrong");
+                status.textContent = pairs.length + " of " + WHAT_IF.order.length / 2 + " matchups set. Change = what-if minus now.";
+                const table = el("table", { class: "table what-if-table" });
+                const head = el("tr");
+                head.appendChild(el("th", { class: "left" }, "Team"));
+                for (const [field] of COLUMNS) head.appendChild(el("th", {}, LABELS[field]));
+                const thead = el("thead");
+                thead.appendChild(head);
+                table.appendChild(thead);
+                const body = el("tbody");
+                for (const row of ROWS) {
+                    const odds = data.odds[row.team];
+                    const tr = el("tr");
+                    const who = el("td", { class: "left name" }, row.person);
+                    if (partner.has(row.team)) who.appendChild(el("span", { class: "sub" }, "vs " + nameOf(partner.get(row.team))));
+                    tr.appendChild(who);
+                    for (const [field, settle] of COLUMNS) {
+                        const settled = settle(row);
+                        const cell = el("td", { class: "odds" }, pct(settled ? row[field] : odds[field], settled));
+                        const change = settled ? 0 : Math.round(odds[field]) - Math.round(row[field]);
+                        cell.appendChild(arrow(change));
+                        tr.appendChild(cell);
+                    }
+                    body.appendChild(tr);
+                }
+                table.appendChild(body);
+                const result = document.getElementById("what-if-result");
+                result.textContent = "";
+                result.appendChild(table);
+            } catch (error) {
+                status.textContent = error.message;
+            } finally {
+                button.disabled = false;
+            }
+        });
+    </script>
+    {% endif %}
     {% include "_version.html" %}
 </body>
 </html>

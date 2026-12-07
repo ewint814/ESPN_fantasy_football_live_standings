@@ -205,6 +205,42 @@
             font-weight: 700;
         }
 
+        .race-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .race-head h2 {
+            margin: 0;
+        }
+
+        .race-switch {
+            display: flex;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+
+        .toggle-btn {
+            font: inherit;
+            font-weight: 600;
+            font-size: 0.85em;
+            padding: 6px 10px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            background: white;
+            color: #333;
+            cursor: pointer;
+        }
+
+        .toggle-btn.active {
+            background: #333;
+            color: #fff;
+            border-color: #333;
+        }
+
         .legend {
             display: flex;
             flex-wrap: wrap;
@@ -228,6 +264,9 @@
             width: 100%;
             height: auto;
         }
+
+        .chart-grid { stroke: #eee; }
+        .chart-axis { fill: #888; }
 
         .fine {
             color: #888;
@@ -387,59 +426,6 @@
             gap: 18px;
         }
 
-        .pick-row {
-            display: grid;
-            grid-template-columns: 22px minmax(0, 1fr) minmax(0, 1.2fr) auto;
-            gap: 8px;
-            align-items: center;
-            padding: 6px 0;
-            border-top: 1px solid #eee;
-            font-size: 0.9em;
-        }
-
-        .pick-row:first-child { border-top: none; }
-        .pick-row button.who {
-            font: inherit;
-            font-weight: 600;
-            text-align: left;
-            background: none;
-            border: none;
-            padding: 0;
-            color: #1565c0;
-            cursor: pointer;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-        .pick-row button.best {
-            font: inherit;
-            font-size: 0.85em;
-            padding: 4px 8px;
-            border-radius: 6px;
-            border: 1px solid #ccc;
-            background: white;
-            cursor: pointer;
-        }
-        .pick-row button.best:disabled { opacity: 0.5; cursor: default; }
-        .pick-row select { width: 100%; font: inherit; padding: 4px 6px; border: 1px solid #ccc; border-radius: 6px; background: white; }
-        .pick-actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
-
-        .pick-actions button {
-            font: inherit;
-            font-size: 0.9em;
-            padding: 6px 14px;
-            border-radius: 6px;
-            border: 1px solid #333;
-            background: #333;
-            color: white;
-            cursor: pointer;
-        }
-
-        .pick-actions button.plain { background: white; color: #333; border-color: #ccc; }
-        .pick-actions button:disabled { opacity: 0.5; cursor: default; }
-        .what-if-table td.odds { white-space: nowrap; }
-        .what-if-table tbody tr { cursor: pointer; }
-
         @media (max-width: 768px) {
             .header { padding: 16px 12px; }
             .header h1 { font-size: 1.35em; }
@@ -489,24 +475,14 @@
             {% if building %}<p class="fine">Still working through earlier weeks. Refresh in a few minutes for the full history.</p>{% endif %}
         </div>
 
-        {% if what_if %}
-        <div class="block" id="what-if">
-            <h2>What if: week {{ what_if.week }} picks</h2>
-            <div class="card pad">
-                <p class="note" style="margin-bottom: 8px;">Set a week {{ what_if.week }} matchup, or tap Best for the opponent that raises that team's playoff chance the most (or drops it the least). Tap a name to open them. Matchups you leave open are still picked the usual way.{% if not what_if.final %} Pick order is from today's standings; this week's results can change it.{% endif %}</p>
-                <div id="pick-rows"></div>
-                <div class="pick-actions">
-                    <button type="button" id="what-if-run">See the odds</button>
-                    <button type="button" class="plain" id="what-if-clear">Clear</button>
-                </div>
-                <p class="fine" id="what-if-status"></p>
-                <div id="what-if-result"></div>
-            </div>
-        </div>
-        {% endif %}
-
         <div class="block">
-            <h2>Title odds race, {{ year }}</h2>
+            <div class="race-head">
+                <h2 id="race-heading">Title odds race, {{ year }}</h2>
+                <div class="race-switch" role="group" aria-label="Odds race">
+                    <button type="button" class="toggle-btn active" id="race-title" aria-pressed="true">Title</button>
+                    <button type="button" class="toggle-btn" id="race-playoffs" aria-pressed="false">Playoffs</button>
+                </div>
+            </div>
             <div class="card pad">
                 <div class="chart" id="race"></div>
                 <div class="legend" id="race-legend"></div>
@@ -549,7 +525,6 @@
     <script>
         const WEEKS = {{ weeks|tojson }};
         const CALIBRATION = {{ calibration|tojson }};
-        const WHAT_IF = {{ what_if|tojson }};
         const COLORS = ['#1565c0', '#c62828', '#2e7d32', '#ef6c00', '#6a1b9a', '#00838f'];
         const byWeek = new Map(WEEKS.map((w) => [w.week, w]));
         const latest = WEEKS[WEEKS.length - 1].week;
@@ -680,13 +655,13 @@
             const y = (v) => top + (1 - v / 100) * plotH;
             const root = svg('svg', { viewBox: '0 0 ' + width + ' ' + height, role: 'img', 'aria-label': opts.label });
             for (const tick of [0, 25, 50, 75, 100]) {
-                root.appendChild(svg('line', { x1: left, x2: width - right, y1: y(tick), y2: y(tick), stroke: '#eee' }));
-                root.appendChild(svg('text', { x: left - 6, y: y(tick) + 4, 'font-size': 13, 'text-anchor': 'end', fill: '#888' }, tick + '%'));
+                root.appendChild(svg('line', { class: 'chart-grid', x1: left, x2: width - right, y1: y(tick), y2: y(tick) }));
+                root.appendChild(svg('text', { class: 'chart-axis', x: left - 6, y: y(tick) + 4, 'font-size': 13, 'text-anchor': 'end' }, tick + '%'));
             }
             const step = Math.max(1, Math.ceil(categories.length / 8));
             categories.forEach((label, i) => {
                 if (i % step === 0 || i === categories.length - 1) {
-                    root.appendChild(svg('text', { x: x(i), y: height - 6, 'font-size': 13, 'text-anchor': 'middle', fill: '#888' }, label));
+                    root.appendChild(svg('text', { class: 'chart-axis', x: x(i), y: height - 6, 'font-size': 13, 'text-anchor': 'middle' }, label));
                 }
             });
             for (const line of series) {
@@ -706,11 +681,18 @@
             });
         }
 
+        let raceField = 'title';
+
         function renderRace() {
             const top = byWeek.get(current).rows.slice(0, 6);
             const categories = WEEKS.map((w) => (w.week === 0 ? 'Pre' : 'W' + w.week));
-            const series = top.map((row, i) => ({ name: row.person, color: COLORS[i], data: teamHistory(row.team, 'title') }));
-            lineChart(document.getElementById('race'), categories, series, { height: 200, label: 'Title odds by week' });
+            const titleOn = raceField === 'title';
+            const noun = titleOn ? 'Title' : 'Playoff';
+            const series = top.map((row, i) => ({
+                name: row.person, color: COLORS[i], data: teamHistory(row.team, raceField),
+            }));
+            lineChart(document.getElementById('race'), categories, series, { height: 200, label: noun + ' odds by week' });
+            document.getElementById('race-heading').textContent = noun + ' odds race, ' + {{ year }};
             const first = WEEKS[0].week;
             const last = WEEKS[WEEKS.length - 1].week;
             const raceNote = document.getElementById('race-note');
@@ -718,7 +700,7 @@
                 raceNote.textContent = 'Through week ' + last + ' so far. Weeks before week ' + first
                     + ' are still computing. Refresh in a minute for the rest of the season.';
             } else {
-                raceNote.textContent = 'Title chance through week ' + (last === 0 ? '0' : last)
+                raceNote.textContent = noun + ' chance through week ' + (last === 0 ? '0' : last)
                     + ', the last finished week, for the six teams on top in the table.';
             }
             const legend = document.getElementById('race-legend');
@@ -853,6 +835,17 @@
             current = Number(select.value);
             render();
         });
+        for (const [id, field] of [['race-title', 'title'], ['race-playoffs', 'playoffs']]) {
+            document.getElementById(id).addEventListener('click', () => {
+                raceField = field;
+                for (const button of document.querySelectorAll('.race-switch .toggle-btn')) {
+                    const on = button.id === id;
+                    button.classList.toggle('active', on);
+                    button.setAttribute('aria-pressed', on ? 'true' : 'false');
+                }
+                renderRace();
+            });
+        }
         document.getElementById('sheet-close').addEventListener('click', closeSheet);
         document.getElementById('sheet-back').addEventListener('click', (event) => {
             if (event.target.id === 'sheet-back') closeSheet();
@@ -860,140 +853,9 @@
         document.addEventListener('keydown', (event) => {
             if (event.key === 'Escape') closeSheet();
         });
-        function renderWhatIf() {
-            if (!WHAT_IF) return;
-            const latestRows = byWeek.get(latest).rows;
-            const name = (team) => latestRows.find((r) => r.team === team).person;
-            const partner = new Map();
-            const box = document.getElementById('pick-rows');
-            const selects = new Map();
-            const status = document.getElementById('what-if-status');
-
-            function sync() {
-                for (const [team, chooser] of selects) {
-                    chooser.value = partner.has(team) ? String(partner.get(team)) : '';
-                }
-            }
-
-            function setPair(team, other) {
-                for (const side of [team, partner.get(team)]) {
-                    if (side !== undefined) {
-                        partner.delete(partner.get(side));
-                        partner.delete(side);
-                    }
-                }
-                if (other) {
-                    if (partner.has(other)) partner.delete(partner.get(other));
-                    partner.set(team, other);
-                    partner.set(other, team);
-                }
-                sync();
-            }
-
-            WHAT_IF.order.forEach((team, i) => {
-                const chooser = el('select', { 'aria-label': name(team) + "'s opponent" });
-                chooser.appendChild(el('option', { value: '' }, 'Open'));
-                for (const other of WHAT_IF.order) {
-                    if (other !== team) chooser.appendChild(el('option', { value: other }, 'vs ' + name(other)));
-                }
-                chooser.addEventListener('change', () => setPair(team, chooser.value ? Number(chooser.value) : 0));
-                selects.set(team, chooser);
-                const who = el('button', { type: 'button', class: 'who' }, name(team));
-                who.addEventListener('click', () => openSheet(team));
-                const best = el('button', { type: 'button', class: 'best' }, 'Best');
-                best.addEventListener('click', async () => {
-                    best.disabled = true;
-                    status.textContent = 'Checking every opponent for ' + name(team) + '…';
-                    try {
-                        const response = await fetch('/power/best.json?week=' + WHAT_IF.week + '&team=' + team);
-                        const data = await response.json();
-                        if (!response.ok) throw new Error(data.error || 'Something went wrong');
-                        setPair(team, data.opponent);
-                        const change = data.delta > 0.05
-                            ? 'raises playoff odds ' + signedPct(data.delta)
-                            : data.delta < -0.05
-                                ? 'the smallest drop, ' + signedPct(data.delta) + ' playoffs'
-                                : 'about the same either way';
-                        status.textContent = name(team) + ' vs ' + data.person + ': ' + change + '.';
-                    } catch (error) {
-                        status.textContent = error.message;
-                    } finally {
-                        best.disabled = false;
-                    }
-                });
-                const row = el('div', { class: 'pick-row' });
-                row.appendChild(el('span', { class: 'note', style: 'margin:0' }, String(i + 1)));
-                row.appendChild(who);
-                row.appendChild(chooser);
-                row.appendChild(best);
-                box.appendChild(row);
-            });
-
-            document.getElementById('what-if-clear').addEventListener('click', () => {
-                partner.clear();
-                sync();
-                document.getElementById('what-if-result').textContent = '';
-                document.getElementById('what-if-status').textContent = '';
-            });
-
-            document.getElementById('what-if-run').addEventListener('click', async () => {
-                const pairs = [];
-                for (const [team, other] of partner) if (team < other) pairs.push(team + '-' + other);
-                const button = document.getElementById('what-if-run');
-                if (!pairs.length) {
-                    status.textContent = 'Pick at least one matchup first.';
-                    return;
-                }
-                button.disabled = true;
-                status.textContent = 'Running {{ "{:,}".format(what_if_runs) }} seasons…';
-                try {
-                    const response = await fetch('/power/whatif.json?week=' + WHAT_IF.week + '&pairs=' + pairs.join(','));
-                    const data = await response.json();
-                    if (!response.ok) throw new Error(data.error || 'Something went wrong');
-                    status.textContent = pairs.length + ' of ' + WHAT_IF.order.length / 2 + ' matchups set. Change = what-if minus now.';
-                    const table = el('table', { class: 'table what-if-table' });
-                    const head = el('tr');
-                    head.appendChild(el('th', { class: 'left' }, 'Team'));
-                    for (const [field] of COLUMNS) {
-                        head.appendChild(el('th', {}, { title: 'Title', playoffs: 'Playoffs', bye: 'Bye', top_five: 'Top 5', points_spot: '6th' }[field]));
-                    }
-                    const thead = el('thead');
-                    thead.appendChild(head);
-                    table.appendChild(thead);
-                    const body = el('tbody');
-                    for (const row of latestRows) {
-                        const odds = data.odds[row.team];
-                        const tr = el('tr');
-                        tr.addEventListener('click', () => openSheet(row.team));
-                        const who = el('td', { class: 'left name' }, row.person);
-                        if (partner.has(row.team)) who.appendChild(el('span', { class: 'sub' }, 'vs ' + name(partner.get(row.team))));
-                        tr.appendChild(who);
-                        for (const [field, settle] of COLUMNS) {
-                            const settled = settle(row);
-                            const cell = el('td', { class: 'odds' + (field === 'title' ? ' title' : '') },
-                                pct(settled ? row[field] : odds[field], settled));
-                            const change = settled ? 0 : Math.round(odds[field]) - Math.round(row[field]);
-                            cell.appendChild(arrow(change));
-                            tr.appendChild(cell);
-                        }
-                        body.appendChild(tr);
-                    }
-                    table.appendChild(body);
-                    const result = document.getElementById('what-if-result');
-                    result.textContent = '';
-                    result.appendChild(table);
-                } catch (error) {
-                    status.textContent = error.message;
-                } finally {
-                    button.disabled = false;
-                }
-            });
-        }
-
         renderSelect();
         render();
         renderCalibration();
-        renderWhatIf();
     </script>
     {% endif %}
 </body>

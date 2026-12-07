@@ -111,30 +111,45 @@
         .density {
             display: flex;
             justify-content: center;
-            gap: 8px;
-            margin: -12px 0 20px;
+            margin: -12px 0 16px;
         }
 
         .density-btn {
-            padding: 4px 14px;
-            border: 1px solid #ddd;
-            background: white;
-            color: #666;
-            border-radius: 4px;
-            cursor: pointer;
-            font-size: 0.85em;
-            font-family: inherit;
-        }
-
-        .density-btn:hover {
-            background: #f8f8f8;
+            position: relative;
+            padding: 2px 2px;
+            border: none;
+            background: transparent;
             color: #333;
+            font: inherit;
+            font-size: 0.85em;
+            font-weight: 600;
+            text-decoration: underline;
+            text-underline-offset: 3px;
+            cursor: pointer;
         }
 
-        .density-btn.is-on {
+        .density-btn:hover,
+        .density-btn:focus-visible {
+            color: #000;
+        }
+
+        .density-btn:hover::after,
+        .density-btn:focus-visible::after {
+            content: attr(data-tip);
+            position: absolute;
+            left: 50%;
+            bottom: calc(100% + 8px);
+            transform: translateX(-50%);
             background: #333;
-            color: white;
-            border-color: #333;
+            color: #fff;
+            font-size: 0.78em;
+            font-weight: 500;
+            line-height: 1.3;
+            padding: 6px 8px;
+            border-radius: 4px;
+            white-space: nowrap;
+            text-decoration: none;
+            z-index: 5;
         }
 
         .standings td.points-counts,
@@ -515,13 +530,8 @@
         // Points / Full lasts for this visit only. Each tab keeps its own choice.
         const rowMode = { current: 'full', projected: 'full' };
 
-        function showPoints() {
-            rowMode[currentView] = 'points';
-            applyRowMode();
-        }
-
-        function showFull() {
-            rowMode[currentView] = 'full';
+        function toggleRowMode() {
+            rowMode[currentView] = rowMode[currentView] === 'points' ? 'full' : 'points';
             applyRowMode();
         }
 
@@ -531,13 +541,13 @@
             if (currentTable) currentTable.classList.toggle('is-points', rowMode.current === 'points');
             if (projectedTable) projectedTable.classList.toggle('is-points', rowMode.projected === 'points');
             const points = rowMode[currentView] === 'points';
-            const pointsBtn = document.getElementById('pointsBtn');
-            const fullBtn = document.getElementById('fullBtn');
-            if (!pointsBtn || !fullBtn) return;
-            pointsBtn.classList.toggle('is-on', points);
-            pointsBtn.setAttribute('aria-pressed', points ? 'true' : 'false');
-            fullBtn.classList.toggle('is-on', !points);
-            fullBtn.setAttribute('aria-pressed', points ? 'false' : 'true');
+            const button = document.getElementById('rowModeBtn');
+            if (!button) return;
+            button.textContent = points ? 'Full' : 'Points';
+            button.dataset.tip = points
+                ? 'Show who is playing and who is left'
+                : 'Show how many are playing, and how many are left';
+            button.setAttribute('aria-pressed', points ? 'true' : 'false');
         }
 
         function formatCounts(team) {
@@ -795,9 +805,8 @@
             <button id="currentBtn" class="toggle-btn active" onclick="showCurrent()">Current Standings</button>
             <button id="projectedBtn" class="toggle-btn" onclick="showProjected()">Live Projections</button>
         </div>
-        <div class="density" role="group" aria-label="Row length">
-            <button type="button" id="pointsBtn" class="density-btn" aria-pressed="false" onclick="showPoints()">Points</button>
-            <button type="button" id="fullBtn" class="density-btn is-on" aria-pressed="true" onclick="showFull()">Full</button>
+        <div class="density">
+            <button type="button" id="rowModeBtn" class="density-btn" aria-pressed="false" onclick="toggleRowMode()" data-tip="Show how many are playing, and how many are left">Points</button>
         </div>
 
         <div id="currentStandings" class="standings-table">

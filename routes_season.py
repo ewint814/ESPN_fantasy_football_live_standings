@@ -8,6 +8,8 @@ from urllib.parse import urlencode
 
 from flask import Flask, Response, jsonify, render_template, request
 
+from espn_history import read_history
+from league_marks import Marks, season_marks
 from league_recap import season_counts
 from league_rules import rules_for
 from pick_odds import (
@@ -34,6 +36,43 @@ from power_rankings import SIMULATIONS as POWER_SIMULATIONS
 from power_rankings import to_json as power_json
 
 logger = logging.getLogger(__name__)
+
+
+def _record_marks(tracker: Any, league: Any) -> Marks | None:
+    """This season's records against the saved history. The live league fills the current year."""
+    year = int(league.year)
+    try:
+        regular = int(league.settings.reg_season_count or 0) or 14
+    except (AttributeError, TypeError, ValueError):
+        regular = 14
+    live = None
+    try:
+        _title, live = read_history(league.teams, year, None, regular)
+    except Exception as exc:
+        logger.warning("Record marks failed: %s", exc)
+    book = dict(tracker.espn_records)
+    if live is not None:
+        book[year] = live
+    if year not in book:
+        return None
+    return season_marks(book, year, regular)
+
+
+def _what_if_payload(tracker: Any) -> dict[str, Any] | None:
+    """The open pick week, in pick order, plus the latest odds the what-if compares against."""
+    base = tracker._what_if_weeks()
+    if not base or not tracker.power_views:
+        return None
+    latest = tracker.power_views[max(tracker.power_views)]
+    year = tracker.power_key[0] if tracker.power_key else tracker.nfl_year
+    rules = rules_for(year)
+    return {
+        **base,
+        "rows": power_json({latest.week: latest})[0]["rows"],
+        "byes": rules.byes > 0,
+        "spot": bool(rules.points_seed and rules.playoff_teams == 6),
+        "runs": WHAT_IF_RUNS,
+    }
 
 
 def register_season(app: Flask, tracker: Any) -> None:
@@ -89,6 +128,7 @@ def register_season(app: Flask, tracker: Any) -> None:
             year=tracker.nfl_year,
             season_on=season_on,
             season=season_counts(recaps),
+            record_marks=_record_marks(tracker, league),
             message="" if summary or season_on else "No games that week.",
         )
 
@@ -99,6 +139,7 @@ def register_season(app: Flask, tracker: Any) -> None:
             return render_template(
                 "picks.html",
                 board=None,
+                what_if=_what_if_payload(tracker),
                 message=(
                     "Picks are for weeks 12-14. Nothing to pick this week."
                     if tracker.league is not None
@@ -142,6 +183,7 @@ def register_season(app: Flask, tracker: Any) -> None:
             pickers=PICKERS,
             goals=GOALS,
             runs=SIMULATIONS,
+            what_if=_what_if_payload(tracker),
         )
 
     @app.route("/power")
@@ -162,9 +204,7 @@ def register_season(app: Flask, tracker: Any) -> None:
             message=message,
             calibration=CALIBRATION,
             runs=POWER_SIMULATIONS,
-            what_if_runs=WHAT_IF_RUNS,
             temperature=PICK_TEMPERATURE,
-            what_if=tracker._what_if_weeks(),
         )
 
     @app.route("/power/whatif.json")

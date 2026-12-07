@@ -1,0 +1,15 @@
+{% if what_if %}
+<section class="block" id="what-if" aria-label="What if">
+    <h2>What if: week {{ what_if.week }} picks</h2>
+    <div class="card pad">
+        <p class="note">Set a week {{ what_if.week }} matchup, or tap Best for the opponent that raises that team's playoff chance the most (or drops it the least). Matchups you leave open are still picked the usual way.{% if not what_if.final %} Pick order is from today's standings; this week's results can change it.{% endif %}</p>
+        <div id="pick-rows"></div>
+        <div class="pick-actions">
+            <button type="button" id="what-if-run">See the odds</button>
+            <button type="button" class="plain" id="what-if-clear">Clear</button>
+        </div>
+        <p class="fine" id="what-if-status"></p>
+        <div id="what-if-result"></div>
+    </div>
+</section>
+{% endif %}

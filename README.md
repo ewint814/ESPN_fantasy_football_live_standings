@@ -6,9 +6,9 @@ The page follows the phone until you use the Light / Dark switch at the top. Tha
 
 Five items sit in a bar at the bottom. The selected one is gold.
 
-- **Top Six** opens the standings page. That page has two tabs: **Current Standings** and **Live Projections**.
+- **Top Six** opens the standings page. That page has two tabs: **Current Standings** and **Live Projections**. It opens on the full row. **Points**, under the tabs, collapses that tab to how many are playing and how many are left. Hover it for the hint. Each tab keeps its own choice until you leave.
 - **Recap** opens the finished-week recap.
-- **Rankings** opens the rankings page. Tap it again for Rankings, What-if, and Picks.
+- **Rankings** opens the rankings page. Tap it again for Rankings and Picks. What-if is on the Picks page.
 - **History** opens the history page. Tap it again for History, Head to head, Rivals, Moves, Drafts, and Players.
 - **Export** opens BYOLLM.
 
@@ -27,9 +27,9 @@ Five items sit in a bar at the bottom. The selected one is gold.
 
 The other chips, each page at its own URL:
 
-- **Recap** — a finished week of the current season
-- **Rankings** — playoff and title odds after each finished week. What-if is on that page, with a Best opponent for each team. The title chart runs through the last finished week. Older weeks fill in after the latest one is up.
-- **Picks** — weeks 12–14 pick-your-opponent odds
+- **Recap** — a finished week of the current season. Season recap is the first choice in the week list. It counts the finished weeks, and it lists records this season broke, tied, came close to, or can still catch. A week says so when that week broke one or came close. Details stay behind a tap.
+- **Rankings** — playoff and title odds after each finished week. The title chart can switch to playoff odds, for the six teams on top. It runs through the last finished week. Older weeks fill in after the latest one is up.
+- **Picks** — weeks 12–14 pick-your-opponent odds. What-if is on this page: set a matchup, or tap Best for the opponent that helps that team's playoff chance the most.
 - **History** — careers, records, streaks, and season results. Head to head is on that page.
 - **Rivals** — one pair of managers, meeting by meeting
 - **Moves** — pickups, trades, and bench points
@@ -115,8 +115,8 @@ There is no `src/` package and no Dockerfile. Render runs Python directly. `guni
 | `/manifest.webmanifest` | Add to Home Screen manifest |
 | `/history`, `/history/data.json` | History page and its snapshot download |
 | `/moves`, `/moves/data.json` | Moves page and its snapshot download |
-| `/picks` | Pick-your-opponent odds |
-| `/power`, `/power/whatif.json`, `/power/best.json` | Power rankings, a what-if, and the best opponent for one team |
+| `/picks` | Pick-your-opponent odds, and the what-if matchups |
+| `/power`, `/power/whatif.json`, `/power/best.json` | Power rankings. The what-if form is on `/picks`; these two JSON paths run it |
 | `/recap` | Finished-week recap |
 | `/rivals`, `/rivals/game.json` | A rivalry, and one meeting's box score |
 | `/drafts` | Draft grades |
@@ -176,6 +176,7 @@ python tests/test_moves.py
 python tests/test_rivals_recap.py
 python tests/test_picks.py
 python tests/test_power.py
+python tests/test_marks.py
 python tests/test_players.py
 python tests/test_drafts.py
 python tests/test_byollm.py

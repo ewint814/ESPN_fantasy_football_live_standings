@@ -23,7 +23,7 @@ Events, no page reloads. Private league. Phone-first UI.
   `python tests/test_bracket.py`, `python tests/test_stats.py`, `python tests/test_streaks.py`,
   `python tests/test_rules.py`, `python tests/test_visit_log.py`, `python tests/test_moves.py`,
   `python tests/test_rivals_recap.py`, `python tests/test_picks.py`, `python tests/test_byollm.py`,
-  `python tests/test_power.py`,   `python tests/test_players.py`, `python tests/test_drafts.py`,
+  `python tests/test_power.py`, `python tests/test_marks.py`, `python tests/test_players.py`, `python tests/test_drafts.py`,
   `python tests/test_badges.py`, `python tests/test_routes_golden.py`
 - pytest collects the same tests. Coverage is not configured. Flat layout, no `src/` package. Ever.
 - Ruff: line length 100, target py311 (isort + bugbear on, E501 ignored).
@@ -36,6 +36,9 @@ Events, no page reloads. Private league. Phone-first UI.
 - A Light / Dark switch at the top forces a color and remembers it in the browser. Until it is used, the page follows the phone.
 - The standings page is a light table with exactly two tabs: Current Standings,
   Live Projections. Don't add a tab there. Other features are their own pages.
+  It opens on the full row. One underlined Points control, under the tabs, collapses
+  that tab to the points line. Each tab keeps its own choice for the visit. Don't put
+  the two-button switch back.
 - Phone layout matters: rows stack, no mid-word breaks on player names or kickoffs.
 - "Currently playing" comes from the ESPN NFL scoreboard + Sleeper live flags —
   not ESPN fantasy's `game_played` heuristic. Overtime counts as playing until final.
@@ -54,7 +57,8 @@ Events, no page reloads. Private league. Phone-first UI.
   Head-to-head wins leave out the top-half bonus. 200 and 250 count one regular-season
   week. Don't move the bars without him.
 - Power rankings (`power_rankings.py`): the published table uses `SIMULATIONS` (20,000).
-  The what-if button uses `WHAT_IF_RUNS` (4,000). Best opponent uses `BEST_RUNS` (2,000)
+  The what-if button on the picks page (`/picks#what-if`) uses `WHAT_IF_RUNS` (4,000).
+  Best opponent uses `BEST_RUNS` (2,000)
   per opponent. More draws steady the tenths of a percent. They do not change the model.
   Leave the calibration chart as the record of 2019–2025. Don't retune from it without
   refitting on the historical seasons.
@@ -64,6 +68,11 @@ Events, no page reloads. Private league. Phone-first UI.
 - `PICK_TEMPERATURE` is fit on the league's real picks. Refit it when a season's pick
   weeks finish. Season rules stay in `league_rules.py`. Don't put the year list back
   on the power page.
+- Season recap records (`league_marks.py`) are regular-season games. Lead with the
+  milestone in words: since the league went to 12 teams, since the top-half game,
+  since the playoffs became six teams. Keep the back-to-2011 line, with the year on
+  the old mark. Don't title a record "best since 2021". A playoff game is its own
+  line. Don't add a "someone could score 200" line; that is true every week.
 - Finished recap weeks live in `recap_snapshot.json`. A deploy reads that file and asks ESPN
   only for a week that is not in it. Saved weeks are re-checked in the background, one week
   at a time, about every 6 hours, so a corrected score can replace the saved copy. After a

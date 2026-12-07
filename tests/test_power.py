@@ -368,7 +368,7 @@ def test_power_page() -> None:
     assert "Schmacked Power" in page and "const WEEKS" in page and '"person": "P1"' in page
     assert "Title odds race, 2026" in page and "id=\"race-playoffs\"" in page
     assert "refresh" not in page.split("<body>")[0]
-    assert "const WHAT_IF = null" in page
+    assert "What if:" not in page
     assert client.get("/power/whatif.json?week=12&pairs=1-2").status_code == 503
     assert client.get("/power/best.json?week=12&team=1").status_code == 503
 
@@ -376,8 +376,13 @@ def test_power_page() -> None:
     tracker.power_views = build(tracker.power_season, runs=100, exact=False)
     tracker.power_key = (2026, 11, 11)
     page = client.get("/power").get_data(as_text=True)
-    assert "What if: week 12 picks" in page and "7 points weaker" in page
-    assert "Schmacked Power Rankings" in page and "Running 4,000 seasons" in page
+    assert "What if:" not in page and "7 points weaker" in page
+    assert "Schmacked Power Rankings" in page
+    tracker.league = None
+    tracker._pick_state = lambda: None
+    picks = client.get("/picks").get_data(as_text=True)
+    assert "What if: week 12 picks" in picks and "Running 4,000 seasons" in picks
+    assert 'id="what-if"' in picks and 'href="/picks#what-if"' in picks
     import routes_season
 
     routes_season.WHAT_IF_RUNS = 80

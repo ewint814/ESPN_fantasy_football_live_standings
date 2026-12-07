@@ -191,6 +191,22 @@
             font-size: 0.84em;
         }
 
+        .group {
+            margin: 16px 0 6px;
+            font-size: 0.95em;
+            font-weight: 700;
+        }
+
+        .mark { margin-bottom: 8px; }
+        .mark-more { margin-top: 6px; }
+        .mark-more summary {
+            cursor: pointer;
+            color: #1565c0;
+            font-size: 0.84em;
+            font-weight: 600;
+        }
+        .mark-more p { margin-top: 4px; }
+
         @media (max-width: 768px) {
             .header { padding: 16px 12px; }
             .header h1 { font-size: 1.35em; }
@@ -223,6 +239,14 @@
         {% endif %}
         {% for item in recaps|default([]) %}
         <div class="week-recap" data-week="{{ item.week }}"{% if season_on or item.week != week %} hidden{% endif %}>
+            {% if record_marks %}
+            {% for note in record_marks.weeks if note.week == item.week %}
+            <div class="card wide" style="margin-bottom: 10px;">
+                <div class="label">{{ note.status }}</div>
+                <div class="big">{{ note.line }}</div>
+            </div>
+            {% endfor %}
+            {% endif %}
             <div class="cards">
                 {% for card in item.cards %}
                 <div class="card{% if card.wide %} wide{% endif %}">
@@ -236,6 +260,28 @@
         {% endfor %}
         {% if season %}
         <div id="season-recap"{% if not season_on %} hidden{% endif %}>
+            {% if record_marks and record_marks.marks %}
+            <p class="note">Regular-season games. A playoff game would be its own line.</p>
+            {% for group, heading in (('broken', 'Record broken'), ('tied', 'Tied'), ('close', 'Close'), ('open', 'Still open')) %}
+            {% set rows = record_marks.marks|selectattr('group', 'equalto', group)|list %}
+            {% if rows %}
+            <div class="group">{{ heading }}</div>
+            {% for mark in rows %}
+            <div class="card mark">
+                <div class="label">{{ mark.status }} · {{ mark.name }}</div>
+                <div class="big">{{ mark.line }}</div>
+                {% if mark.since or mark.back %}
+                <details class="mark-more">
+                    <summary>Details</summary>
+                    {% if mark.since %}<p>{{ mark.since }}</p>{% endif %}
+                    {% if mark.back %}<p class="small">{{ mark.back }}</p>{% endif %}
+                </details>
+                {% endif %}
+            </div>
+            {% endfor %}
+            {% endif %}
+            {% endfor %}
+            {% endif %}
             <div class="card">
                 <div class="scroll-x">
                     <table class="recap-table wide">

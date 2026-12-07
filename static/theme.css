@@ -156,6 +156,13 @@ a,
 }
 
 html .theme-toggle { border-color: #444; }
+html .pick-row select,
+html .week-pick select {
+    background: #1c1c1c;
+    color: #f2f2f2;
+    border-color: #444;
+}
+
 html .pick-row button.best {
     background: #1c1c1c;
     color: #f2f2f2;
@@ -176,6 +183,7 @@ html .recap-table th,
 html .recap-table td { border-bottom-color: #2a2a2a; color: #f2f2f2; }
 html .recap-table th { color: #9a9a9a; }
 html .potw-week { color: #9a9a9a; }
+html .mark-more summary { color: #8ab4f8; }
 html .picker label { color: #e4e4e4; }
 html dialog.sheet { background: #1c1c1c; color: #f2f2f2; }
 html .hex polygon { stroke: #666; }

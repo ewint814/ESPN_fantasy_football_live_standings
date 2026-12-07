@@ -15,6 +15,7 @@ from typing import Any
 from espn_history import Title
 from league_badges import badges_export
 from league_history import finishes, ring_counts
+from league_marks import season_marks
 from league_moves import SeasonMoves, moves_view
 from league_recap import Recap, season_counts
 from league_rules import rules_for
@@ -481,7 +482,16 @@ def _recaps(src: Sources) -> dict[str, Any]:
 
 def _season(src: Sources) -> dict[str, Any]:
     finished = [recap for recap in src.recaps.values() if recap is not None]
-    return {"year": src.nfl_year, "counts": plain(season_counts(finished))}
+    book = dict(src.records)
+    if src.current is not None:
+        book[src.current.year] = src.current
+    lengths = [max((week.week for week in record.weeks), default=0) for record in src.records.values()]
+    regular = max(lengths) if lengths else 14
+    return {
+        "year": src.nfl_year,
+        "counts": plain(season_counts(finished)),
+        "marks": plain(season_marks(book, src.nfl_year, regular)),
+    }
 
 
 def _picks(src: Sources) -> Any:
@@ -718,7 +728,9 @@ SECTIONS: tuple[Section, ...] = (
         "many times they had the week's bench blunder. Blunder points add up the points "
         "left on the bench in those weeks. Highest score each week lists that week's "
         "top score, highest first. Lowest score each week lists that week's low "
-        "score, lowest first.",
+        "score, lowest first. Records compare this season with the saved history: "
+        "broken, tied, close, or still open. Each one leads with the milestone "
+        "(12 teams, the top-half game, or six playoff teams) and keeps a line back to 2011.",
         _season,
         _same(_season),
     ),

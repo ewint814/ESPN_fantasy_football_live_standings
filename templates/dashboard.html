@@ -119,7 +119,7 @@
             padding: 2px 2px;
             border: none;
             background: transparent;
-            color: #333;
+            color: #1565c0;
             font: inherit;
             font-size: 0.85em;
             font-weight: 600;
@@ -130,26 +130,7 @@
 
         .density-btn:hover,
         .density-btn:focus-visible {
-            color: #000;
-        }
-
-        .density-btn:hover::after,
-        .density-btn:focus-visible::after {
-            content: attr(data-tip);
-            position: absolute;
-            left: 50%;
-            bottom: calc(100% + 8px);
-            transform: translateX(-50%);
-            background: #333;
-            color: #fff;
-            font-size: 0.78em;
-            font-weight: 500;
-            line-height: 1.3;
-            padding: 6px 8px;
-            border-radius: 4px;
-            white-space: nowrap;
-            text-decoration: none;
-            z-index: 5;
+            color: #0d47a1;
         }
 
         .standings td.points-counts,
@@ -806,7 +787,7 @@
             <button id="projectedBtn" class="toggle-btn" onclick="showProjected()">Live Projections</button>
         </div>
         <div class="density">
-            <button type="button" id="rowModeBtn" class="density-btn" aria-pressed="false" onclick="toggleRowMode()" data-tip="Show how many are playing, and how many are left">Points</button>
+            <button type="button" id="rowModeBtn" class="density-btn" aria-pressed="false" onclick="toggleRowMode()">Points</button>
         </div>
 
         <div id="currentStandings" class="standings-table">

@@ -120,7 +120,7 @@ th {
 
 html .density-btn {
     background: transparent;
-    color: #f2f2f2;
+    color: #1565c0;
     border: none;
     text-decoration: underline;
 }
@@ -128,13 +128,7 @@ html .density-btn {
 html .density-btn:hover,
 html .density-btn:focus-visible {
     background: transparent;
-    color: #fff;
-}
-
-html .density-btn:hover::after,
-html .density-btn:focus-visible::after {
-    background: #f2f2f2;
-    color: #141414;
+    color: #90caf9;
 }
 
 .toggle-btn.active,
@@ -193,6 +187,7 @@ html .dot-num.light { fill: #f2f2f2; }
 html .chart-band { fill: rgba(255, 255, 255, 0.06); }
 html .chart-grid { stroke: #444; }
 html .chart-axis { fill: #9a9a9a; }
+html .chart-axis.on { fill: #1565c0; }
 html .legend { color: #9a9a9a; }
 html .leader { border-top-color: #2a2a2a; }
 html .timeline { background: #1c1c1c; color: #f2f2f2; border-color: #444; }

@@ -6,7 +6,7 @@ The page follows the phone until you use the Light / Dark switch at the top. Tha
 
 Five items sit in a bar at the bottom. The selected one is gold.
 
-- **Top Six** opens the standings page. That page has two tabs: **Current Standings** and **Live Projections**. It opens on the full row. **Points**, under the tabs, collapses that tab to how many are playing and how many are left. Hover it for the hint. Each tab keeps its own choice until you leave.
+- **Top Six** opens the standings page. That page has two tabs: **Current Standings** and **Live Projections**. It opens on the full row. **Points**, under the tabs, collapses that tab to how many are playing and how many are left. It is underlined in the site's link blue. Each tab keeps its own choice until you leave.
 - **Recap** opens the finished-week recap.
 - **Rankings** opens the rankings page. Tap it again for Rankings and Picks. What-if is on the Picks page.
 - **History** opens the history page. Tap it again for History, Head to head, Rivals, Moves, Drafts, and Players.
@@ -27,8 +27,8 @@ Five items sit in a bar at the bottom. The selected one is gold.
 
 The other chips, each page at its own URL:
 
-- **Recap** — a finished week of the current season. Season recap is the first choice in the week list. It counts the finished weeks, and it lists records this season broke, tied, came close to, or can still catch. A week says so when that week broke one or came close. Details stay behind a tap.
-- **Rankings** — playoff and title odds after each finished week. The title chart can switch to playoff odds, for the six teams on top. It runs through the last finished week. Older weeks fill in after the latest one is up.
+- **Recap** — a year, then a finished week or the season recap. This season is the live recap. Older years use the saved scores from 2011, and player of the week from 2018. It counts the finished weeks, and it lists records this season broke, tied, came close to, or are on Record watch. A week says so when that week broke one, came close, or is on Record watch. Details stay behind a tap.
+- **Rankings** — playoff and title odds after each finished week. The title chart draws every manager and can switch to playoff odds. Tap a week to show that week. Live, next to the week menu, pins this week's projections. The record stays the last finished week. Older weeks fill in after the latest one is up. Above 99% means a simulation missed. 100% means every simulation made it and falling out would take more than 165 points in a week.
 - **Picks** — weeks 12–14 pick-your-opponent odds. What-if is on this page: set a matchup, or tap Best for the opponent that helps that team's playoff chance the most.
 - **History** — careers, records, streaks, and season results. Head to head is on that page.
 - **Rivals** — one pair of managers, meeting by meeting

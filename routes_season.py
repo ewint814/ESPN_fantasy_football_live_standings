@@ -10,7 +10,7 @@ from flask import Flask, Response, jsonify, render_template, request
 
 from espn_history import read_history
 from league_marks import Marks, season_marks
-from league_recap import season_counts
+from league_recap import recaps_from_record, season_counts
 from league_rules import rules_for
 from pick_odds import (
     GOALS,
@@ -75,9 +75,66 @@ def _what_if_payload(tracker: Any) -> dict[str, Any] | None:
     }
 
 
+def _recap_years(tracker: Any) -> list[int]:
+    years = set(getattr(tracker, "espn_records", {}))
+    years.add(int(tracker.nfl_year))
+    return sorted(years)
+
+
+def _chosen_year(tracker: Any, years: list[int]) -> int:
+    raw = request.args.get("year", "")
+    try:
+        year = int(raw) if raw else int(tracker.nfl_year)
+    except ValueError:
+        year = int(tracker.nfl_year)
+    return year if year in years else int(tracker.nfl_year)
+
+
+def _past_recap(tracker: Any, year: int, years: list[int]) -> str:
+    record = tracker.espn_records[year]
+    recaps = recaps_from_record(record, tracker.espn_players.get(year))
+    if not recaps:
+        return render_template(
+            "recap.html",
+            recap=None,
+            weeks=[],
+            week=0,
+            year=year,
+            years=years,
+            message="No saved weeks for that season.",
+        )
+    weeks = [item.week for item in recaps]
+    raw_week = request.args.get("week", "")
+    season_on = raw_week == "season"
+    try:
+        week = int(raw_week)
+    except ValueError:
+        week = weeks[-1]
+    if week not in weeks:
+        week = weeks[-1]
+    summary = next(item for item in recaps if item.week == week)
+    return render_template(
+        "recap.html",
+        recap=summary,
+        recaps=recaps,
+        weeks=weeks,
+        week=week,
+        year=year,
+        years=years,
+        season_on=season_on,
+        season=season_counts(recaps),
+        record_marks=season_marks(dict(tracker.espn_records), year, max(weeks)),
+        message="",
+    )
+
+
 def register_season(app: Flask, tracker: Any) -> None:
     @app.route("/recap")
     def recap() -> str:
+        years = _recap_years(tracker)
+        year = _chosen_year(tracker, years)
+        if year != int(tracker.nfl_year) and year in tracker.espn_records:
+            return _past_recap(tracker, year, years)
         league = tracker._recap_league()
         if league is None:
             return render_template(
@@ -85,6 +142,8 @@ def register_season(app: Flask, tracker: Any) -> None:
                 recap=None,
                 weeks=[],
                 week=0,
+                year=year,
+                years=years,
                 message="ESPN isn't answering right now. Try again in a minute.",
             )
         try:
@@ -95,6 +154,8 @@ def register_season(app: Flask, tracker: Any) -> None:
                     recap=None,
                     weeks=[],
                     week=0,
+                    year=year,
+                    years=years,
                     message="No finished weeks yet this season.",
                 )
             raw_week = request.args.get("week", "")
@@ -117,6 +178,8 @@ def register_season(app: Flask, tracker: Any) -> None:
                 recap=None,
                 weeks=[],
                 week=0,
+                year=year,
+                years=years,
                 message="ESPN isn't answering right now. Try again in a minute.",
             )
         return render_template(
@@ -125,7 +188,8 @@ def register_season(app: Flask, tracker: Any) -> None:
             recaps=recaps,
             weeks=weeks,
             week=week,
-            year=tracker.nfl_year,
+            year=year,
+            years=years,
             season_on=season_on,
             season=season_counts(recaps),
             record_marks=_record_marks(tracker, league),
@@ -205,6 +269,9 @@ def register_season(app: Flask, tracker: Any) -> None:
             calibration=CALIBRATION,
             runs=POWER_SIMULATIONS,
             temperature=PICK_TEMPERATURE,
+            live=power_json({tracker.power_live.week: tracker.power_live})[0]
+            if getattr(tracker, "power_live", None) is not None
+            else None,
         )
 
     @app.route("/power/whatif.json")

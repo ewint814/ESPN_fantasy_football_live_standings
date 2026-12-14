@@ -78,6 +78,7 @@ from power_rankings import (
 from power_rankings import (
     WeekView,
     league_average,
+    live_view,
     load_placeholders,
     open_pick_weeks,
     season_from_league,
@@ -150,6 +151,7 @@ class FantasyTracker:
         # Power rankings for each finished week, rebuilt when a week finishes or starts, or when
         # a pick week's picks show up on ESPN.
         self.power_views: dict[int, WeekView] = {}
+        self.power_live: WeekView | None = None
         self.power_key: tuple[Any, ...] | None = None
         self.power_season: PowerSeason | None = None
         self.power_what_ifs: dict[tuple[Any, ...], dict[str, Any]] = {}
@@ -729,6 +731,9 @@ class FantasyTracker:
         )
         key = (season.year, season.played, season.set_weeks, season.picked, rest_key)
         if key == self.power_key:
+            if self.power_season is not None:
+                self.power_season = replace(self.power_season, projected=season.projected)
+            self._refresh_live()
             return
         old_views: dict[int, WeekView] = {}
         keep: dict[int, WeekView] = {}
@@ -746,7 +751,21 @@ class FantasyTracker:
         self.power_key = key
         self.power_what_ifs = {}
         self.power_error = ''
+        self._refresh_live()
         logger.info("Power rankings built through week %s", season.played)
+
+    def _refresh_live(self) -> None:
+        """One more run with this week's ESPN projections pinned. The finished table stays."""
+        season = self.power_season
+        if season is None or not self.power_views:
+            self.power_live = None
+            return
+        latest = self.power_views[max(self.power_views)]
+        try:
+            self.power_live = live_view(season, latest)
+        except Exception as exc:
+            logger.warning("Live rankings failed: %s", exc)
+            self.power_live = None
 
     def _what_if_weeks(self) -> dict[str, Any] | None:
         """The next open pick week's teams in its projected pick order, for the what-if."""

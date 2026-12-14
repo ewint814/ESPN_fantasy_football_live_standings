@@ -363,7 +363,7 @@ def _high_count_mark(records: list[SeasonRecord], year: int, weeks_left: int) ->
         word = "more" if need != 1 else "more"
         line = f"{line[:-1]} {need} {word} would pass it."
         back = f"Back to 2011, the most was {all_n}, {all_best[1]}, {all_best[2]}." if all_best else ""
-        group, status = "open", "Still open"
+        group, status = "open", "Record watch"
     elif weeks_left == 0 and era_best and count == era_n - 1:
         line = f"{count}, {who}. One short."
         back = f"Back to 2011, the most was {all_n}, {all_best[1]}, {all_best[2]}." if all_best else ""
@@ -421,7 +421,7 @@ def _streak_mark(
         if need <= 0:
             return None
         more = "One more would pass it." if need == 1 else f"{need} more would pass it."
-        return Mark("open", name, "Still open", f"{line[:-1]} {more}", since, back)
+        return Mark("open", name, "Record watch", f"{line[:-1]} {more}", since, back)
     if not run.live and era_best and length == era_best - 1:
         return Mark("close", name, "Close", f"{length}, {run.person}. One short. {ended_word}", since, back)
     return None
@@ -535,7 +535,7 @@ def _playoff_misses(records: list[SeasonRecord], year: int, finished: bool) -> l
         else:
             line = f"{team.person}, if he misses. That would be {base + 1}."
             candidate = _season_result(
-                "open", "Still open", "Playoff misses in a row", line, TWELVE, era_text, all_text, all_best, base + 1
+                "open", "Record watch", "Playoff misses in a row", line, TWELVE, era_text, all_text, all_best, base + 1
             )
         if base > best_base:
             best, best_base = candidate, base
@@ -583,7 +583,7 @@ def _season_run(
         elif outcome is None and still_going and era_best and base < era_best and base + 1 >= era_best:
             line = f"{base}, {team.person}. One more would pass it."
             candidate = _season_result(
-                "open", "Still open", name, line, era_phrase, era_text, all_text, all_best, base
+                "open", "Record watch", name, line, era_phrase, era_text, all_text, all_best, base
             )
             if base > best_length:
                 best_mark, best_length = candidate, base
@@ -670,13 +670,13 @@ def _record_mark(
         group, status = "tied", "Tied the record"
         line = f"{leader.wins}-{leader.losses}, {leader.person}."
     elif not finished and possible > record_wins:
-        group, status = "open", "Still open"
+        group, status = "open", "Record watch"
         line = (
             f"{leader.wins}-{leader.losses}, {leader.person}. {games_left} games left. "
             f"A win-out would pass {line_record}."
         )
     elif not finished and possible == record_wins:
-        group, status = "open", "Still open"
+        group, status = "open", "Record watch"
         line = (
             f"{leader.wins}-{leader.losses}, {leader.person}. {games_left} games left. "
             f"A win-out would tie {line_record}."
@@ -728,7 +728,7 @@ def _points_mark(
     elif weeks_left and leader.points_for + ceiling >= target:
         pace = leader.points_for / played * (played + weeks_left)
         back = f"Back to 2011, the most was {_num(all_best[0])}, {all_best[1]}, {all_best[2]}." if all_best else ""
-        group, status = "open", "Still open"
+        group, status = "open", "Record watch"
         line = (
             f"{leader.points_for:,.1f}, {leader.person}, through week {played}. "
             f"Needs {need:,.1f} more. On pace for {pace:,.0f}."
@@ -867,7 +867,7 @@ def _streak_end_notes(
         if run.live and run.length + 1 == best:
             notes.append(WeekNote(
                 week,
-                "Still open",
+                "Record watch",
                 f"{run.person} has {run.length} top-half weeks in a row. One more would pass {text}.",
             ))
         elif not run.live and run.length >= best:

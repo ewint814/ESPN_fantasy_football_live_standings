@@ -174,6 +174,7 @@ def test_points_counts() -> bool:
         html = _render_scores(scores)
         assert html.count('class="toggle-btn') == 2
         assert 'id="rowModeBtn"' in html and "Points" in html
+        assert "data-tip" not in html and "#1565c0" in html
         assert 'id="pointsBtn"' not in html and 'id="fullBtn"' not in html
         assert 'id="currentStandings" class="standings-table"' in html
         assert 'id="projectedStandings" class="standings-table"' in html

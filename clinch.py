@@ -17,6 +17,10 @@ import pulp
 
 SCORE_MIN = 0.0
 SCORE_MAX = 1000.0
+# Biggest high-minus-low score in one week since 2011 is 161.4 (2019 week 9).
+# A miss that needs a bigger swing than this is shown as 100% on the page.
+# IN and OUT still use SCORE_MIN to SCORE_MAX.
+REALISTIC_SWING = 165.0
 # Scores and point totals have two decimals, so 0.01 is the smallest real gap.
 GAP = 0.01
 SOLVE_SECONDS = 60
@@ -37,7 +41,7 @@ class Race:
 class _Finish:
     """One open finish: wins and points for every team, as solver expressions."""
 
-    def __init__(self, race: Race, name: str, seconds: int) -> None:
+    def __init__(self, race: Race, name: str, seconds: int, swing: float | None = None) -> None:
         self.race = race
         self.seconds = seconds
         self.problem = pulp.LpProblem(name, pulp.LpMinimize)
@@ -59,6 +63,9 @@ class _Finish:
             score = {
                 team: pulp.LpVariable(f"s_{week}_{team}", SCORE_MIN, SCORE_MAX) for team in teams
             }
+            if swing is not None:
+                for first, second in itertools.permutations(teams, 2):
+                    self.problem += score[first] - score[second] <= swing
             for team in teams:
                 points[team] += score[team]
             if race.top_half:
@@ -140,13 +147,18 @@ def _any(answers: list[bool | None]) -> bool | None:
 
 
 def can_miss(
-    race: Race, team: int, record_spots: int, points_spot: bool, seconds: int = SOLVE_SECONDS
+    race: Race,
+    team: int,
+    record_spots: int,
+    points_spot: bool,
+    seconds: int = SOLVE_SECONDS,
+    spread: float | None = None,
 ) -> bool | None:
     """Some finish leaves ``team`` out of the top ``record_spots`` by record, and out of the
     points spot when there is one."""
     others = [other for other in race.teams if other != team]
     if not points_spot:
-        finish = _Finish(race, "miss", seconds)
+        finish = _Finish(race, "miss", seconds, spread)
         ahead = {other: finish._binary() for other in others}
         finish.problem += pulp.lpSum(ahead.values()) == record_spots
         for other, flag in ahead.items():
@@ -155,7 +167,7 @@ def can_miss(
     answers: list[bool | None] = []
     for rival in sorted(others, key=lambda other: -race.points[other]):
         # The rival is outside the top spots too and has more points than ``team``.
-        finish = _Finish(race, "miss", seconds)
+        finish = _Finish(race, "miss", seconds, spread)
         ahead = {other: finish._binary() for other in others if other != rival}
         finish.problem += pulp.lpSum(ahead.values()) == record_spots
         for other, flag in ahead.items():

@@ -30,6 +30,7 @@ from power_rankings import (
     best_opponent,
     build,
     league_average,
+    live_view,
     load_placeholders,
     model,
     open_pick_weeks,
@@ -187,6 +188,21 @@ def test_what_if() -> None:
         raise AssertionError((week, pairs))
 
 
+def test_live_view_keeps_the_finished_record() -> None:
+    projected = {12: {team: 200.0 if team == 12 else 80.0 for team in TEAMS}}
+    state = replace(season(11, projected=projected), set_weeks=12)
+    finished = build(season(11), runs=20, exact=False)[11]
+    live = live_view(state, finished, runs=20)
+    assert live is not None and live.week == 12
+    assert {row.team: row.record for row in live.rows} == {
+        row.team: row.record for row in finished.rows
+    }
+    assert all(row.playoffs_settled is None for row in live.rows)
+    missing = replace(state, projected={12: {1: 100.0}})
+    assert live_view(missing, finished, runs=20) is None
+    assert live_view(season(11, projected=projected), finished, runs=20) is None
+
+
 def test_best_opponent_is_someone_else() -> None:
     state = season(11)
     fit = model(state, 11)
@@ -229,6 +245,18 @@ def test_clinch_checks() -> None:
     far = {1: 600.0, 2: 500.0, 3: 450.0, 4: 400.0 - 2000}
     assert can_make(race(wins, far, week), 4, 2, True) is False
     assert can_miss(race(wins, points, week), 1, 2, True) is False
+
+
+def test_a_165_point_week_cannot_erase_a_200_point_lead() -> None:
+    # Team 2 can take the record spot. Falling out of the points spot takes 200.
+    wins = {1: 5.0, 2: 4.0, 3: 3.0, 4: 3.0}
+    far = {1: 500.0, 2: 480.0, 3: 300.0, 4: 300.0}
+    close = {1: 500.0, 2: 480.0, 3: 450.0, 4: 450.0}
+    week = (((1, 2), (3, 4)),)
+    standing = race(wins, far, week)
+    assert can_miss(standing, 1, 1, True) is True
+    assert can_miss(standing, 1, 1, True, spread=165) is False
+    assert can_miss(race(wins, close, week), 1, 1, True, spread=165) is True
 
 
 def test_settle_only_proves_what_is_certain() -> None:
@@ -367,6 +395,7 @@ def test_power_page() -> None:
     page = client.get("/power").get_data(as_text=True)
     assert "Schmacked Power" in page and "const WEEKS" in page and '"person": "P1"' in page
     assert "Title odds race, 2026" in page and "id=\"race-playoffs\"" in page
+    assert "slice(0, 6)" not in page and "six teams on top" not in page and "Tap a week" in page
     assert "refresh" not in page.split("<body>")[0]
     assert "What if:" not in page
     assert client.get("/power/whatif.json?week=12&pairs=1-2").status_code == 503
@@ -416,9 +445,11 @@ def main() -> None:
     test_pick_weeks_are_simulated_until_set()
     test_picks_vary_toward_weaker_teams()
     test_what_if()
+    test_live_view_keeps_the_finished_record()
     test_best_opponent_is_someone_else()
     test_rest_of_season_only_for_the_latest_week()
     test_clinch_checks()
+    test_a_165_point_week_cannot_erase_a_200_point_lead()
     test_settle_only_proves_what_is_certain()
     test_build_and_breakdown()
     test_season_from_espn()

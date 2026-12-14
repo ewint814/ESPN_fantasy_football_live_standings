@@ -21,6 +21,7 @@ from league_recap import Recap, season_counts
 from league_rules import rules_for
 from league_stats import SeasonRecord, head_to_head, stats_view
 from league_streaks import streaks_board
+from league_team import LiveTeam, team_export
 from pick_odds import PickState
 
 FORMAT_VERSION = 1
@@ -642,6 +643,36 @@ def _team_live(src: Sources, person: str) -> dict[str, Any]:
     return {"year": src.nfl_year, "week": src.week, "teams": teams}
 
 
+def _team_page_live(src: Sources) -> tuple[LiveTeam, ...]:
+    if src.current is None:
+        return ()
+    return tuple(
+        LiveTeam(team.person, team.name, team.wins, team.losses, team.ties, team.points_for)
+        for team in src.current.teams
+    )
+
+
+def _team_page_league(src: Sources) -> Any:
+    profiles = (src.players or {}).get("profiles") or {}
+    recaps = [recap for recap in src.recaps.values() if recap is not None]
+    return team_export(
+        src.records,
+        active=src.active,
+        live=_team_page_live(src),
+        year=src.nfl_year,
+        recaps=recaps,
+        profiles=profiles,
+        titles=src.titles,
+    )
+
+
+def _team_page_one(src: Sources, person: str) -> Any:
+    board = _team_page_league(src)
+    if isinstance(board, list):
+        return next((row for row in board if row.get("person") == person), {})
+    return board
+
+
 def _same(build: Callable[[Sources], Any]) -> Callable[[Sources, str], Any]:
     """League-wide boards: a team file gets them whole, for comparison."""
     return lambda src, _person: build(src)
@@ -765,6 +796,18 @@ SECTIONS: tuple[Section, ...] = (
         _team_players,
     ),
     Section("live", "dashboard", "This week's live scores and projections.", _live, _team_live),
+    Section(
+        "team_page",
+        "team",
+        "One manager's page: this season's team name, record and points when the league "
+        "is loaded, career record, titles and playoff trips, and the last finished season. "
+        "Recap counts are this season's finished weeks. Rivals are head-to-head against the "
+        "current league, split into all, regular, winners and losers. Edges are how opponents "
+        "score against him in the regular season; plus means more than they usually do. "
+        "Players are his top scorers. A dash in years means that player is outside the short list.",
+        _team_page_league,
+        _team_page_one,
+    ),
 )
 
 

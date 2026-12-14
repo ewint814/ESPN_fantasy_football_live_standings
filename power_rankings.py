@@ -31,7 +31,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
-from clinch import SOLVE_SECONDS, Race, can_make, can_miss
+from clinch import REALISTIC_SWING, SOLVE_SECONDS, Race, can_make, can_miss
 from league_rules import Rules, rules_for
 from pick_odds import PICK_WEEKS, pick_order
 
@@ -168,6 +168,8 @@ class Row:
     # "in" / "out" when mathematically settled, otherwise None.
     playoffs_settled: str | None = None
     bye_settled: str | None = None
+    # Every simulation made the playoffs, and a miss needs more than a 165-point week.
+    playoffs_full: bool = False
 
 
 @dataclass(frozen=True)
@@ -591,6 +593,22 @@ def week_view(
     record = records(season, rules, upto)
     seconds = SOLVE_SECONDS if upto == season.played else EARLIER_SOLVE_SECONDS
     settled = settle(season, upto, point.odds, seconds) if exact else {}
+    full: set[int] = set()
+    if exact:
+        record_spots = (
+            5 if rules.points_seed and rules.playoff_teams == 6 else rules.playoff_teams
+        )
+        points_spot = record_spots != rules.playoff_teams
+        race = _race(season, upto)
+        if race.weeks:
+            for team, chance in point.odds.items():
+                if chance.playoffs != 1 or settled.get(team, (None, None))[0] == "in":
+                    continue
+                if (
+                    can_miss(race, team, record_spots, points_spot, seconds, REALISTIC_SWING)
+                    is False
+                ):
+                    full.add(team)
     games: dict[int, Game] = {}
     parts: dict[int, tuple[Part, Part, Part]] = {}
     if explain and before is not None and upto >= 1:
@@ -645,6 +663,7 @@ def week_view(
                 parts=parts.get(team),
                 playoffs_settled=playoffs,
                 bye_settled=bye,
+                playoffs_full=team in full,
             )
         )
     return WeekView(week=upto, spread=round(point.fit.spread, 1), rows=tuple(rows))
@@ -766,6 +785,39 @@ def load_placeholders(
     }
 
 
+def live_view(season: Season, finished: WeekView, runs: int = SIMULATIONS) -> WeekView | None:
+    """Odds if the week in progress ends at ESPN's live projections.
+
+    The record stays the last finished week. Projected points are not added to it.
+    """
+    week = season.played + 1
+    if week > season.regular_weeks or season.set_weeks < week:
+        return None
+    projections = season.projected.get(week) or {}
+    if any(team not in projections for team in season.teams):
+        return None
+    fit = model(season, season.played)
+    odds = simulate(season, season.played, fit, runs, fixed=projections)
+    order = _order(odds)
+    previous = [row.team for row in finished.rows]
+    record = records(season, rules_for(season.year), season.played)
+    rows = []
+    for place, team in enumerate(order, start=1):
+        rows.append(
+            Row(
+                team=team,
+                person=season.people[team],
+                rank=place,
+                move=previous.index(team) + 1 - place,
+                odds=odds[team],
+                record=record[team],
+                strength=round(fit.strength[team], 1),
+                previous_strength=round(fit.strength[team], 1),
+            )
+        )
+    return WeekView(week=week, spread=round(fit.spread, 1), rows=tuple(rows))
+
+
 def to_json(views: dict[int, WeekView]) -> list[dict[str, Any]]:
     """Every week's view for the page, week 0 first."""
     out = []
@@ -791,6 +843,7 @@ def to_json(views: dict[int, WeekView]) -> list[dict[str, Any]]:
                 "previous_strength": row.previous_strength,
                 "playoffs_settled": row.playoffs_settled,
                 "bye_settled": row.bye_settled,
+                "playoffs_full": row.playoffs_full,
             }
             if row.game:
                 item["game"] = {

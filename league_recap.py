@@ -15,6 +15,7 @@ from typing import Any
 
 from constants import NON_STARTER_SLOTS
 from league_moves import best_lineup
+from league_players import FIRST_WEEKLY_YEAR
 from league_rules import rules_for
 
 
@@ -376,3 +377,100 @@ def season_counts(recaps: list[Recap]) -> SeasonCounts:
     ranked = tuple(sorted(highs, key=lambda row: (-row.points, row.week)))
     floor = tuple(sorted(lows, key=lambda row: (row.points, row.week)))
     return SeasonCounts(managers, players, ranked, floor)
+
+
+def recaps_from_record(record: Any, players: Any | None = None) -> list[Recap]:
+    """Score cards from a saved season. Player of the week from 2018, when lineups start.
+
+    The saved lineups don't say who could have filled a slot, so old seasons have no bench blunder.
+    Projected points are the actual score, so the write-up doesn't invent a projection.
+    """
+    people = {int(team.team_id): str(team.person) for team in record.teams}
+    names = {
+        int(player_id): (str(name), str(position))
+        for player_id, name, position in getattr(players, "players", ()) or ()
+    }
+    starters_by_week: dict[int, list[tuple[int, int, float]]] = {}
+    if int(record.year) >= FIRST_WEEKLY_YEAR:
+        for week, team_id, player_id, slot, points in getattr(players, "weeks", ()) or ():
+            if str(slot) in NON_STARTER_SLOTS:
+                continue
+            starters_by_week.setdefault(int(week), []).append(
+                (int(team_id), int(player_id), float(points))
+            )
+    games_by_week: dict[int, list[Any]] = {}
+    for game in record.games:
+        if game.kind != "regular" or not str(game.label).startswith("Week "):
+            continue
+        try:
+            number = int(str(game.label).split()[-1])
+        except ValueError:
+            continue
+        games_by_week.setdefault(number, []).append(game)
+    regular = max((int(week.week) for week in record.weeks), default=0)
+    recaps: list[Recap] = []
+    for week in sorted(record.weeks, key=lambda item: int(item.week)):
+        sides = [
+            (people[int(team)], float(score))
+            for team, score in week.scores
+            if int(team) in people
+        ]
+        margins: list[tuple[str, str, float, float, float]] = []
+        for game in games_by_week.get(int(week.week), []):
+            home = people.get(int(game.home))
+            away = people.get(int(game.away))
+            if home is None or away is None:
+                continue
+            home_score = float(game.home_score)
+            away_score = float(game.away_score)
+            if home_score >= away_score:
+                margins.append((home, away, home_score, away_score, home_score - away_score))
+            else:
+                margins.append((away, home, away_score, home_score, away_score - home_score))
+        if len(sides) < 2 or not margins:
+            continue
+        top = max(sides, key=lambda item: item[1])
+        low = min(sides, key=lambda item: item[1])
+        blowout = max(margins, key=lambda item: item[4])
+        close = min(margins, key=lambda item: item[4])
+        cards = [
+            RecapCard("Top score", f"{top[0]} {_one(top[1])}", "Highest of the week"),
+            RecapCard("Low score", f"{low[0]} {_one(low[1])}", "Lowest of the week"),
+            RecapCard(
+                "Blowout",
+                f"{blowout[0]} by {_one(blowout[4])}",
+                f"{_one(blowout[2])}–{_one(blowout[3])} over {blowout[1]}",
+            ),
+            RecapCard(
+                "Nail-biter",
+                f"{close[0]} by {_one(close[4])}",
+                f"{_one(close[2])}–{_one(close[3])} over {close[1]}",
+            ),
+        ]
+        starters = starters_by_week.get(int(week.week), [])
+        if starters:
+            team_id, player_id, points = max(starters, key=lambda item: item[2])
+            name, position = names.get(player_id, ("Player", ""))
+            person = people.get(team_id, "")
+            cards.append(
+                RecapCard(
+                    "Player of the week",
+                    f"{name} {_one(points)}",
+                    f"{position} · {person}".strip(" ·"),
+                )
+            )
+        same = blowout[0] == close[0] and blowout[1] == close[1] and blowout[4] == close[4]
+        parts = [f"{top[0]} put up the week's best score at {_one(top[1])}."]
+        if same:
+            parts.append(f"{blowout[0]} beat {blowout[1]} by {_one(blowout[4])}.")
+        else:
+            parts.append(
+                f"{blowout[0]} ran away from {blowout[1]} by {_one(blowout[4])}, while "
+                f"{close[0]} edged {close[1]} by {_one(close[4])}."
+            )
+        parts.append(f"{low[0]} bottomed out at {_one(low[1])}.")
+        if rules_for(int(record.year)).top_half_game and int(week.week) <= regular and len(sides) >= 2:
+            ordered = sorted((score for _person, score in sides), reverse=True)
+            parts.append(f"You needed {_one(ordered[len(ordered) // 2 - 1])} for the top-half win.")
+        recaps.append(Recap(int(week.week), " ".join(parts), tuple(cards)))
+    return recaps

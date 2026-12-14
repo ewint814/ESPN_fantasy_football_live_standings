@@ -454,6 +454,7 @@
             <div class="week-pick">
                 <label for="week">After week</label>
                 <select id="week"></select>
+                {% if live %}<button type="button" class="toggle-btn" id="live-btn" aria-pressed="false">Live</button>{% endif %}
             </div>
             <p class="note" id="lead"></p>
             <div class="card">
@@ -472,7 +473,7 @@
                     <tbody id="rows"></tbody>
                 </table>
             </div>
-            <p class="fine">Arrows are the change since last week.{% if spot %} Playoffs is the top 5 plus the points spot.{% endif %} Tap a team for why. IN, BYE, and OUT only when it's certain.</p>
+            <p class="fine">Arrows are the change since last week.{% if spot %} Playoffs is the top 5 plus the points spot.{% endif %} Tap a team for why. IN, BYE, and OUT only when it's certain. 100% also shows when every simulation made it and falling out would take more than 165 points in a week.</p>
             {% if building %}<p class="fine">Still working through earlier weeks. Refresh in a few minutes for the full history.</p>{% endif %}
         </div>
 
@@ -525,6 +526,7 @@
     {% if weeks %}
     <script>
         const WEEKS = {{ weeks|tojson }};
+        const LIVE = {{ live|tojson }};
         const CALIBRATION = {{ calibration|tojson }};
         const COLORS = ['#1565c0', '#c62828', '#2e7d32', '#ef6c00', '#6a1b9a', '#00838f', '#6d4c41', '#ad1457', '#283593', '#f57f17', '#455a64', '#558b2f'];
         const byWeek = new Map(WEEKS.map((w) => [w.week, w]));
@@ -546,8 +548,8 @@
             return node;
         }
 
-        function pct(value, settled) {
-            if (settled === 'in') return '100%';
+        function pct(value, settled, full) {
+            if (settled === 'in' || full) return '100%';
             if (settled === 'out') return '0%';
             if (value >= 99.5) return '>99%';
             if (value < 0.5) return '<1%';
@@ -613,8 +615,10 @@
         }
 
         function renderRows() {
-            const view = byWeek.get(current);
-            document.getElementById('lead').textContent = current === 0
+            const view = liveOn && LIVE ? LIVE : byWeek.get(current);
+            document.getElementById('lead').textContent = liveOn && LIVE
+                ? 'Live projections for week ' + LIVE.week + '. The record is through the last finished week.'
+                : current === 0
                 ? 'Before week 1. Ranked by title odds.'
                 : 'After week ' + current + '. Ranked by title odds.';
             const body = document.getElementById('rows');
@@ -636,7 +640,7 @@
                 tr.appendChild(name);
                 for (const [field, settle] of COLUMNS) {
                     const cell = el('td', { class: 'odds' + (field === 'title' ? ' title' : '') },
-                        pct(row[field], settle(row)));
+                        pct(row[field], settle(row), field === 'playoffs' && row.playoffs_full));
                     const change = prev ? Math.round(row[field]) - Math.round(prev[field]) : 0;
                     cell.appendChild(arrow(change));
                     tr.appendChild(cell);
@@ -709,6 +713,7 @@
         }
 
         let raceField = 'title';
+        let liveOn = false;
 
         function racePct(value) {
             if (value >= 99.5 && value < 100) return '>99%';
@@ -787,9 +792,11 @@
         }
 
         function openSheet(team) {
-            const view = byWeek.get(current);
+            const view = liveOn && LIVE ? LIVE : byWeek.get(current);
             const row = view.rows.find((r) => r.team === team);
-            const prevView = byWeek.get(current - 1);
+            const prevView = liveOn && LIVE
+                ? byWeek.get(WEEKS[WEEKS.length - 1].week)
+                : byWeek.get(current - 1);
             const prev = prevView ? prevView.rows.find((r) => r.team === team) : null;
             document.getElementById('sheet-title').textContent = row.person;
             const body = document.getElementById('sheet-body');
@@ -801,8 +808,8 @@
             const facts = el('div', { class: 'facts' });
             for (const [field, settle] of COLUMNS) {
                 const label = { title: 'Title', playoffs: 'Playoffs', bye: 'Bye', top_five: 'Top 5', points_spot: '6th' }[field];
-                facts.appendChild(el('span', {}, label + ' ' + (prev ? pct(prev[field], settle(prev)) + ' → ' : '')
-                    + pct(row[field], settle(row))));
+                facts.appendChild(el('span', {}, label + ' ' + (prev ? pct(prev[field], settle(prev), field === 'playoffs' && prev.playoffs_full) + ' → ' : '')
+                    + pct(row[field], settle(row), field === 'playoffs' && row.playoffs_full)));
             }
             body.appendChild(facts);
             if (row.game && row.parts) {
@@ -878,8 +885,23 @@
 
         select.addEventListener('change', () => {
             current = Number(select.value);
+            liveOn = false;
+            const liveButton = document.getElementById('live-btn');
+            if (liveButton) {
+                liveButton.classList.remove('active');
+                liveButton.setAttribute('aria-pressed', 'false');
+            }
             render();
         });
+        const liveButton = document.getElementById('live-btn');
+        if (liveButton) {
+            liveButton.addEventListener('click', () => {
+                liveOn = !liveOn;
+                liveButton.classList.toggle('active', liveOn);
+                liveButton.setAttribute('aria-pressed', liveOn ? 'true' : 'false');
+                renderRows();
+            });
+        }
         for (const [id, field] of [['race-title', 'title'], ['race-playoffs', 'playoffs']]) {
             document.getElementById(id).addEventListener('click', () => {
                 raceField = field;

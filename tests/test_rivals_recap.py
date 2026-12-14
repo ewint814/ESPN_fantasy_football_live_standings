@@ -8,9 +8,16 @@ from typing import Any
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from league_recap import dump_recaps, load_recaps, season_counts, week_complete, week_recap
+from league_recap import (
+    dump_recaps,
+    load_recaps,
+    recaps_from_record,
+    season_counts,
+    week_complete,
+    week_recap,
+)
 from league_rivals import matchup_weeks, rivals_json
-from league_stats import GameRecord, SeasonRecord, TeamRecord
+from league_stats import GameRecord, SeasonRecord, TeamRecord, WeekScores
 
 
 def player(
@@ -263,6 +270,27 @@ def test_season_picker_sits_above_the_latest_week() -> None:
     assert ">Season recap</h2>" in opened
 
 
+def test_old_seasons_rebuild_from_scores_and_2018_lineups() -> None:
+    teams = (
+        TeamRecord(1, "A", "Ann", 1, 0, 0, 100.0),
+        TeamRecord(2, "B", "Bob", 0, 1, 0, 80.0),
+    )
+    games = (GameRecord("regular", "Week 1", 1, 2, 100.0, 80.0),)
+    weeks = (WeekScores(1, ((1, 100.0), (2, 80.0))),)
+    early = recaps_from_record(SeasonRecord(2011, teams, games, weeks))
+    assert early[0].cards[0].big.startswith("Ann 100.0")
+    assert all(card.label != "Player of the week" for card in early[0].cards)
+    assert "beating ESPN" not in early[0].summary
+    players = SimpleNamespace(
+        players=((9, "Star", "RB"),),
+        weeks=((1, 1, 9, "RB", 40.0), (1, 1, 8, "BE", 90.0)),
+    )
+    later = recaps_from_record(SeasonRecord(2018, teams, games, weeks), players)
+    potw = [card for card in later[0].cards if card.label == "Player of the week"]
+    assert len(potw) == 1 and potw[0].big.startswith("Star 40.0")
+    assert all(card.label != "Bench blunder" for card in later[0].cards)
+
+
 def test_recap_snapshot_round_trip() -> None:
     lineup = [player("A", "WR", 10), player("Bench", "BE", 30)]
     other = [player("B", "WR", 4)]
@@ -286,6 +314,7 @@ def main() -> None:
     test_recap_cards_and_legal_bench_blunder()
     test_season_counts_add_up_the_weekly_cards()
     test_season_picker_sits_above_the_latest_week()
+    test_old_seasons_rebuild_from_scores_and_2018_lineups()
     test_two_week_recap_scores_the_week_alone_and_old_years_skip_top_half()
     test_recap_snapshot_round_trip()
     test_week_complete_waits_for_live_starters()

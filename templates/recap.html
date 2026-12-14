@@ -225,8 +225,16 @@
         </div>
 
     <div class="container">
-        {% if weeks %}
+        {% if weeks or (years|default([])|length > 1) %}
         <form class="week-pick" method="get" action="/recap">
+            {% if years|default([])|length > 1 %}
+            <select name="year" id="recap-year" aria-label="Year">
+                {% for item in years|reverse %}
+                <option value="{{ item }}"{% if item == year %} selected{% endif %}>{{ item }}</option>
+                {% endfor %}
+            </select>
+            {% endif %}
+            {% if weeks %}
             <h2 id="recap-title">{% if season_on %}Season recap{% else %}Week {{ week }} recap{% endif %}</h2>
             <select name="week" id="recap-week" aria-label="Recap">
                 <option value="season"{% if season_on %} selected{% endif %}>Season recap</option>
@@ -235,6 +243,7 @@
                 {% endfor %}
             </select>
             <noscript><button type="submit">Go</button></noscript>
+            {% endif %}
         </form>
         {% endif %}
         {% for item in recaps|default([]) %}
@@ -262,7 +271,7 @@
         <div id="season-recap"{% if not season_on %} hidden{% endif %}>
             {% if record_marks and record_marks.marks %}
             <p class="note">Regular-season games. A playoff game would be its own line.</p>
-            {% for group, heading in (('broken', 'Record broken'), ('tied', 'Tied'), ('close', 'Close'), ('open', 'Still open')) %}
+            {% for group, heading in (('broken', 'Record broken'), ('tied', 'Tied'), ('close', 'Close'), ('open', 'Record watch')) %}
             {% set rows = record_marks.marks|selectattr('group', 'equalto', group)|list %}
             {% if rows %}
             <div class="group">{{ heading }}</div>
@@ -394,7 +403,15 @@
         (function () {
             var form = document.querySelector(".week-pick");
             var select = document.getElementById("recap-week");
+            var yearSelect = document.getElementById("recap-year");
             var title = document.getElementById("recap-title");
+            function recapUrl(week) {
+                var year = yearSelect ? yearSelect.value : "";
+                return "/recap?" + (year ? "year=" + year + "&" : "") + "week=" + week;
+            }
+            if (yearSelect && form) {
+                yearSelect.addEventListener("change", function () { form.submit(); });
+            }
             if (!form || !select) return;
             function weekValue() {
                 var query = new URLSearchParams(location.search).get("week");
@@ -419,7 +436,7 @@
                     return;
                 }
                 show(select.value);
-                history.pushState(null, "", "/recap?week=" + select.value);
+                history.pushState(null, "", recapUrl(select.value));
             });
             window.addEventListener("popstate", function () {
                 var value = weekValue();

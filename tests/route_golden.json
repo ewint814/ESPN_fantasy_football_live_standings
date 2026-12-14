@@ -378,7 +378,7 @@
       "location": "",
       "method": "GET",
       "path": "/",
-      "sha256": "e81f077827bbf9791272cf9558e03606302a74526369c35b7cf11400dc376bae",
+      "sha256": "0324cb9e0b270c64c565a8d1b9b179c767996be3fff110cb58a4a8791810910c",
       "status": 200,
       "vary": "",
       "www_authenticate": ""
@@ -513,7 +513,7 @@
       "location": "",
       "method": "GET",
       "path": "/recap",
-      "sha256": "d374aa01cd11aa542b545c33ae50434a436a6e523ecf2750811950a217a93b3a",
+      "sha256": "832c1d2d29167d4f2ee03c83b30e080a2e0dc70626c521d36519d62fa87c59c3",
       "status": 200,
       "vary": "",
       "www_authenticate": ""
@@ -528,7 +528,7 @@
       "location": "",
       "method": "GET",
       "path": "/recap?week=1",
-      "sha256": "d374aa01cd11aa542b545c33ae50434a436a6e523ecf2750811950a217a93b3a",
+      "sha256": "832c1d2d29167d4f2ee03c83b30e080a2e0dc70626c521d36519d62fa87c59c3",
       "status": 200,
       "vary": "",
       "www_authenticate": ""
@@ -618,7 +618,7 @@
       "location": "",
       "method": "GET",
       "path": "/power",
-      "sha256": "1a145bfef61b09683064c02c06efdc2142ac8e4313469364119c13818c89fce1",
+      "sha256": "48234069f52bc403843cb7d67f131265f99e91acb8ed11a468a16c5f18ccb680",
       "status": 200,
       "vary": "",
       "www_authenticate": ""

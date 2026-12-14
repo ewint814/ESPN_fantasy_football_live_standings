@@ -37,8 +37,9 @@ Events, no page reloads. Private league. Phone-first UI.
 - The standings page is a light table with exactly two tabs: Current Standings,
   Live Projections. Don't add a tab there. Other features are their own pages.
   It opens on the full row. One underlined Points control, under the tabs, collapses
-  that tab to the points line. Each tab keeps its own choice for the visit. Don't put
-  the two-button switch back.
+  that tab to the points line. The underline is the site link blue (`#1565c0`).
+  Each tab keeps its own choice for the visit. Don't put the tooltip or the
+  two-button switch back.
 - Phone layout matters: rows stack, no mid-word breaks on player names or kickoffs.
 - "Currently playing" comes from the ESPN NFL scoreboard + Sleeper live flags —
   not ESPN fantasy's `game_played` heuristic. Overtime counts as playing until final.
@@ -62,9 +63,15 @@ Events, no page reloads. Private league. Phone-first UI.
   per opponent. More draws steady the tenths of a percent. They do not change the model.
   Leave the calibration chart as the record of 2019–2025. Don't retune from it without
   refitting on the historical seasons.
+- Playoff odds: above 99% means a simulation missed. 100% means every one of the
+  20,000 made it and falling out would take more than 165 points in a week.
+  IN and OUT stay on the 0-to-1000 check.
 - Only the latest week splits a move into the team's own game, everyone else's games,
   and the strength update. Earlier weeks are the odds, so the title chart can fill in
-  through the last finished week. A week still being played waits until it finishes.
+  through the last finished week. The chart draws every manager. Tapping a week shows
+  that week. A week still being played waits until it finishes on the published table.
+  Live is a separate view on that same 30-minute pass, with this week's ESPN
+  projections pinned. The record stays the last finished week. Live does not print IN.
 - `PICK_TEMPERATURE` is fit on the league's real picks. Refit it when a season's pick
   weeks finish. Season rules stay in `league_rules.py`. Don't put the year list back
   on the power page.
@@ -73,10 +80,14 @@ Events, no page reloads. Private league. Phone-first UI.
   since the playoffs became six teams. Keep the back-to-2011 line, with the year on
   the old mark. Don't title a record "best since 2021". A playoff game is its own
   line. Don't add a "someone could score 200" line; that is true every week.
-- Finished recap weeks live in `recap_snapshot.json`. A deploy reads that file and asks ESPN
-  only for a week that is not in it. Saved weeks are re-checked in the background, one week
-  at a time, about every 6 hours, so a corrected score can replace the saved copy. After a
-  new week finishes, commit the file the running site wrote so the next deploy keeps it.
+  An open record is labeled Record watch.
+- Finished recap weeks for this season live in `recap_snapshot.json`. A deploy reads that
+  file and asks ESPN only for a week that is not in it. Saved weeks are re-checked in the
+  background, one week at a time, about every 6 hours, so a corrected score can replace
+  the saved copy. After a new week finishes, commit the file the running site wrote so
+  the next deploy keeps it. Past years on `/recap` are rebuilt from `history_snapshot.json`
+  (scores from 2011) and `players_snapshot.json` (player of the week from 2018). Those
+  rebuilt weeks have no bench blunder.
 
 ## League rules
 

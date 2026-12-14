@@ -7,13 +7,14 @@ from typing import Any
 
 from flask import Flask, Response, jsonify, render_template, request
 
-from espn_history import dump_snapshot
+from espn_history import _person, dump_snapshot
 from league_badges import BadgeStatus, badge_board, finish_chart
 from league_history import finishes, season_views
 from league_moves import dump_moves, moves_view
 from league_rivals import BOX_SCORE_FIRST_YEAR, matchup_weeks, rivals_json, weeks_to_dict
 from league_stats import stats_view
 from league_streaks import SHOWN_STREAKS, streaks_board
+from league_team import live_from_teams, team_page
 
 logger = logging.getLogger(__name__)
 
@@ -120,6 +121,33 @@ def register_league(app: Flask, tracker: Any) -> None:
     @app.route("/history")
     def history() -> str:
         return _history_body(tracker)
+
+    @app.route("/team")
+    def team() -> str:
+        league = tracker.league
+        clubs = getattr(league, "teams", None) if league is not None else None
+        year = int(tracker.nfl_year)
+        with tracker.recap_lock:
+            recaps = [
+                recap
+                for (season, _week), recap in tracker.recaps.items()
+                if season == year and recap is not None
+            ]
+        profiles = (tracker._players_view() or {}).get("profiles") or {}
+        page = team_page(
+            tracker.espn_records,
+            person=request.args.get("p", "").strip(),
+            active=tracker._active_owners(finishes(tracker.espn_titles)),
+            live=live_from_teams(clubs, _person) if clubs else (),
+            year=year,
+            recaps=recaps,
+            profiles=profiles,
+            titles=tracker.espn_titles,
+            kind=request.args.get("kind", "overall"),
+            sort=request.args.get("sort", "points"),
+            more=request.args.get("more") == "1",
+        )
+        return render_template("team.html", page=page)
 
     @app.route("/badges")
     def badges() -> str:

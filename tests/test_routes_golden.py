@@ -186,6 +186,8 @@ def _routes(tracker: appmod.FantasyTracker) -> list[dict[str, Any]]:
         "/power/whatif.json?week=12&pairs=1-2,3-4",
         "/drafts",
         "/players",
+        "/team",
+        "/team?p=Joe&kind=regular&sort=years&more=1",
         "/players/profiles.json",
         "/players/data.json",
         "/byollm",

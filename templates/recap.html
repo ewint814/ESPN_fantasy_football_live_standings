@@ -407,7 +407,7 @@
         {% endif %}
         {% if ranks %}
         <p class="rank-switch" id="rank-switch"{% if season_on %} hidden{% endif %}>
-            <button type="button" id="rank-pool" class="rank-pool">Since 2011</button>
+            <button type="button" id="rank-pool" class="rank-pool">Show since 2018</button>
         </p>
         {% endif %}
         {% for item in recaps|default([]) %}
@@ -734,7 +734,7 @@
                 return button.getAttribute(since ? "data-since" : "data-all") || "";
             }
             function paint() {
-                pool.textContent = since ? "Since 2018" : "Since 2011";
+                pool.textContent = since ? "Show since 2011" : "Show since 2018";
                 document.querySelectorAll("button.rank").forEach(function (button) {
                     var text = textFor(button);
                     button.hidden = !text;

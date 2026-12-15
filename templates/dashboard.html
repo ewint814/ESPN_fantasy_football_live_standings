@@ -524,7 +524,7 @@
             const points = rowMode[currentView] === 'points';
             const button = document.getElementById('rowModeBtn');
             if (!button) return;
-            button.textContent = points ? 'Detail' : 'Short';
+            button.textContent = points ? 'Show detail' : 'Show short';
             button.dataset.tip = points
                 ? 'Show who is playing and who is left'
                 : 'Show how many are playing, and how many are left';
@@ -787,7 +787,7 @@
             <button id="projectedBtn" class="toggle-btn" onclick="showProjected()">Live Projections</button>
         </div>
         <div class="density">
-            <button type="button" id="rowModeBtn" class="density-btn" aria-pressed="false" onclick="toggleRowMode()">Short</button>
+            <button type="button" id="rowModeBtn" class="density-btn" aria-pressed="false" onclick="toggleRowMode()">Show short</button>
         </div>
 
         <div id="currentStandings" class="standings-table">

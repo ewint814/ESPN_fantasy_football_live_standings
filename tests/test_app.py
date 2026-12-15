@@ -173,8 +173,8 @@ def test_points_counts() -> bool:
         scores[1]["yet_to_play_details"] = []
         html = _render_scores(scores)
         assert html.count('class="toggle-btn') == 2
-        assert 'id="rowModeBtn"' in html and ">Short</button>" in html
-        assert "points ? 'Detail' : 'Short'" in html
+        assert 'id="rowModeBtn"' in html and ">Show short</button>" in html
+        assert "points ? 'Show detail' : 'Show short'" in html
         assert "data-tip" not in html and "#1565c0" in html
         assert 'id="pointsBtn"' not in html and 'id="fullBtn"' not in html
         assert 'id="currentStandings" class="standings-table"' in html

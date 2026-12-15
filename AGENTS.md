@@ -36,9 +36,10 @@ Events, no page reloads. Private league. Phone-first UI.
 - A Light / Dark switch at the top forces a color and remembers it in the browser. Until it is used, the page follows the phone.
 - The standings page is a light table with exactly two tabs: Current Standings,
   Live Projections. Don't add a tab there. Other features are their own pages.
-  It opens on the full row. One underlined Short control, under the tabs, collapses
+  It opens on the full row. One underlined Show short control, under the tabs, collapses
   that tab to how many are playing and how many are left. On that short row the
-  word is Detail. The underline is the site link blue (`#1565c0`).
+  words are Show detail. Light mode underlines in the site link blue (`#1565c0`).
+  Dark mode underlines in white (`#f2f2f2`), same as the other links.
   Each tab keeps its own choice for the visit. Don't put the tooltip or the
   two-button switch back.
 - Phone layout matters: rows stack, no mid-word breaks on player names or kickoffs.
@@ -83,7 +84,8 @@ Events, no page reloads. Private league. Phone-first UI.
   the old mark. Don't title a record "best since 2021". A playoff game is its own
   line. Don't add a "someone could score 200" line; that is true every week.
   A week card still says Record broken, Close, or Record watch. The season list does not.
-  It is Person, Week, or List. The underlined word is the one on, in the site link blue.
+  It is Person, Week, or List. The underlined word is the one on. Light mode uses the
+  site link blue (`#1565c0`). Dark mode uses white (`#f2f2f2`), same as the other links.
   The bold line is the record. The result sits under it. A one-week mark sits on that week.
   A season-long mark sits under Season. A tap opens the old mark. Don't put the status cards back.
 - Finished recap weeks for this season live in `recap_snapshot.json`. A deploy reads that
@@ -96,7 +98,9 @@ Events, no page reloads. Private league. Phone-first UI.
   Player of the week on the season page is chips. The name keeps the count, then
   Week 2 · 42.5 · Yossi. A chip stays on one line.
   Each week card except the bench blunder has its place in the corner, like 68/202.
-  Since 2011 is every regular-season week. Since 2018 is the other total. A tap opens the list.
+  Since 2011 is every regular-season week. Since 2018 is the other total.
+  The control says Show since 2018 while Since 2011 is on, and Show since 2011 while
+  Since 2018 is on. A tap on the corner opens the list.
 - Team (`/team`, `league_team.py`) is one manager under History: this season's recap counts,
   the record against each rival, and the players he has started.
 

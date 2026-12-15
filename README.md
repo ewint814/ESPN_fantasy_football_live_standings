@@ -6,7 +6,7 @@ The page follows the phone until you use the Light / Dark switch at the top. Tha
 
 Five items sit in a bar at the bottom. The selected one is gold.
 
-- **Top Six** opens the standings page. That page has two tabs: **Current Standings** and **Live Projections**. It opens on the full row. **Points**, under the tabs, collapses that tab to how many are playing and how many are left. It is underlined in the site's link blue. Each tab keeps its own choice until you leave.
+- **Top Six** opens the standings page. That page has two tabs: **Current Standings** and **Live Projections**. It opens on the full row. **Short**, under the tabs, collapses that tab to how many are playing and how many are left. On that short row the word is **Detail**. It is underlined in the site's link blue. Each tab keeps its own choice until you leave.
 - **Recap** opens the finished-week recap.
 - **Rankings** opens the rankings page. Tap it again for Rankings and Picks. What-if is on the Picks page.
 - **History** opens the history page. Tap it again for History, Head to head, Rivals, Moves, Drafts, and Players.

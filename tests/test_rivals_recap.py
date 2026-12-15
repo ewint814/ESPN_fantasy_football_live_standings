@@ -8,7 +8,10 @@ from typing import Any
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+from espn_history import load_snapshot
+from league_players import load_players_snapshot
 from league_recap import (
+    build_ranks,
     dump_recaps,
     load_recaps,
     recaps_from_record,
@@ -262,7 +265,7 @@ def test_season_picker_sits_above_the_latest_week() -> None:
     assert 'data-type="num"' in page
     assert "Week's biggest blowout" in page
     assert "Week's closest win" in page
-    assert "Week 12, 40.0" in page
+    assert "Week 12, 40.0, Ann" in page
     assert "Highest score each week" in page
     assert "Lowest score each week" in page
     assert 'id="season-recap" hidden' in page
@@ -282,13 +285,61 @@ def test_old_seasons_rebuild_from_scores_and_2018_lineups() -> None:
     assert all(card.label != "Player of the week" for card in early[0].cards)
     assert "beating ESPN" not in early[0].summary
     players = SimpleNamespace(
-        players=((9, "Star", "RB"),),
-        weeks=((1, 1, 9, "RB", 40.0), (1, 1, 8, "BE", 90.0)),
+        players=((9, "Star", "RB"), (8, "Backup", "RB"), (7, "Kicker", "K")),
+        weeks=(
+            (1, 1, 9, "RB", 40.0),
+            (1, 1, 8, "BE", 55.0),
+            (1, 1, 7, "BE", 90.0),
+        ),
+        slots=(("RB", 1), ("K", 1), ("BE", 2)),
     )
     later = recaps_from_record(SeasonRecord(2018, teams, games, weeks), players)
     potw = [card for card in later[0].cards if card.label == "Player of the week"]
     assert len(potw) == 1 and potw[0].big.startswith("Star 40.0")
-    assert all(card.label != "Bench blunder" for card in later[0].cards)
+    blunder = [card for card in later[0].cards if card.label == "Bench blunder"]
+    assert len(blunder) == 1 and blunder[0].big == "Ann left 15.0 on the bench"
+    assert "Backup (RB) scored 55.0" in blunder[0].small
+    assert "Kicker" not in blunder[0].small
+
+
+def _two_team_year(year: int, high: float, low: float) -> SeasonRecord:
+    teams = (
+        TeamRecord(1, "A", "Ann", 1, 0, 0, high),
+        TeamRecord(2, "B", "Bob", 0, 1, 0, low),
+    )
+    games = (GameRecord("regular", "Week 1", 1, 2, high, low),)
+    weeks = (WeekScores(1, ((1, high), (2, low))),)
+    return SeasonRecord(year, teams, games, weeks)
+
+
+def test_corner_rank_uses_every_regular_week_and_since_2018() -> None:
+    ranks = build_ranks({2011: _two_team_year(2011, 100, 40), 2018: _two_team_year(2018, 150, 90)}, {}, {})
+    assert ranks is not None
+    later = ranks.spot(2018, 1, "Top score")
+    early = ranks.spot(2011, 1, "Top score")
+    assert later is not None and later.all_text == "1/2" and later.since_text == "1/1"
+    assert early is not None and early.all_text == "2/2" and early.since_text == ""
+    assert ranks.spot(2011, 1, "Bench blunder") is None
+    low = ranks.spot(2011, 1, "Low score")
+    assert low is not None and low.all_text == "1/2"
+
+
+def test_saved_week_12_matches_the_corner() -> None:
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    with open(os.path.join(root, "history_snapshot.json"), encoding="utf-8") as handle:
+        _titles, records = load_snapshot(handle.read())
+    with open(os.path.join(root, "players_snapshot.json"), encoding="utf-8") as handle:
+        players = load_players_snapshot(handle.read())
+    with open(os.path.join(root, "recap_snapshot.json"), encoding="utf-8") as handle:
+        saved = load_recaps(handle.read())
+    ranks = build_ranks(records, players, saved)
+    assert ranks is not None
+    high = ranks.spot(2026, 12, "Top score")
+    blowout = ranks.spot(2026, 12, "Blowout")
+    player_rank = ranks.spot(2026, 12, "Player of the week")
+    assert high is not None and high.all_text == "68/202" and high.since_text == "49/118"
+    assert blowout is not None and blowout.all_text == "73/202"
+    assert player_rank is not None and player_rank.all_text == "14/118"
 
 
 def test_recap_snapshot_round_trip() -> None:
@@ -314,6 +365,8 @@ def main() -> None:
     test_recap_cards_and_legal_bench_blunder()
     test_season_counts_add_up_the_weekly_cards()
     test_season_picker_sits_above_the_latest_week()
+    test_corner_rank_uses_every_regular_week_and_since_2018()
+    test_saved_week_12_matches_the_corner()
     test_old_seasons_rebuild_from_scores_and_2018_lineups()
     test_two_week_recap_scores_the_week_alone_and_old_years_skip_top_half()
     test_recap_snapshot_round_trip()

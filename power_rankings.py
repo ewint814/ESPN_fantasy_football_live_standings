@@ -726,6 +726,7 @@ def season_from_league(
 ) -> Season:
     """This season from ESPN, through the ``finished`` weeks.
 
+    A finished week whose schedule total is still 0 uses that week's box score.
     A week in ``placeholders`` whose ESPN matchups differ from it has its picks entered."""
     regular = int(league.settings.reg_season_count)
     teams = list(league.teams)
@@ -740,18 +741,34 @@ def season_from_league(
                 pairs.add((low, high))
         schedule.append(tuple(sorted(pairs)))
     played = min(finished, regular)
-    scores = tuple(
-        {int(team.team_id): float(team.scores[index] or 0) for team in teams}
-        for index in range(played)
-    )
     projected: dict[int, dict[int, float]] = {}
+    score_rows: list[dict[int, float]] = []
     for week in range(1, min(played + 1, regular) + 1):
+        week_scores = (
+            {int(team.team_id): float(team.scores[week - 1] or 0) for team in teams}
+            if week <= played
+            else None
+        )
         week_projection: dict[int, float] = {}
+        totals: dict[int, float] = {}
         for box in boxes(week):
-            if box.home_team and box.away_team:
-                week_projection[int(box.home_team.team_id)] = float(box.home_projected or 0)
-                week_projection[int(box.away_team.team_id)] = float(box.away_projected or 0)
+            home = getattr(box, "home_team", None)
+            away = getattr(box, "away_team", None)
+            if not home or not away:
+                continue
+            home_id = int(home.team_id)
+            away_id = int(away.team_id)
+            week_projection[home_id] = float(box.home_projected or 0)
+            week_projection[away_id] = float(box.away_projected or 0)
+            totals[home_id] = float(getattr(box, "home_score", 0) or 0)
+            totals[away_id] = float(getattr(box, "away_score", 0) or 0)
+        if week_scores is not None:
+            for team_id, score in week_scores.items():
+                if score == 0 and totals.get(team_id):
+                    week_scores[team_id] = totals[team_id]
+            score_rows.append(week_scores)
         projected[week] = week_projection
+    scores = tuple(score_rows)
     return Season(
         year=int(league.year),
         people={int(team.team_id): person(team) for team in teams},

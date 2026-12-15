@@ -15,7 +15,7 @@ from typing import Any
 
 from constants import NON_STARTER_SLOTS
 from league_moves import best_lineup
-from league_players import FIRST_WEEKLY_YEAR
+from league_players import FIRST_WEEKLY_YEAR, _eligible
 from league_rules import rules_for
 
 
@@ -379,25 +379,76 @@ def season_counts(recaps: list[Recap]) -> SeasonCounts:
     return SeasonCounts(managers, players, ranked, floor)
 
 
+@dataclass(frozen=True)
+class _SavedPlayer:
+    name: str
+    position: str
+    slot: str
+    points: float
+
+
+def _saved_blunder(
+    rows: list[_SavedPlayer], slot_counts: dict[str, int]
+) -> tuple[float, _SavedPlayer, _SavedPlayer] | None:
+    """The live blunder, from a saved lineup. Position stands in for ESPN's eligible slots."""
+    starters = [row for row in rows if row.slot and row.slot not in NON_STARTER_SLOTS]
+    if not starters:
+        return None
+    slots = dict(Counter(row.slot for row in starters))
+    pool: list[tuple[tuple[str, ...], float]] = []
+    for row in rows:
+        if row.slot in ("IR", "IR+"):
+            continue
+        eligible = _eligible(row.position, slot_counts)
+        if not eligible and row.slot in slots:
+            eligible = (row.slot,)
+        pool.append((eligible, row.points))
+    left = round(best_lineup(pool, slots) - sum(row.points for row in starters), 2)
+    swap: tuple[float, _SavedPlayer, _SavedPlayer] | None = None
+    for bench in rows:
+        if bench.slot != "BE" or not bench.name:
+            continue
+        eligible = _eligible(bench.position, slot_counts)
+        for starter in starters:
+            gain = bench.points - starter.points
+            if (
+                starter.name
+                and starter.slot in eligible
+                and gain > 0
+                and (swap is None or gain > swap[0])
+            ):
+                swap = (gain, bench, starter)
+    if swap is None or left <= 0:
+        return None
+    return left, swap[1], swap[2]
+
+
 def recaps_from_record(record: Any, players: Any | None = None) -> list[Recap]:
     """Score cards from a saved season. Player of the week from 2018, when lineups start.
 
-    The saved lineups don't say who could have filled a slot, so old seasons have no bench blunder.
-    Projected points are the actual score, so the write-up doesn't invent a projection.
+    From 2018 the saved slot and position rebuild the bench blunder. Before that, the
+    lineup is not saved. Projected points are the actual score, so the write-up doesn't
+    invent a projection.
     """
     people = {int(team.team_id): str(team.person) for team in record.teams}
     names = {
         int(player_id): (str(name), str(position))
         for player_id, name, position in getattr(players, "players", ()) or ()
     }
+    slot_counts = {
+        str(slot): int(count) for slot, count in getattr(players, "slots", ()) or ()
+    }
+    roster_by_week: dict[int, dict[int, list[_SavedPlayer]]] = {}
     starters_by_week: dict[int, list[tuple[int, int, float]]] = {}
     if int(record.year) >= FIRST_WEEKLY_YEAR:
         for week, team_id, player_id, slot, points in getattr(players, "weeks", ()) or ():
-            if str(slot) in NON_STARTER_SLOTS:
-                continue
-            starters_by_week.setdefault(int(week), []).append(
-                (int(team_id), int(player_id), float(points))
-            )
+            name, position = names.get(int(player_id), ("", ""))
+            row = _SavedPlayer(name, position, str(slot), float(points))
+            roster_by_week.setdefault(int(week), {}).setdefault(int(team_id), []).append(row)
+            if str(slot) not in NON_STARTER_SLOTS:
+                starters_by_week.setdefault(int(week), []).append(
+                    (int(team_id), int(player_id), float(points))
+                )
     games_by_week: dict[int, list[Any]] = {}
     for game in record.games:
         if game.kind != "regular" or not str(game.label).startswith("Week "):
@@ -459,6 +510,24 @@ def recaps_from_record(record: Any, players: Any | None = None) -> list[Recap]:
                     f"{position} · {person}".strip(" ·"),
                 )
             )
+        found: tuple[float, _SavedPlayer, _SavedPlayer, str] | None = None
+        for team_id, roster in roster_by_week.get(int(week.week), {}).items():
+            blunder = _saved_blunder(roster, slot_counts)
+            person_name = people.get(team_id, "")
+            if blunder is not None and person_name and (found is None or blunder[0] > found[0]):
+                found = (blunder[0], blunder[1], blunder[2], person_name)
+        if found is not None:
+            left, bench, starter, person_name = found
+            cards.append(
+                RecapCard(
+                    "Bench blunder",
+                    f"{person_name} left {_one(left)} on the bench",
+                    f"{bench.name} ({bench.position}) scored {_one(bench.points)} on the bench "
+                    f"while {starter.name} ({starter.position}) started and scored "
+                    f"{_one(starter.points)}",
+                    wide=True,
+                )
+            )
         same = blowout[0] == close[0] and blowout[1] == close[1] and blowout[4] == close[4]
         parts = [f"{top[0]} put up the week's best score at {_one(top[1])}."]
         if same:
@@ -474,3 +543,198 @@ def recaps_from_record(record: Any, players: Any | None = None) -> list[Recap]:
             parts.append(f"You needed {_one(ordered[len(ordered) // 2 - 1])} for the top-half win.")
         recaps.append(Recap(int(week.week), " ".join(parts), tuple(cards)))
     return recaps
+
+
+# Corner rank on a week card. Since 2011 is every regular-season week. Since 2018
+# is the lineup era. The bench blunder has no rank.
+_RANKED = (
+    ("Top score", "high", "Highest score each week", True),
+    ("Low score", "low", "Lowest score each week", False),
+    ("Blowout", "blowout", "Biggest blowout each week", True),
+    ("Nail-biter", "closest", "Closest game each week", False),
+    ("Player of the week", "player", "Player of the week", True),
+)
+
+
+@dataclass(frozen=True)
+class RankSpot:
+    kind: str
+    all_text: str
+    since_text: str
+
+
+@dataclass(frozen=True)
+class RecapRanks:
+    spots: dict[str, RankSpot]
+    boards: dict[str, Any]
+
+    def spot(self, year: int, week: int, label: str) -> RankSpot | None:
+        return self.spots.get(f"{int(year)}-{int(week)}-{label}")
+
+
+@dataclass(frozen=True)
+class _Raw:
+    year: int
+    week: int
+    value: float
+    who: str
+
+
+def _week_number(label: str) -> int | None:
+    parts = label.split()
+    if len(parts) >= 2 and parts[0] == "Week" and parts[-1].isdigit():
+        return int(parts[-1])
+    return None
+
+
+def _ranked(rows: list[_Raw], higher: bool) -> list[dict[str, Any]]:
+    ordered = sorted(
+        rows,
+        key=lambda row: ((-row.value if higher else row.value), row.year, row.week, row.who),
+    )
+    ranked: list[dict[str, Any]] = []
+    place = 1
+    for index, row in enumerate(ordered):
+        if index == 0 or row.value != ordered[index - 1].value:
+            place = index + 1
+        ranked.append(
+            {
+                "place": place,
+                "value": row.value,
+                "who": row.who,
+                "when": f"{row.year} week {row.week}",
+                "key": f"{row.year}-{row.week}",
+            }
+        )
+    return ranked
+
+
+def _team_weeks(record: Any) -> dict[str, dict[tuple[int, int], _Raw]]:
+    people = {int(team.team_id): str(team.person) for team in record.teams}
+    games: dict[int, list[Any]] = {}
+    for game in record.games:
+        if game.kind != "regular":
+            continue
+        number = _week_number(str(game.label))
+        if number is not None:
+            games.setdefault(number, []).append(game)
+    year = int(record.year)
+    found: dict[str, dict[tuple[int, int], _Raw]] = {
+        "high": {},
+        "low": {},
+        "blowout": {},
+        "closest": {},
+    }
+    for week in record.weeks:
+        number = int(week.week)
+        scores = [
+            (people[int(team)], float(score))
+            for team, score in week.scores
+            if int(team) in people
+        ]
+        if len(scores) < 2 or max(score for _person, score in scores) <= 0:
+            continue
+        margins: list[tuple[str, float]] = []
+        for game in games.get(number, []):
+            home = people.get(int(game.home))
+            away = people.get(int(game.away))
+            if home is None or away is None:
+                continue
+            home_score = float(game.home_score)
+            away_score = float(game.away_score)
+            if home_score >= away_score:
+                margins.append((home, home_score - away_score))
+            else:
+                margins.append((away, away_score - home_score))
+        if not margins:
+            continue
+        key = (year, number)
+        top = max(scores, key=lambda item: item[1])
+        bottom = min(scores, key=lambda item: item[1])
+        widest = max(margins, key=lambda item: item[1])
+        nearest = min(margins, key=lambda item: item[1])
+        found["high"][key] = _Raw(year, number, round(top[1], 2), top[0])
+        found["low"][key] = _Raw(year, number, round(bottom[1], 2), bottom[0])
+        found["blowout"][key] = _Raw(year, number, round(widest[1], 2), widest[0])
+        found["closest"][key] = _Raw(year, number, round(nearest[1], 2), nearest[0])
+    return found
+
+
+def _player_weeks(record: Any, players: Any) -> dict[tuple[int, int], _Raw]:
+    if players is None or int(record.year) < FIRST_WEEKLY_YEAR:
+        return {}
+    names = {
+        int(player_id): str(name)
+        for player_id, name, _position in getattr(players, "players", ()) or ()
+    }
+    regular = {int(week.week) for week in record.weeks}
+    best: dict[int, tuple[float, str]] = {}
+    for week, _team, player_id, slot, points in getattr(players, "weeks", ()) or ():
+        name = names.get(int(player_id), "")
+        if int(week) not in regular or str(slot) in NON_STARTER_SLOTS or not name:
+            continue
+        value = float(points)
+        current = best.get(int(week))
+        if current is None or value > current[0]:
+            best[int(week)] = (value, name)
+    year = int(record.year)
+    return {
+        (year, week): _Raw(year, week, round(points, 2), name)
+        for week, (points, name) in best.items()
+        if points > 0
+    }
+
+
+def _overlay(buckets: dict[str, dict[tuple[int, int], _Raw]], year: int, recap: Recap) -> None:
+    cards = {card.label: card for card in recap.cards}
+    key = (year, int(recap.week))
+    for label, kind, _title, _higher in _RANKED:
+        card = cards.get(label)
+        if card is None:
+            continue
+        named = _named(card.big, _BY_RE if kind in ("blowout", "closest") else _SCORE_RE)
+        if named is not None:
+            buckets[kind][key] = _Raw(year, int(recap.week), named[1], named[0])
+
+
+def build_ranks(
+    records: dict[int, Any],
+    players: dict[int, Any],
+    extras: dict[tuple[int, int], Recap],
+) -> RecapRanks | None:
+    """Where each week card sits. A saved recap replaces that week, so the corner matches the card."""
+    buckets: dict[str, dict[tuple[int, int], _Raw]] = {
+        "high": {},
+        "low": {},
+        "blowout": {},
+        "closest": {},
+        "player": {},
+    }
+    for year in sorted(records):
+        record = records[year]
+        for kind, weeks in _team_weeks(record).items():
+            buckets[kind].update(weeks)
+        buckets["player"].update(_player_weeks(record, players.get(int(year))))
+    for (year, _week), recap in sorted(extras.items()):
+        if recap is not None:
+            _overlay(buckets, int(year), recap)
+    if not any(buckets.values()):
+        return None
+    spots: dict[str, RankSpot] = {}
+    boards: dict[str, Any] = {}
+    for label, kind, title, higher in _RANKED:
+        raw = list(buckets[kind].values())
+        if not raw:
+            continue
+        every = _ranked(raw, higher)
+        since = _ranked([row for row in raw if row.year >= FIRST_WEEKLY_YEAR], higher)
+        boards[kind] = {"title": title, "all": every, "since": since}
+        since_by = {item["key"]: item for item in since}
+        for item in every:
+            later = since_by.get(item["key"])
+            spots[f"{item['key']}-{label}"] = RankSpot(
+                kind,
+                f"{item['place']}/{len(every)}",
+                f"{later['place']}/{len(since)}" if later else "",
+            )
+    return RecapRanks(spots, boards) if spots else None

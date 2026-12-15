@@ -139,14 +139,43 @@
         .recap-table th[aria-sort="descending"] button::after { content: " \2193"; }
         .recap-table th[aria-sort="ascending"] button::after { content: " \2191"; }
 
-        .recap-table td:first-child,
-        .potw-week { white-space: nowrap; }
+        .recap-table td:first-child { white-space: nowrap; }
 
-        .who { font-weight: 600; }
+        .who {
+            font-weight: 600;
+            hyphens: none;
+            overflow-wrap: normal;
+            word-break: keep-all;
+        }
 
-        .potw-week {
-            color: #777;
-            font-size: 0.92em;
+        .potw-list { margin-top: 8px; }
+
+        .potw-row {
+            padding: 10px 0;
+            border-bottom: 1px solid #eee;
+        }
+
+        .potw-row:first-child { padding-top: 2px; }
+
+        .potw-row:last-child {
+            border-bottom: 0;
+            padding-bottom: 0;
+        }
+
+        .potw-chips { margin-top: 6px; }
+
+        .potw-chip {
+            display: inline-block;
+            margin: 0 6px 6px 0;
+            padding: 3px 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            background: #f7f7f7;
+            color: #333;
+            font-size: 0.88em;
+            line-height: 1.4;
+            white-space: nowrap;
+            font-variant-numeric: tabular-nums;
         }
 
         #season-recap .card { margin-bottom: 10px; }
@@ -170,6 +199,13 @@
             grid-column: 1 / -1;
         }
 
+        .label-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            gap: 8px;
+        }
+
         .label {
             font-size: 0.72em;
             letter-spacing: 0.12em;
@@ -177,6 +213,50 @@
             color: #888;
             font-weight: 600;
         }
+
+        .rank,
+        .rank-pool {
+            border: 0;
+            background: none;
+            color: #1565c0;
+            font: inherit;
+            font-weight: 700;
+            text-decoration: underline;
+            cursor: pointer;
+            padding: 4px 0;
+            min-height: 32px;
+        }
+
+        .rank { font-size: 0.78em; white-space: nowrap; }
+
+        .rank-switch { margin: 0 0 10px; }
+
+        .rank-switch[hidden] { display: none; }
+
+        dialog.rank-dialog {
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            padding: 12px;
+            width: min(440px, calc(100vw - 24px));
+            max-height: 80vh;
+            color: #333;
+        }
+
+        dialog.rank-dialog::backdrop { background: rgba(0, 0, 0, 0.35); }
+
+        .rank-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            gap: 12px;
+            margin-bottom: 8px;
+        }
+
+        .rank-head h2 { font-size: 1.05em; }
+
+        .rank-scroll { max-height: 62vh; overflow: auto; }
+
+        tr.rank-here td { font-weight: 700; }
 
         .big {
             font-weight: 700;
@@ -198,6 +278,85 @@
         }
 
         .mark { margin-bottom: 8px; }
+
+        .record-switch {
+            display: flex;
+            gap: 18px;
+            margin: 4px 0 12px;
+        }
+
+        .record-view {
+            border: 0;
+            background: none;
+            padding: 4px 0;
+            min-height: 32px;
+            font: inherit;
+            font-weight: 700;
+            color: #888;
+            cursor: pointer;
+        }
+
+        .record-view.is-on {
+            color: #1565c0;
+            text-decoration: underline;
+            text-underline-offset: 3px;
+        }
+
+        .record-panel[hidden] { display: none; }
+
+        .record-block { margin-top: 14px; }
+        .record-block:first-child { margin-top: 0; }
+
+        .record-head {
+            font-weight: 600;
+            margin-bottom: 8px;
+            hyphens: none;
+            overflow-wrap: normal;
+            word-break: keep-all;
+        }
+
+        .record-item { margin-top: 10px; }
+
+        .record-name {
+            display: block;
+            width: 100%;
+            margin: 0;
+            padding: 0;
+            border: 0;
+            background: none;
+            color: inherit;
+            font: inherit;
+            font-weight: 700;
+            text-align: left;
+            hyphens: none;
+            overflow-wrap: normal;
+            word-break: keep-all;
+        }
+
+        button.record-name {
+            cursor: pointer;
+            min-height: 32px;
+        }
+
+        button.record-name.is-on {
+            color: #1565c0;
+            text-decoration: underline;
+            text-underline-offset: 3px;
+        }
+
+        .record-result {
+            margin-top: 2px;
+            hyphens: none;
+            overflow-wrap: normal;
+            word-break: keep-all;
+        }
+
+        .record-detail p {
+            margin-top: 4px;
+            color: #777;
+            font-size: 0.88em;
+        }
+
         .mark-more { margin-top: 6px; }
         .mark-more summary {
             cursor: pointer;
@@ -246,6 +405,11 @@
             {% endif %}
         </form>
         {% endif %}
+        {% if ranks %}
+        <p class="rank-switch" id="rank-switch"{% if season_on %} hidden{% endif %}>
+            <button type="button" id="rank-pool" class="rank-pool">Since 2011</button>
+        </p>
+        {% endif %}
         {% for item in recaps|default([]) %}
         <div class="week-recap" data-week="{{ item.week }}"{% if season_on or item.week != week %} hidden{% endif %}>
             {% if record_marks %}
@@ -259,7 +423,15 @@
             <div class="cards">
                 {% for card in item.cards %}
                 <div class="card{% if card.wide %} wide{% endif %}">
-                    <div class="label">{{ card.label }}</div>
+                    <div class="label-row">
+                        <div class="label">{{ card.label }}</div>
+                        {% if ranks and year is defined %}
+                        {% set spot = ranks.spot(year, item.week, card.label) %}
+                        {% if spot %}
+                        <button type="button" class="rank" data-kind="{{ spot.kind }}" data-all="{{ spot.all_text }}" data-since="{{ spot.since_text }}" data-key="{{ year }}-{{ item.week }}">{{ spot.all_text }}</button>
+                        {% endif %}
+                        {% endif %}
+                    </div>
                     <div class="big">{{ card.big }}</div>
                     <div class="small">{{ card.small }}</div>
                 </div>
@@ -267,29 +439,74 @@
             </div>
         </div>
         {% endfor %}
+        {% if ranks %}
+        <dialog class="rank-dialog" id="rank-list">
+            <div class="rank-head">
+                <h2 id="rank-title">Highest score each week</h2>
+                <button type="button" class="rank-pool" id="rank-close">Close</button>
+            </div>
+            <div class="rank-scroll">
+                <table class="recap-table" id="rank-table">
+                    <thead>
+                        <tr>
+                            <th>Place</th>
+                            <th>Score</th>
+                            <th>Who</th>
+                            <th>Week</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </dialog>
+        <script type="application/json" id="rank-boards">{{ ranks.boards|tojson }}</script>
+        {% endif %}
         {% if season %}
         <div id="season-recap"{% if not season_on %} hidden{% endif %}>
             {% if record_marks and record_marks.marks %}
             <p class="note">Regular-season games. A playoff game would be its own line.</p>
-            {% for group, heading in (('broken', 'Record broken'), ('tied', 'Tied'), ('close', 'Close'), ('open', 'Record watch')) %}
-            {% set rows = record_marks.marks|selectattr('group', 'equalto', group)|list %}
-            {% if rows %}
-            <div class="group">{{ heading }}</div>
-            {% for mark in rows %}
-            <div class="card mark">
-                <div class="label">{{ mark.status }} · {{ mark.name }}</div>
-                <div class="big">{{ mark.line }}</div>
-                {% if mark.since or mark.back %}
-                <details class="mark-more">
-                    <summary>Details</summary>
-                    {% if mark.since %}<p>{{ mark.since }}</p>{% endif %}
-                    {% if mark.back %}<p class="small">{{ mark.back }}</p>{% endif %}
-                </details>
-                {% endif %}
+            <div id="records">
+                {% macro record(mark) %}
+                <div class="record-item">
+                    {% if mark.since or mark.back %}
+                    <button type="button" class="record-name" aria-expanded="false">{{ mark.name }}</button>
+                    {% else %}
+                    <div class="record-name">{{ mark.name }}</div>
+                    {% endif %}
+                    <div class="record-result">{{ mark.line }}</div>
+                    {% if mark.since or mark.back %}
+                    <div class="record-detail" hidden>
+                        {% if mark.since %}<p>{{ mark.since }}</p>{% endif %}
+                        {% if mark.back %}<p>{{ mark.back }}</p>{% endif %}
+                    </div>
+                    {% endif %}
+                </div>
+                {% endmacro %}
+                <div class="record-switch" role="group" aria-label="Records">
+                    <button type="button" class="record-view is-on" data-view="person" aria-pressed="true">Person</button>
+                    <button type="button" class="record-view" data-view="week" aria-pressed="false">Week</button>
+                    <button type="button" class="record-view" data-view="list" aria-pressed="false">List</button>
+                </div>
+                <div class="record-panel" data-view="person">
+                    {% for group in record_marks.by_person %}
+                    <div class="record-block">
+                        <div class="record-head">{{ group.label }}</div>
+                        {% for mark in group.marks %}{{ record(mark) }}{% endfor %}
+                    </div>
+                    {% endfor %}
+                </div>
+                <div class="record-panel" data-view="week" hidden>
+                    {% for group in record_marks.by_week %}
+                    <div class="record-block">
+                        <div class="record-head">{{ group.label }}</div>
+                        {% for mark in group.marks %}{{ record(mark) }}{% endfor %}
+                    </div>
+                    {% endfor %}
+                </div>
+                <div class="record-panel" data-view="list" hidden>
+                    {% for mark in record_marks.marks %}{{ record(mark) }}{% endfor %}
+                </div>
             </div>
-            {% endfor %}
-            {% endif %}
-            {% endfor %}
             {% endif %}
             <div class="card">
                 <div class="scroll-x">
@@ -326,27 +543,18 @@
             {% if season.players %}
             <div class="card">
                 <div class="label">Player of the week</div>
-                <table class="recap-table">
-                    <thead>
-                        <tr>
-                            <th data-type="text"><button type="button">Player</button></th>
-                            <th data-type="num" aria-sort="descending"><button type="button">Times</button></th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for player in season.players %}
-                        <tr>
-                            <td>
-                                <div class="who">{{ player.player }}</div>
-                                {% for score in player.scores %}
-                                <div class="potw-week">Week {{ score.week }}, {{ "%.1f"|format(score.points) }}</div>
-                                {% endfor %}
-                            </td>
-                            <td>{{ player.times }}</td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
+                <div class="potw-list">
+                    {% for player in season.players %}
+                    <div class="potw-row">
+                        <div class="who">{{ player.player }}, {{ player.times }}</div>
+                        <div class="potw-chips">
+                            {% for score in player.scores %}
+                            <span class="potw-chip">Week {{ score.week }} · {{ "%.1f"|format(score.points) }}{% if score.manager %} · {{ score.manager }}{% endif %}</span>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
             </div>
             {% endif %}
             {% if season.highs %}
@@ -426,6 +634,8 @@
                 });
                 var season = document.getElementById("season-recap");
                 if (season) season.hidden = !seasonOn;
+                var pool = document.getElementById("rank-switch");
+                if (pool) pool.hidden = seasonOn;
                 if (title) title.textContent = seasonOn ? "Season recap" : "Week " + value + " recap";
             }
             select.addEventListener("change", function () {
@@ -446,6 +656,38 @@
                 }
                 select.value = value;
                 show(value);
+            });
+        })();
+        (function () {
+            var root = document.getElementById("records");
+            if (!root) return;
+            var buttons = root.querySelectorAll(".record-view");
+            var panels = root.querySelectorAll(".record-panel");
+            function show(view) {
+                buttons.forEach(function (button) {
+                    var on = button.getAttribute("data-view") === view;
+                    button.classList.toggle("is-on", on);
+                    button.setAttribute("aria-pressed", on ? "true" : "false");
+                });
+                panels.forEach(function (panel) {
+                    panel.hidden = panel.getAttribute("data-view") !== view;
+                });
+            }
+            buttons.forEach(function (button) {
+                button.addEventListener("click", function () {
+                    show(button.getAttribute("data-view"));
+                });
+            });
+            root.querySelectorAll("button.record-name").forEach(function (button) {
+                button.addEventListener("click", function () {
+                    var item = button.parentElement;
+                    var detail = item && item.querySelector(".record-detail");
+                    if (!detail) return;
+                    var open = button.getAttribute("aria-expanded") === "true";
+                    button.setAttribute("aria-expanded", open ? "false" : "true");
+                    button.classList.toggle("is-on", !open);
+                    detail.hidden = open;
+                });
             });
         })();
         (function () {
@@ -478,6 +720,63 @@
                         });
                         rows.forEach(function (row) { body.appendChild(row); });
                     });
+                });
+            });
+        })();
+        (function () {
+            var dataEl = document.getElementById("rank-boards");
+            var dialog = document.getElementById("rank-list");
+            var pool = document.getElementById("rank-pool");
+            if (!dataEl || !dialog || !pool) return;
+            var boards = JSON.parse(dataEl.textContent);
+            var since = false;
+            function textFor(button) {
+                return button.getAttribute(since ? "data-since" : "data-all") || "";
+            }
+            function paint() {
+                pool.textContent = since ? "Since 2018" : "Since 2011";
+                document.querySelectorAll("button.rank").forEach(function (button) {
+                    var text = textFor(button);
+                    button.hidden = !text;
+                    button.textContent = text;
+                });
+            }
+            function fill(kind, key) {
+                var board = boards[kind];
+                if (!board) return;
+                var rows = since ? board.since : board.all;
+                document.getElementById("rank-title").textContent = board.title;
+                var body = document.querySelector("#rank-table tbody");
+                body.replaceChildren();
+                rows.forEach(function (row) {
+                    var tr = document.createElement("tr");
+                    if (row.key === key) tr.className = "rank-here";
+                    [String(row.place), Number(row.value).toFixed(1), row.who, row.when].forEach(function (text) {
+                        var cell = document.createElement("td");
+                        cell.textContent = text;
+                        tr.appendChild(cell);
+                    });
+                    body.appendChild(tr);
+                });
+                dialog.showModal();
+                requestAnimationFrame(function () {
+                    var here = body.querySelector(".rank-here");
+                    var box = dialog.querySelector(".rank-scroll");
+                    if (!here || !box) return;
+                    var top = here.getBoundingClientRect().top - box.getBoundingClientRect().top;
+                    box.scrollTop = Math.max(0, box.scrollTop + top - box.clientHeight / 3);
+                });
+            }
+            pool.addEventListener("click", function () {
+                since = !since;
+                paint();
+            });
+            document.getElementById("rank-close").addEventListener("click", function () {
+                dialog.close();
+            });
+            document.querySelectorAll("button.rank").forEach(function (button) {
+                button.addEventListener("click", function () {
+                    fill(button.getAttribute("data-kind"), button.getAttribute("data-key"));
                 });
             });
         })();

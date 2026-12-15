@@ -29,6 +29,14 @@ class Mark:
     line: str
     since: str
     back: str
+    person: str = ""
+    week: int = 0
+
+
+@dataclass(frozen=True)
+class RecordGroup:
+    label: str
+    marks: tuple[Mark, ...]
 
 
 @dataclass(frozen=True)
@@ -42,6 +50,14 @@ class WeekNote:
 class Marks:
     marks: tuple[Mark, ...]
     weeks: tuple[WeekNote, ...]
+
+    @property
+    def by_person(self) -> tuple[RecordGroup, ...]:
+        return people_groups(self.marks)
+
+    @property
+    def by_week(self) -> tuple[RecordGroup, ...]:
+        return week_groups(self.marks)
 
 
 @dataclass(frozen=True)
@@ -101,6 +117,65 @@ def season_marks(records: dict[int, SeasonRecord], year: int, regular_weeks: int
     marks.sort(key=lambda mark: order[mark.group])
     notes.sort(key=lambda note: note.week)
     return Marks(tuple(marks), tuple(notes))
+
+
+def _owner(who: str) -> str:
+    """The person a result belongs to. A win's line names both sides."""
+    return who.split(" over ", 1)[0].strip()
+
+
+def _as_mark(
+    group: str,
+    name: str,
+    status: str,
+    line: str,
+    since: str,
+    back: str,
+    person: str = "",
+    week: int = 0,
+) -> Mark:
+    return Mark(group, name, status, line, since, back, _owner(person), week)
+
+
+def _end_week(end: str, year: int) -> int:
+    """The week a run ended, when that end is a regular-season week this year."""
+    prefix = f"{year} Wk "
+    if not end.startswith(prefix):
+        return 0
+    piece = end[len(prefix):].split(" ", 1)[0]
+    return int(piece) if piece.isdigit() else 0
+
+
+def _people_of(mark: Mark) -> tuple[str, ...]:
+    if not mark.person:
+        return ("Season",)
+    names = tuple(part.strip() for part in mark.person.split(" and ") if part.strip())
+    return names or ("Season",)
+
+
+def people_groups(marks: tuple[Mark, ...]) -> tuple[RecordGroup, ...]:
+    """One block per person, in the order the records are already sorted."""
+    order: list[str] = []
+    buckets: dict[str, list[Mark]] = {}
+    for mark in marks:
+        for person in _people_of(mark):
+            if person not in buckets:
+                order.append(person)
+                buckets[person] = []
+            buckets[person].append(mark)
+    return tuple(RecordGroup(person, tuple(buckets[person])) for person in order)
+
+
+def week_groups(marks: tuple[Mark, ...]) -> tuple[RecordGroup, ...]:
+    """One block per week. A season-long record is last, under Season."""
+    buckets: dict[int, list[Mark]] = {}
+    for mark in marks:
+        buckets.setdefault(mark.week, []).append(mark)
+    ordered = sorted(buckets, key=lambda week: (week == 0, week))
+    return tuple(
+        RecordGroup("Season" if week == 0 else f"Week {week}", tuple(buckets[week]))
+        for week in ordered
+    )
 
 
 def _era(record: SeasonRecord, name: str) -> bool:
@@ -265,7 +340,10 @@ def _margin_mark(records: list[SeasonRecord], year: int) -> list[Mark]:
     since = ""
     if era_best is not None:
         since = f"Since {TWELVE}, the best was {_phrase(era_best, True)}."
-    return [Mark(group, "Biggest win", status, line, since, _back_line(best, all_best, True, True))]
+    return [_as_mark(
+        group, "Biggest win", status, line, since, _back_line(best, all_best, True, True),
+        best.who, best.week,
+    )]
 
 
 def _score_mark(records: list[SeasonRecord], year: int, high: bool) -> list[Mark]:
@@ -299,7 +377,7 @@ def _score_mark(records: list[SeasonRecord], year: int, high: bool) -> list[Mark
     since = f"Since {TWELVE}, the best was {_phrase(era_best, False)}." if era_best else ""
     word = "best" if high else "lowest"
     back = _back_line(best, all_best, high, False).replace("the best back to 2011", f"the {word} back to 2011")
-    return [Mark(group, name, status, line, since, back)]
+    return [_as_mark(group, name, status, line, since, back, best.who, best.week)]
 
 
 def _counts(record: SeasonRecord) -> dict[str, int]:
@@ -370,7 +448,7 @@ def _high_count_mark(records: list[SeasonRecord], year: int, weeks_left: int) ->
         group, status = "close", "Close"
     else:
         return []
-    return [Mark(group, "Weeks with the high score", status, line, since, back)]
+    return [_as_mark(group, "Weeks with the high score", status, line, since, back, who)]
 
 
 def _length_before(runs: list[Streak], year: int) -> tuple[int, str]:
@@ -406,24 +484,30 @@ def _streak_mark(
     line = f"{length}, {run.person}, {run.span}."
     since = f"Since {era_phrase}, the longest was {era_text}." if era_text else ""
     back = f"Back to 2011, the longest was {all_text}." if all_text else ""
+    week = _end_week(run.end, year)
+
+    def placed(group: str, status: str, text: str, back_line: str) -> Mark:
+        return _as_mark(group, name, status, text, since, back_line, run.person, week)
+
     if length > all_best and all_best:
         back = f"{back} This passed that too." if back else "This passed the best back to 2011."
-        return Mark("broken", name, "Record broken", line, since, back)
+        return placed("broken", "Record broken", line, back)
     if all_best and length == all_best:
         back = f"Back to 2011, this ties {all_text}."
-        return Mark("tied", name, "Tied the record", line, since, back)
+        return placed("tied", "Tied the record", line, back)
     if length > era_best and era_best:
-        return Mark("broken", name, "Record broken", line, since, back)
+        return placed("broken", "Record broken", line, back)
     if era_best and length == era_best:
-        return Mark("tied", name, "Tied the record", line, since, back)
+        return placed("tied", "Tied the record", line, back)
     if run.live and remaining and era_best and length + remaining >= era_best:
         need = era_best - length
         if need <= 0:
             return None
         more = "One more would pass it." if need == 1 else f"{need} more would pass it."
-        return Mark("open", name, "Record watch", f"{line[:-1]} {more}", since, back)
+        return placed("open", "Record watch", f"{line[:-1]} {more}", back)
     if not run.live and era_best and length == era_best - 1:
-        return Mark("close", name, "Close", f"{length}, {run.person}. One short. {ended_word}", since, back)
+        text = f"{length}, {run.person}. One short. {ended_word}"
+        return placed("close", "Close", text, back)
     return None
 
 
@@ -530,12 +614,14 @@ def _playoff_misses(records: list[SeasonRecord], year: int, finished: bool) -> l
             status = "Record broken" if group == "broken" else "Tied the record"
             line = f"{length}, {team.person}."
             candidate = _season_result(
-                group, status, "Playoff misses in a row", line, TWELVE, era_text, all_text, all_best, length
+                group, status, "Playoff misses in a row", line, TWELVE, era_text, all_text, all_best, length,
+                team.person,
             )
         else:
             line = f"{team.person}, if he misses. That would be {base + 1}."
             candidate = _season_result(
-                "open", "Record watch", "Playoff misses in a row", line, TWELVE, era_text, all_text, all_best, base + 1
+                "open", "Record watch", "Playoff misses in a row", line, TWELVE, era_text, all_text,
+                all_best, base + 1, team.person,
             )
         if base > best_base:
             best, best_base = candidate, base
@@ -576,21 +662,22 @@ def _season_run(
             extra = " Already locked." if still_going else ""
             line = f"{length}, {team.person}.{extra}"
             candidate = _season_result(
-                group, status, name, line, era_phrase, era_text, all_text, all_best, length
+                group, status, name, line, era_phrase, era_text, all_text, all_best, length, team.person,
             )
             if length > best_length:
                 best_mark, best_length = candidate, length
         elif outcome is None and still_going and era_best and base < era_best and base + 1 >= era_best:
             line = f"{base}, {team.person}. One more would pass it."
             candidate = _season_result(
-                "open", "Record watch", name, line, era_phrase, era_text, all_text, all_best, base
+                "open", "Record watch", name, line, era_phrase, era_text, all_text, all_best, base,
+                team.person,
             )
             if base > best_length:
                 best_mark, best_length = candidate, base
         elif outcome is False and era_best and base == era_best - 1:
             line = f"{base}, {team.person}. One short. It ended."
             return _season_result(
-                "close", "Close", name, line, era_phrase, era_text, all_text, all_best, base
+                "close", "Close", name, line, era_phrase, era_text, all_text, all_best, base, team.person,
             )
     return best_mark
 
@@ -624,6 +711,7 @@ def _season_result(
     all_text: str,
     all_best: int,
     length: int,
+    person: str = "",
 ) -> Mark:
     since = f"Since {era_phrase}, the longest was {era_text}." if era_text else ""
     if all_text and length > all_best:
@@ -634,7 +722,7 @@ def _season_result(
         back = f"Back to 2011, the longest was {all_text}."
     else:
         back = ""
-    return Mark(group, name, status, line, since, back)
+    return _as_mark(group, name, status, line, since, back, person)
 
 
 def _record_mark(
@@ -686,7 +774,7 @@ def _record_mark(
         line = f"{leader.wins}-{leader.losses}, {leader.person}. One win short."
     else:
         return []
-    return [Mark(group, "Best record", status, line, since, back)]
+    return [_as_mark(group, "Best record", status, line, since, back, leader.person)]
 
 
 def _points_mark(
@@ -733,15 +821,15 @@ def _points_mark(
             f"{leader.points_for:,.1f}, {leader.person}, through week {played}. "
             f"Needs {need:,.1f} more. On pace for {pace:,.0f}."
         )
-        return [Mark(group, "Most points", status, line, since, back)]
+        return [_as_mark(group, "Most points", status, line, since, back, leader.person)]
     elif weeks_left == 0 and era_best and 0 < need <= CLOSE_POINTS * 10:
         back = f"Back to 2011, the most was {_num(all_best[0])}, {all_best[1]}, {all_best[2]}." if all_best else ""
         line = f"{leader.points_for:,.1f}, {leader.person}. {need:,.1f} short."
-        return [Mark("close", "Most points", "Close", line, since, back)]
+        return [_as_mark("close", "Most points", "Close", line, since, back, leader.person)]
     else:
         return []
     line = f"{leader.points_for:,.1f}, {leader.person}."
-    return [Mark(group, "Most points", status, line, since, back)]
+    return [_as_mark(group, "Most points", status, line, since, back, leader.person)]
 
 
 def _week_notes(records: list[SeasonRecord], year: int, live: frozenset[str]) -> list[WeekNote]:
@@ -849,6 +937,31 @@ def _count_notes(records: list[SeasonRecord], year: int) -> list[WeekNote]:
     return notes
 
 
+def _week_stamp(text: str) -> tuple[int, int]:
+    """(year, week) from a streak end such as ``2024 Wk 13``."""
+    if " Wk " not in text:
+        return int(text[:4]), 0
+    year_text, week_text = text.split(" Wk ", 1)
+    return int(year_text), int(week_text.split()[0])
+
+
+def _mark_before(runs: list[Streak], run: Streak) -> Streak | None:
+    """The longest top-half run that had already ended. This season counts."""
+    end = _week_stamp(run.end)
+    earlier = [
+        other
+        for other in runs
+        if (other.person, other.start, other.end) != (run.person, run.start, run.end)
+        and _week_stamp(other.end) < end
+    ]
+    if not earlier:
+        return None
+    return max(
+        earlier,
+        key=lambda other: (other.length, tuple(-part for part in _week_stamp(other.start))),
+    )
+
+
 def _streak_end_notes(
     records: list[SeasonRecord], year: int, live: frozenset[str]
 ) -> list[WeekNote]:
@@ -857,29 +970,31 @@ def _streak_end_notes(
         return notes
     chosen = [record for record in records if _era(record, "top") and record.year <= year]
     runs = _runs(_week_steps(chosen, _top_half), live)
-    best, text = _length_before(runs, year)
-    if not best:
-        return notes
     for run in runs:
         if not run.end.startswith(f"{year} Wk"):
             continue
+        held = _mark_before(runs, run)
+        if held is None:
+            continue
         week = int(run.end.rsplit(" ", 1)[-1])
-        if run.live and run.length + 1 == best:
+        mark = f"{held.length}, {held.person}, {held.span}, for top-half weeks in a row"
+        if run.live and run.length + 1 == held.length:
             notes.append(WeekNote(
                 week,
                 "Record watch",
-                f"{run.person} has {run.length} top-half weeks in a row. One more would pass {text}.",
+                f"{run.person} has {run.length} top-half weeks in a row. One more would tie {mark}.",
             ))
-        elif not run.live and run.length >= best:
+        elif not run.live and run.length >= held.length:
             notes.append(WeekNote(
                 week,
                 "Streak ended",
-                f"{run.person}'s {run.length} top-half weeks ended. {run.length} is the longest since {TOP_HALF}.",
+                f"{run.person}'s {run.length} top-half weeks ended. "
+                f"{run.length} is the longest since {TOP_HALF}.",
             ))
-        elif not run.live and run.length == best - 1:
+        elif not run.live and run.length == held.length - 1:
             notes.append(WeekNote(
                 week,
                 "Close",
-                f"{run.person}'s {run.length} top-half weeks ended. One short of {text}.",
+                f"{run.person}'s {run.length} top-half weeks ended. One short of {mark}.",
             ))
     return notes

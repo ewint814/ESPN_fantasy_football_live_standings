@@ -158,7 +158,7 @@ def test_cut_line() -> bool:
 
 
 def test_points_counts() -> bool:
-    """Both tabs open on the full rows. Points shows a playing and left count."""
+    """Both tabs open on the full rows. Short shows a playing and left count."""
     print("\n🧪 Testing the points count...")
     try:
         scores = _sample_scores(12)
@@ -173,7 +173,8 @@ def test_points_counts() -> bool:
         scores[1]["yet_to_play_details"] = []
         html = _render_scores(scores)
         assert html.count('class="toggle-btn') == 2
-        assert 'id="rowModeBtn"' in html and "Points" in html
+        assert 'id="rowModeBtn"' in html and ">Short</button>" in html
+        assert "points ? 'Detail' : 'Short'" in html
         assert "data-tip" not in html and "#1565c0" in html
         assert 'id="pointsBtn"' not in html and 'id="fullBtn"' not in html
         assert 'id="currentStandings" class="standings-table"' in html
@@ -184,7 +185,7 @@ def test_points_counts() -> bool:
         assert html.count("${formatCounts(team)}") == 2
         assert "const rowMode = { current: 'full', projected: 'full' };" in html
         assert "rowMode[currentView] === 'points' ? 'full' : 'points'" in html
-        print("  ✅ Full rows open, and Points keeps a count on both tabs")
+        print("  ✅ Full rows open, and Short keeps a count on both tabs")
         return True
     except Exception as e:
         print(f"  ❌ Points count test failed: {e}")

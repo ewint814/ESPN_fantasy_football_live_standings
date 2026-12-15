@@ -36,8 +36,9 @@ Events, no page reloads. Private league. Phone-first UI.
 - A Light / Dark switch at the top forces a color and remembers it in the browser. Until it is used, the page follows the phone.
 - The standings page is a light table with exactly two tabs: Current Standings,
   Live Projections. Don't add a tab there. Other features are their own pages.
-  It opens on the full row. One underlined Points control, under the tabs, collapses
-  that tab to the points line. The underline is the site link blue (`#1565c0`).
+  It opens on the full row. One underlined Short control, under the tabs, collapses
+  that tab to how many are playing and how many are left. On that short row the
+  word is Detail. The underline is the site link blue (`#1565c0`).
   Each tab keeps its own choice for the visit. Don't put the tooltip or the
   two-button switch back.
 - Phone layout matters: rows stack, no mid-word breaks on player names or kickoffs.
@@ -61,6 +62,7 @@ Events, no page reloads. Private league. Phone-first UI.
   The what-if button on the picks page (`/picks#what-if`) uses `WHAT_IF_RUNS` (4,000).
   Best opponent uses `BEST_RUNS` (2,000)
   per opponent. More draws steady the tenths of a percent. They do not change the model.
+  A finished week whose schedule total is still 0 uses that week's box score.
   Leave the calibration chart as the record of 2019–2025. Don't retune from it without
   refitting on the historical seasons.
 - Playoff odds: above 99% means a simulation missed. 100% means every one of the
@@ -86,8 +88,10 @@ Events, no page reloads. Private league. Phone-first UI.
   background, one week at a time, about every 6 hours, so a corrected score can replace
   the saved copy. After a new week finishes, commit the file the running site wrote so
   the next deploy keeps it. Past years on `/recap` are rebuilt from `history_snapshot.json`
-  (scores from 2011) and `players_snapshot.json` (player of the week from 2018). Those
-  rebuilt weeks have no bench blunder.
+  (scores from 2011) and `players_snapshot.json` (player of the week from 2018). From 2018
+  the saved slot and position rebuild the bench blunder. Before 2018 the lineup is not saved.
+  Each week card except the bench blunder has its place in the corner, like 68/202.
+  Since 2011 is every regular-season week. Since 2018 is the other total. A tap opens the list.
 
 ## League rules
 

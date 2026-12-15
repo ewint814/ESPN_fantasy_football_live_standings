@@ -118,15 +118,27 @@ th {
     color: #f2f2f2;
 }
 
-html .density-btn {
+html .density-btn,
+html .rank,
+html .rank-pool {
     background: transparent;
     color: #1565c0;
     border: none;
     text-decoration: underline;
 }
 
+html dialog.rank-dialog {
+    background: #1c1c1c;
+    color: #f2f2f2;
+    border-color: #333;
+}
+
 html .density-btn:hover,
-html .density-btn:focus-visible {
+html .density-btn:focus-visible,
+html .rank:hover,
+html .rank:focus-visible,
+html .rank-pool:hover,
+html .rank-pool:focus-visible {
     background: transparent;
     color: #90caf9;
 }
@@ -176,7 +188,16 @@ html .career td a { color: #f2f2f2; }
 html .recap-table th,
 html .recap-table td { border-bottom-color: #2a2a2a; color: #f2f2f2; }
 html .recap-table th { color: #9a9a9a; }
-html .potw-week { color: #9a9a9a; }
+html .potw-row { border-bottom-color: #2a2a2a; }
+html .potw-chip {
+    border-color: #444;
+    background: #141414;
+    color: #f2f2f2;
+}
+html .record-view { color: #9a9a9a; }
+html .record-view.is-on,
+html button.record-name.is-on { color: #1565c0; }
+html .record-detail p { color: #9a9a9a; }
 html .mark-more summary { color: #8ab4f8; }
 html .picker label { color: #e4e4e4; }
 html dialog.sheet { background: #1c1c1c; color: #f2f2f2; }

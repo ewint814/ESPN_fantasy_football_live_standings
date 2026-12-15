@@ -239,6 +239,7 @@
             padding: 12px;
             width: min(440px, calc(100vw - 24px));
             max-height: 80vh;
+            margin: auto;
             color: #333;
         }
 
@@ -266,9 +267,26 @@
             word-break: keep-all;
         }
 
+        button.big {
+            display: block;
+            width: 100%;
+            border: 0;
+            background: none;
+            font: inherit;
+            font-weight: 700;
+            font-size: 1.05em;
+            color: inherit;
+            text-align: left;
+            padding: 0;
+            margin: 2px 0;
+            min-height: 32px;
+            cursor: pointer;
+        }
+
         .small {
             color: #777;
             font-size: 0.84em;
+            white-space: pre-line;
         }
 
         .group {
@@ -432,7 +450,11 @@
                         {% endif %}
                         {% endif %}
                     </div>
+                    {% if card.label in ("Top score", "Low score", "Blowout", "Nail-biter") %}
+                    <button type="button" class="big week-raw" data-kind="{{ card.label }}" data-week="{{ item.week }}">{{ card.big }}</button>
+                    {% else %}
                     <div class="big">{{ card.big }}</div>
+                    {% endif %}
                     <div class="small">{{ card.small }}</div>
                 </div>
                 {% endfor %}
@@ -460,6 +482,21 @@
             </div>
         </dialog>
         <script type="application/json" id="rank-boards">{{ ranks.boards|tojson }}</script>
+        {% endif %}
+        {% if recaps|default([]) %}
+        <dialog class="rank-dialog" id="week-raw" data-year="{{ year|default(0) }}">
+            <div class="rank-head">
+                <h2 id="week-raw-title">Week</h2>
+                <button type="button" class="rank-pool" id="week-raw-close">Close</button>
+            </div>
+            <div class="rank-scroll">
+                <p class="note" id="week-raw-note" hidden>That week's scores aren't saved yet.</p>
+                <table class="recap-table" id="week-raw-table" hidden>
+                    <thead><tr></tr></thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </dialog>
         {% endif %}
         {% if season %}
         <div id="season-recap"{% if not season_on %} hidden{% endif %}>
@@ -777,6 +814,105 @@
             document.querySelectorAll("button.rank").forEach(function (button) {
                 button.addEventListener("click", function () {
                     fill(button.getAttribute("data-kind"), button.getAttribute("data-key"));
+                });
+            });
+        })();
+        (function () {
+            var dialog = document.getElementById("week-raw");
+            if (!dialog) return;
+            var title = document.getElementById("week-raw-title");
+            var note = document.getElementById("week-raw-note");
+            var table = document.getElementById("week-raw-table");
+            var cache = {};
+            var year = dialog.getAttribute("data-year");
+            var titles = {
+                "Top score": "Highest scores",
+                "Low score": "Lowest scores",
+                "Blowout": "Biggest margins",
+                "Nail-biter": "Closest games"
+            };
+            function cell(text) {
+                var td = document.createElement("td");
+                td.textContent = text;
+                return td;
+            }
+            function heads(names) {
+                var row = table.tHead.rows[0];
+                row.replaceChildren();
+                names.forEach(function (name) {
+                    var th = document.createElement("th");
+                    th.textContent = name;
+                    row.appendChild(th);
+                });
+            }
+            function showScores(rows, low) {
+                var list = rows.slice().sort(function (a, b) {
+                    return low ? a.score - b.score : b.score - a.score;
+                });
+                heads(["Who", "Score"]);
+                var body = table.tBodies[0];
+                body.replaceChildren();
+                list.forEach(function (row) {
+                    var tr = document.createElement("tr");
+                    tr.appendChild(cell(row.who));
+                    tr.appendChild(cell(Number(row.score).toFixed(1)));
+                    body.appendChild(tr);
+                });
+            }
+            function showGames(rows, close) {
+                var list = rows.slice().sort(function (a, b) {
+                    return close ? a.margin - b.margin : b.margin - a.margin;
+                });
+                heads(["Winner", "Margin", "Score"]);
+                var body = table.tBodies[0];
+                body.replaceChildren();
+                list.forEach(function (row) {
+                    var tr = document.createElement("tr");
+                    tr.appendChild(cell(row.win));
+                    tr.appendChild(cell(Number(row.margin).toFixed(1)));
+                    tr.appendChild(cell(row.line));
+                    body.appendChild(tr);
+                });
+            }
+            function open(kind, week, data) {
+                title.textContent = "Week " + week + " · " + (titles[kind] || kind);
+                var ready = !!(data && data.ready);
+                note.hidden = ready;
+                note.textContent = "That week's scores aren't saved yet.";
+                table.hidden = !ready;
+                if (ready && (kind === "Top score" || kind === "Low score")) {
+                    showScores(data.scores || [], kind === "Low score");
+                } else if (ready) {
+                    showGames(data.games || [], kind === "Nail-biter");
+                }
+                if (!dialog.open) dialog.showModal();
+            }
+            document.getElementById("week-raw-close").addEventListener("click", function () {
+                dialog.close();
+            });
+            document.querySelectorAll("button.week-raw").forEach(function (button) {
+                button.addEventListener("click", function () {
+                    var week = button.getAttribute("data-week");
+                    var kind = button.getAttribute("data-kind");
+                    if (cache[week]) {
+                        open(kind, week, cache[week]);
+                        return;
+                    }
+                    title.textContent = "Week " + week;
+                    note.hidden = false;
+                    note.textContent = "Loading";
+                    table.hidden = true;
+                    if (!dialog.open) dialog.showModal();
+                    var query = "year=" + encodeURIComponent(year) + "&week=" + encodeURIComponent(week);
+                    fetch("/recap/week.json?" + query)
+                        .then(function (response) { return response.json(); })
+                        .then(function (data) {
+                            cache[week] = data;
+                            open(kind, week, data);
+                        })
+                        .catch(function () {
+                            open(kind, week, {ready: false});
+                        });
                 });
             });
         })();

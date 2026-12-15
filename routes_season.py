@@ -10,7 +10,14 @@ from flask import Flask, Response, jsonify, render_template, request
 
 from espn_history import read_history
 from league_marks import Marks, season_marks
-from league_recap import Recap, build_ranks, recaps_from_record, season_counts
+from league_recap import (
+    Recap,
+    build_ranks,
+    recap_table,
+    recaps_from_record,
+    season_counts,
+    week_table_from_record,
+)
 from league_rules import rules_for
 from pick_odds import (
     GOALS,
@@ -144,6 +151,32 @@ def _past_recap(tracker: Any, year: int, years: list[int]) -> str:
     )
 
 
+def _week_payload(tracker: Any, year: int, week: int) -> dict[str, Any]:
+    """Scores and games for one week. A saved week without rows is fetched once."""
+    if week < 1:
+        return {"ready": False, "week": week}
+    if year == int(tracker.nfl_year):
+        stored = tracker._stored_recap(week)
+        if stored is not None and (stored.scores or stored.games):
+            return recap_table(stored)
+        league = tracker._recap_league()
+        if stored is None or league is None:
+            return {"ready": False, "week": week}
+        try:
+            fresh = tracker._compute_recap(league, week, force=False)
+        except Exception as exc:
+            logger.warning("Recap week %s failed: %s", week, exc)
+            return {"ready": False, "week": week}
+        if fresh is None or not (fresh.scores or fresh.games):
+            return {"ready": False, "week": week}
+        tracker._remember_recap((year, week), fresh)
+        return recap_table(fresh)
+    record = tracker.espn_records.get(year)
+    if record is None:
+        return {"ready": False, "week": week}
+    return week_table_from_record(record, week)
+
+
 def register_season(app: Flask, tracker: Any) -> None:
     @app.route("/recap")
     def recap() -> str:
@@ -212,6 +245,21 @@ def register_season(app: Flask, tracker: Any) -> None:
             ranks=_recap_ranks(tracker, year, recaps),
             message="" if summary or season_on else "No games that week.",
         )
+
+    @app.route("/recap/week.json")
+    def recap_week() -> Response:
+        try:
+            year = int(request.args.get("year", "") or 0)
+            week = int(request.args.get("week", "") or 0)
+        except ValueError:
+            year, week = 0, 0
+        payload = _week_payload(tracker, year, week)
+        response = jsonify(payload)
+        if payload.get("ready"):
+            response.headers["Cache-Control"] = "private, max-age=60"
+        else:
+            response.headers["Cache-Control"] = "no-store"
+        return response
 
     @app.route("/picks")
     def picks() -> str:

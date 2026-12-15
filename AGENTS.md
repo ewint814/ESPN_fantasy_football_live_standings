@@ -97,10 +97,17 @@ Events, no page reloads. Private league. Phone-first UI.
   the saved slot and position rebuild the bench blunder. Before 2018 the lineup is not saved.
   Player of the week on the season page is chips. The name keeps the count, then
   Week 2 · 42.5 · Yossi. A chip stays on one line.
-  Each week card except the bench blunder has its place in the corner, like 68/202.
+  Each week card except the bench blunder has its place in the corner, like 68/204.
   Since 2011 is every regular-season week. Since 2018 is the other total.
   The control says Show since 2018 while Since 2011 is on, and Show since 2011 while
   Since 2018 is on. A tap on the corner opens the list.
+  The bench blunder card lists every move in that best lineup. The headline is the
+  full gap. Season Blunders and Blunder points count every manager who left points
+  that week. A saved week that only has the one card still counts that card until
+  it is checked again. A tap on Top score, Low score, Blowout, or Nail-biter loads
+  that week's rows. Those rows are saved with the week, so a deploy does not fetch
+  them again. A week saved before the rows existed is fetched once, on the tap or
+  on the six-hour check.
 - Team (`/team`, `league_team.py`) is one manager under History: this season's recap counts,
   the record against each rival, and the players he has started.
 

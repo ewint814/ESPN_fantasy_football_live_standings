@@ -62,6 +62,7 @@ Events, no page reloads. Private league. Phone-first UI.
   The what-if button on the picks page (`/picks#what-if`) uses `WHAT_IF_RUNS` (4,000).
   Best opponent uses `BEST_RUNS` (2,000)
   per opponent. More draws steady the tenths of a percent. They do not change the model.
+  A finished week whose schedule total is still 0 uses that week's box score.
   Leave the calibration chart as the record of 2019–2025. Don't retune from it without
   refitting on the historical seasons.
 - Playoff odds: above 99% means a simulation missed. 100% means every one of the
@@ -89,6 +90,8 @@ Events, no page reloads. Private league. Phone-first UI.
   the next deploy keeps it. Past years on `/recap` are rebuilt from `history_snapshot.json`
   (scores from 2011) and `players_snapshot.json` (player of the week from 2018). From 2018
   the saved slot and position rebuild the bench blunder. Before 2018 the lineup is not saved.
+  Each week card except the bench blunder has its place in the corner, like 68/202.
+  Since 2011 is every regular-season week. Since 2018 is the other total. A tap opens the list.
 
 ## League rules
 

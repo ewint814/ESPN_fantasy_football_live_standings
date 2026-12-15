@@ -118,15 +118,27 @@ th {
     color: #f2f2f2;
 }
 
-html .density-btn {
+html .density-btn,
+html .rank,
+html .rank-pool {
     background: transparent;
     color: #1565c0;
     border: none;
     text-decoration: underline;
 }
 
+html dialog.rank-dialog {
+    background: #1c1c1c;
+    color: #f2f2f2;
+    border-color: #333;
+}
+
 html .density-btn:hover,
-html .density-btn:focus-visible {
+html .density-btn:focus-visible,
+html .rank:hover,
+html .rank:focus-visible,
+html .rank-pool:hover,
+html .rank-pool:focus-visible {
     background: transparent;
     color: #90caf9;
 }

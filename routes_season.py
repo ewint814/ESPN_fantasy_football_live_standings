@@ -10,7 +10,7 @@ from flask import Flask, Response, jsonify, render_template, request
 
 from espn_history import read_history
 from league_marks import Marks, season_marks
-from league_recap import recaps_from_record, season_counts
+from league_recap import Recap, build_ranks, recaps_from_record, season_counts
 from league_rules import rules_for
 from pick_odds import (
     GOALS,
@@ -90,6 +90,21 @@ def _chosen_year(tracker: Any, years: list[int]) -> int:
     return year if year in years else int(tracker.nfl_year)
 
 
+def _recap_ranks(tracker: Any, year: int, recaps: list[Recap]) -> Any:
+    """Corner ranks for the cards on this page. Saved weeks fill a year the history file skips."""
+    extras: dict[tuple[int, int], Recap] = {}
+    for key, recap in getattr(tracker, "recaps", {}).items():
+        if recap is not None:
+            extras[(int(key[0]), int(key[1]))] = recap
+    for recap in recaps:
+        extras[(year, recap.week)] = recap
+    return build_ranks(
+        getattr(tracker, "espn_records", {}),
+        getattr(tracker, "espn_players", {}),
+        extras,
+    )
+
+
 def _past_recap(tracker: Any, year: int, years: list[int]) -> str:
     record = tracker.espn_records[year]
     recaps = recaps_from_record(record, tracker.espn_players.get(year))
@@ -124,6 +139,7 @@ def _past_recap(tracker: Any, year: int, years: list[int]) -> str:
         season_on=season_on,
         season=season_counts(recaps),
         record_marks=season_marks(dict(tracker.espn_records), year, max(weeks)),
+        ranks=_recap_ranks(tracker, year, recaps),
         message="",
     )
 
@@ -193,6 +209,7 @@ def register_season(app: Flask, tracker: Any) -> None:
             season_on=season_on,
             season=season_counts(recaps),
             record_marks=_record_marks(tracker, league),
+            ranks=_recap_ranks(tracker, year, recaps),
             message="" if summary or season_on else "No games that week.",
         )
 

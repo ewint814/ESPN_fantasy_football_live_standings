@@ -342,6 +342,30 @@ def test_season_from_espn() -> None:
     assert quiet.set_weeks == 5 and quiet.picked == frozenset()
 
 
+def test_a_blank_schedule_week_uses_the_box_score() -> None:
+    league = fake_league(2)
+    for team in league.teams:
+        team.scores[1] = 0.0
+
+    def boxes(week: int) -> list[SimpleNamespace]:
+        return [
+            SimpleNamespace(
+                home_team=next(team for team in league.teams if team.team_id == home),
+                away_team=next(team for team in league.teams if team.team_id == away),
+                home_projected=110.0,
+                away_projected=90.0,
+                home_score=100.0 + home,
+                away_score=50.0 + away,
+            )
+            for home, away in schedule()[week - 1]
+        ]
+
+    state = season_from_league(league, lambda team: f"P{team.team_id}", 2, False, boxes, 100.0)
+    assert state.scores[0][1] == 180.0
+    assert state.scores[1][1] == 101.0
+    assert all(row.ties == 0 for row in records(state, rules_for(2026), 2).values())
+
+
 def test_picks_show_up_when_espn_changes_the_placeholder() -> None:
     league = fake_league(11)
 
@@ -453,6 +477,7 @@ def main() -> None:
     test_settle_only_proves_what_is_certain()
     test_build_and_breakdown()
     test_season_from_espn()
+    test_a_blank_schedule_week_uses_the_box_score()
     test_picks_show_up_when_espn_changes_the_placeholder()
     test_power_page()
     print("power ok")

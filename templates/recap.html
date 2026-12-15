@@ -139,14 +139,43 @@
         .recap-table th[aria-sort="descending"] button::after { content: " \2193"; }
         .recap-table th[aria-sort="ascending"] button::after { content: " \2191"; }
 
-        .recap-table td:first-child,
-        .potw-week { white-space: nowrap; }
+        .recap-table td:first-child { white-space: nowrap; }
 
-        .who { font-weight: 600; }
+        .who {
+            font-weight: 600;
+            hyphens: none;
+            overflow-wrap: normal;
+            word-break: keep-all;
+        }
 
-        .potw-week {
-            color: #777;
-            font-size: 0.92em;
+        .potw-list { margin-top: 8px; }
+
+        .potw-row {
+            padding: 10px 0;
+            border-bottom: 1px solid #eee;
+        }
+
+        .potw-row:first-child { padding-top: 2px; }
+
+        .potw-row:last-child {
+            border-bottom: 0;
+            padding-bottom: 0;
+        }
+
+        .potw-chips { margin-top: 6px; }
+
+        .potw-chip {
+            display: inline-block;
+            margin: 0 6px 6px 0;
+            padding: 3px 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            background: #f7f7f7;
+            color: #333;
+            font-size: 0.88em;
+            line-height: 1.4;
+            white-space: nowrap;
+            font-variant-numeric: tabular-nums;
         }
 
         #season-recap .card { margin-bottom: 10px; }
@@ -412,27 +441,18 @@
             {% if season.players %}
             <div class="card">
                 <div class="label">Player of the week</div>
-                <table class="recap-table">
-                    <thead>
-                        <tr>
-                            <th data-type="text"><button type="button">Player</button></th>
-                            <th data-type="num" aria-sort="descending"><button type="button">Times</button></th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for player in season.players %}
-                        <tr>
-                            <td>
-                                <div class="who">{{ player.player }}</div>
-                                {% for score in player.scores %}
-                                <div class="potw-week">Week {{ score.week }}, {{ "%.1f"|format(score.points) }}{% if score.manager %}, {{ score.manager }}{% endif %}</div>
-                                {% endfor %}
-                            </td>
-                            <td>{{ player.times }}</td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
+                <div class="potw-list">
+                    {% for player in season.players %}
+                    <div class="potw-row">
+                        <div class="who">{{ player.player }}, {{ player.times }}</div>
+                        <div class="potw-chips">
+                            {% for score in player.scores %}
+                            <span class="potw-chip">Week {{ score.week }} · {{ "%.1f"|format(score.points) }}{% if score.manager %} · {{ score.manager }}{% endif %}</span>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
             </div>
             {% endif %}
             {% if season.highs %}

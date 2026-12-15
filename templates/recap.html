@@ -278,6 +278,85 @@
         }
 
         .mark { margin-bottom: 8px; }
+
+        .record-switch {
+            display: flex;
+            gap: 18px;
+            margin: 4px 0 12px;
+        }
+
+        .record-view {
+            border: 0;
+            background: none;
+            padding: 4px 0;
+            min-height: 32px;
+            font: inherit;
+            font-weight: 700;
+            color: #888;
+            cursor: pointer;
+        }
+
+        .record-view.is-on {
+            color: #1565c0;
+            text-decoration: underline;
+            text-underline-offset: 3px;
+        }
+
+        .record-panel[hidden] { display: none; }
+
+        .record-block { margin-top: 14px; }
+        .record-block:first-child { margin-top: 0; }
+
+        .record-head {
+            font-weight: 600;
+            margin-bottom: 8px;
+            hyphens: none;
+            overflow-wrap: normal;
+            word-break: keep-all;
+        }
+
+        .record-item { margin-top: 10px; }
+
+        .record-name {
+            display: block;
+            width: 100%;
+            margin: 0;
+            padding: 0;
+            border: 0;
+            background: none;
+            color: inherit;
+            font: inherit;
+            font-weight: 700;
+            text-align: left;
+            hyphens: none;
+            overflow-wrap: normal;
+            word-break: keep-all;
+        }
+
+        button.record-name {
+            cursor: pointer;
+            min-height: 32px;
+        }
+
+        button.record-name.is-on {
+            color: #1565c0;
+            text-decoration: underline;
+            text-underline-offset: 3px;
+        }
+
+        .record-result {
+            margin-top: 2px;
+            hyphens: none;
+            overflow-wrap: normal;
+            word-break: keep-all;
+        }
+
+        .record-detail p {
+            margin-top: 4px;
+            color: #777;
+            font-size: 0.88em;
+        }
+
         .mark-more { margin-top: 6px; }
         .mark-more summary {
             cursor: pointer;
@@ -386,25 +465,48 @@
         <div id="season-recap"{% if not season_on %} hidden{% endif %}>
             {% if record_marks and record_marks.marks %}
             <p class="note">Regular-season games. A playoff game would be its own line.</p>
-            {% for group, heading in (('broken', 'Record broken'), ('tied', 'Tied'), ('close', 'Close'), ('open', 'Record watch')) %}
-            {% set rows = record_marks.marks|selectattr('group', 'equalto', group)|list %}
-            {% if rows %}
-            <div class="group">{{ heading }}</div>
-            {% for mark in rows %}
-            <div class="card mark">
-                <div class="label">{{ mark.status }} · {{ mark.name }}</div>
-                <div class="big">{{ mark.line }}</div>
-                {% if mark.since or mark.back %}
-                <details class="mark-more">
-                    <summary>Details</summary>
-                    {% if mark.since %}<p>{{ mark.since }}</p>{% endif %}
-                    {% if mark.back %}<p class="small">{{ mark.back }}</p>{% endif %}
-                </details>
-                {% endif %}
+            <div id="records">
+                {% macro record(mark) %}
+                <div class="record-item">
+                    {% if mark.since or mark.back %}
+                    <button type="button" class="record-name" aria-expanded="false">{{ mark.name }}</button>
+                    {% else %}
+                    <div class="record-name">{{ mark.name }}</div>
+                    {% endif %}
+                    <div class="record-result">{{ mark.line }}</div>
+                    {% if mark.since or mark.back %}
+                    <div class="record-detail" hidden>
+                        {% if mark.since %}<p>{{ mark.since }}</p>{% endif %}
+                        {% if mark.back %}<p>{{ mark.back }}</p>{% endif %}
+                    </div>
+                    {% endif %}
+                </div>
+                {% endmacro %}
+                <div class="record-switch" role="group" aria-label="Records">
+                    <button type="button" class="record-view is-on" data-view="person" aria-pressed="true">Person</button>
+                    <button type="button" class="record-view" data-view="week" aria-pressed="false">Week</button>
+                    <button type="button" class="record-view" data-view="list" aria-pressed="false">List</button>
+                </div>
+                <div class="record-panel" data-view="person">
+                    {% for group in record_marks.by_person %}
+                    <div class="record-block">
+                        <div class="record-head">{{ group.label }}</div>
+                        {% for mark in group.marks %}{{ record(mark) }}{% endfor %}
+                    </div>
+                    {% endfor %}
+                </div>
+                <div class="record-panel" data-view="week" hidden>
+                    {% for group in record_marks.by_week %}
+                    <div class="record-block">
+                        <div class="record-head">{{ group.label }}</div>
+                        {% for mark in group.marks %}{{ record(mark) }}{% endfor %}
+                    </div>
+                    {% endfor %}
+                </div>
+                <div class="record-panel" data-view="list" hidden>
+                    {% for mark in record_marks.marks %}{{ record(mark) }}{% endfor %}
+                </div>
             </div>
-            {% endfor %}
-            {% endif %}
-            {% endfor %}
             {% endif %}
             <div class="card">
                 <div class="scroll-x">
@@ -554,6 +656,38 @@
                 }
                 select.value = value;
                 show(value);
+            });
+        })();
+        (function () {
+            var root = document.getElementById("records");
+            if (!root) return;
+            var buttons = root.querySelectorAll(".record-view");
+            var panels = root.querySelectorAll(".record-panel");
+            function show(view) {
+                buttons.forEach(function (button) {
+                    var on = button.getAttribute("data-view") === view;
+                    button.classList.toggle("is-on", on);
+                    button.setAttribute("aria-pressed", on ? "true" : "false");
+                });
+                panels.forEach(function (panel) {
+                    panel.hidden = panel.getAttribute("data-view") !== view;
+                });
+            }
+            buttons.forEach(function (button) {
+                button.addEventListener("click", function () {
+                    show(button.getAttribute("data-view"));
+                });
+            });
+            root.querySelectorAll("button.record-name").forEach(function (button) {
+                button.addEventListener("click", function () {
+                    var item = button.parentElement;
+                    var detail = item && item.querySelector(".record-detail");
+                    if (!detail) return;
+                    var open = button.getAttribute("aria-expanded") === "true";
+                    button.setAttribute("aria-expanded", open ? "false" : "true");
+                    button.classList.toggle("is-on", !open);
+                    detail.hidden = open;
+                });
             });
         })();
         (function () {

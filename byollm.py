@@ -761,7 +761,9 @@ SECTIONS: tuple[Section, ...] = (
         "top score, highest first. Lowest score each week lists that week's low "
         "score, lowest first. Records compare this season with the saved history: "
         "broken, tied, close, or still open. Each one leads with the milestone "
-        "(12 teams, the top-half game, or six playoff teams) and keeps a line back to 2011.",
+        "(12 teams, the top-half game, or six playoff teams) and keeps a line back to 2011. "
+        "Each record names the person, and the week when it belongs to one week. "
+        "A week of 0 is a season-long mark.",
         _season,
         _same(_season),
     ),

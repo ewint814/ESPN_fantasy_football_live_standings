@@ -5,7 +5,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from league_marks import Mark, Marks, season_marks
+from league_marks import Mark, Marks, people_groups, season_marks, week_groups
 from league_stats import GameRecord, SeasonRecord, TeamRecord, WeekScores
 
 
@@ -51,6 +51,9 @@ def test_a_bigger_win_breaks_the_twelve_team_mark_and_keeps_2011() -> None:
     mark = _by_name(board)["Biggest win"]
     assert mark.group == "broken" and mark.status == "Record broken"
     assert "120.2" in mark.line and "Noach over Bergel" in mark.line
+    assert mark.person == "Noach" and mark.week == 5
+    assert "Biggest win" in {item.name for item in board.by_person[0].marks}
+    assert any(group.label == "Week 5" and "Biggest win" in {item.name for item in group.marks} for group in board.by_week)
     assert "12 teams" in mark.since and "2023" in mark.since
     assert "2011" in mark.back and "passed that too" not in mark.back
     week = [note for note in board.weeks if note.week == 5 and "120.2" in note.line]
@@ -192,11 +195,30 @@ def test_one_more_top_half_week_would_tie_the_standing_mark() -> None:
     assert "pass" not in watches[0].line
 
 
+def test_records_group_under_the_person_and_the_week() -> None:
+    win = Mark(
+        "broken", "Biggest win", "Record broken", "120.2, Noach over Bergel, week 5.", "", "", "Noach", 5,
+    )
+    shared = Mark(
+        "broken", "Weeks with the high score", "Record broken", "6, Yoni and Joe.", "", "", "Yoni and Joe", 0,
+    )
+    record = Mark("open", "Best record", "Record watch", "22-4, Yoni.", "since", "", "Yoni", 0)
+    people = {
+        group.label: [item.name for item in group.marks]
+        for group in people_groups((win, shared, record))
+    }
+    assert people["Noach"] == ["Biggest win"]
+    assert people["Yoni"] == ["Weeks with the high score", "Best record"]
+    assert people["Joe"] == ["Weeks with the high score"]
+    assert [group.label for group in week_groups((record, win))] == ["Week 5", "Season"]
+
+
 def main() -> None:
     test_a_bigger_win_breaks_the_twelve_team_mark_and_keeps_2011()
     test_a_week_a_few_points_short_is_close_and_not_a_standing_offer()
     test_high_score_weeks_and_a_points_chase()
     test_a_locked_winning_run_that_ties_2011_is_tied()
+    test_records_group_under_the_person_and_the_week()
     print("marks ok")
 
 

@@ -82,7 +82,10 @@ Events, no page reloads. Private league. Phone-first UI.
   since the playoffs became six teams. Keep the back-to-2011 line, with the year on
   the old mark. Don't title a record "best since 2021". A playoff game is its own
   line. Don't add a "someone could score 200" line; that is true every week.
-  An open record is labeled Record watch.
+  A week card still says Record broken, Close, or Record watch. The season list does not.
+  It is Person, Week, or List. The underlined word is the one on, in the site link blue.
+  The bold line is the record. The result sits under it. A one-week mark sits on that week.
+  A season-long mark sits under Season. A tap opens the old mark. Don't put the status cards back.
 - Finished recap weeks for this season live in `recap_snapshot.json`. A deploy reads that
   file and asks ESPN only for a week that is not in it. Saved weeks are re-checked in the
   background, one week at a time, about every 6 hours, so a corrected score can replace
@@ -90,8 +93,12 @@ Events, no page reloads. Private league. Phone-first UI.
   the next deploy keeps it. Past years on `/recap` are rebuilt from `history_snapshot.json`
   (scores from 2011) and `players_snapshot.json` (player of the week from 2018). From 2018
   the saved slot and position rebuild the bench blunder. Before 2018 the lineup is not saved.
+  Player of the week on the season page is chips. The name keeps the count, then
+  Week 2 · 42.5 · Yossi. A chip stays on one line.
   Each week card except the bench blunder has its place in the corner, like 68/202.
   Since 2011 is every regular-season week. Since 2018 is the other total. A tap opens the list.
+- Team (`/team`, `league_team.py`) is one manager under History: this season's recap counts,
+  the record against each rival, and the players he has started.
 
 ## League rules
 

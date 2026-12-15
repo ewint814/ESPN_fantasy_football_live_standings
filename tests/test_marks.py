@@ -145,6 +145,53 @@ def test_a_locked_winning_run_that_ties_2011_is_tied() -> None:
     assert "12 teams" in mark.since and "2011" in mark.back
 
 
+def _top_half_weeks(person_high: dict[int, str], year: int) -> SeasonRecord:
+    """Two-team weeks. The named person has the high score and the top half."""
+    teams = (_team(1, "Yoni", 1, 0, 100), _team(2, "Joe", 0, 1, 80), _team(3, "Noach", 0, 1, 80))
+    # Keep the people who appear. Two scores decide the top half: high score wins it.
+    ids = {"Yoni": 1, "Joe": 2, "Noach": 3}
+    weeks = []
+    games = []
+    for week, high in person_high.items():
+        scores = []
+        for name, team_id in ids.items():
+            scores.append((team_id, 120.0 if name == high else 80.0))
+        weeks.append(WeekScores(week, tuple(scores)))
+        other = 2 if high != "Joe" else 1
+        games.append(GameRecord("regular", f"Week {week}", ids[high], other, 120.0, 80.0))
+    return _season(year, teams, tuple(games), tuple(weeks))
+
+
+def test_a_chase_of_a_mark_this_season_already_broke_is_quiet() -> None:
+    noach = {week: "Noach" for week in range(1, 9)}
+    yoni = {week: "Joe" if week < 10 else "Yoni" for week in range(1, 17)}
+    board = season_marks(
+        {2024: _top_half_weeks(noach, 2024), 2026: _top_half_weeks(yoni, 2026)},
+        2026,
+        17,
+    )
+    watches = [note for note in board.weeks if note.status == "Record watch"]
+    assert watches == []
+    ended = [note for note in board.weeks if note.status == "Streak ended"]
+    assert any("Joe's 9 top-half weeks ended" in note.line for note in ended)
+
+
+def test_one_more_top_half_week_would_tie_the_standing_mark() -> None:
+    noach = {week: "Noach" for week in range(1, 9)}
+    yoni = {week: "Yoni" for week in range(1, 8)}
+    board = season_marks(
+        {2024: _top_half_weeks(noach, 2024), 2026: _top_half_weeks(yoni, 2026)},
+        2026,
+        14,
+    )
+    watches = [note for note in board.weeks if note.status == "Record watch"]
+    assert len(watches) == 1 and watches[0].week == 7
+    assert "Yoni has 7 top-half weeks in a row" in watches[0].line
+    assert "One more would tie 8, Noach" in watches[0].line
+    assert "for top-half weeks in a row" in watches[0].line
+    assert "pass" not in watches[0].line
+
+
 def main() -> None:
     test_a_bigger_win_breaks_the_twelve_team_mark_and_keeps_2011()
     test_a_week_a_few_points_short_is_close_and_not_a_standing_offer()

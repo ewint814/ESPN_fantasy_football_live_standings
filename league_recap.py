@@ -15,7 +15,7 @@ from typing import Any
 
 from constants import NON_STARTER_SLOTS
 from league_moves import best_lineup
-from league_players import FIRST_WEEKLY_YEAR
+from league_players import FIRST_WEEKLY_YEAR, _eligible
 from league_rules import rules_for
 
 
@@ -379,25 +379,76 @@ def season_counts(recaps: list[Recap]) -> SeasonCounts:
     return SeasonCounts(managers, players, ranked, floor)
 
 
+@dataclass(frozen=True)
+class _SavedPlayer:
+    name: str
+    position: str
+    slot: str
+    points: float
+
+
+def _saved_blunder(
+    rows: list[_SavedPlayer], slot_counts: dict[str, int]
+) -> tuple[float, _SavedPlayer, _SavedPlayer] | None:
+    """The live blunder, from a saved lineup. Position stands in for ESPN's eligible slots."""
+    starters = [row for row in rows if row.slot and row.slot not in NON_STARTER_SLOTS]
+    if not starters:
+        return None
+    slots = dict(Counter(row.slot for row in starters))
+    pool: list[tuple[tuple[str, ...], float]] = []
+    for row in rows:
+        if row.slot in ("IR", "IR+"):
+            continue
+        eligible = _eligible(row.position, slot_counts)
+        if not eligible and row.slot in slots:
+            eligible = (row.slot,)
+        pool.append((eligible, row.points))
+    left = round(best_lineup(pool, slots) - sum(row.points for row in starters), 2)
+    swap: tuple[float, _SavedPlayer, _SavedPlayer] | None = None
+    for bench in rows:
+        if bench.slot != "BE" or not bench.name:
+            continue
+        eligible = _eligible(bench.position, slot_counts)
+        for starter in starters:
+            gain = bench.points - starter.points
+            if (
+                starter.name
+                and starter.slot in eligible
+                and gain > 0
+                and (swap is None or gain > swap[0])
+            ):
+                swap = (gain, bench, starter)
+    if swap is None or left <= 0:
+        return None
+    return left, swap[1], swap[2]
+
+
 def recaps_from_record(record: Any, players: Any | None = None) -> list[Recap]:
     """Score cards from a saved season. Player of the week from 2018, when lineups start.
 
-    The saved lineups don't say who could have filled a slot, so old seasons have no bench blunder.
-    Projected points are the actual score, so the write-up doesn't invent a projection.
+    From 2018 the saved slot and position rebuild the bench blunder. Before that, the
+    lineup is not saved. Projected points are the actual score, so the write-up doesn't
+    invent a projection.
     """
     people = {int(team.team_id): str(team.person) for team in record.teams}
     names = {
         int(player_id): (str(name), str(position))
         for player_id, name, position in getattr(players, "players", ()) or ()
     }
+    slot_counts = {
+        str(slot): int(count) for slot, count in getattr(players, "slots", ()) or ()
+    }
+    roster_by_week: dict[int, dict[int, list[_SavedPlayer]]] = {}
     starters_by_week: dict[int, list[tuple[int, int, float]]] = {}
     if int(record.year) >= FIRST_WEEKLY_YEAR:
         for week, team_id, player_id, slot, points in getattr(players, "weeks", ()) or ():
-            if str(slot) in NON_STARTER_SLOTS:
-                continue
-            starters_by_week.setdefault(int(week), []).append(
-                (int(team_id), int(player_id), float(points))
-            )
+            name, position = names.get(int(player_id), ("", ""))
+            row = _SavedPlayer(name, position, str(slot), float(points))
+            roster_by_week.setdefault(int(week), {}).setdefault(int(team_id), []).append(row)
+            if str(slot) not in NON_STARTER_SLOTS:
+                starters_by_week.setdefault(int(week), []).append(
+                    (int(team_id), int(player_id), float(points))
+                )
     games_by_week: dict[int, list[Any]] = {}
     for game in record.games:
         if game.kind != "regular" or not str(game.label).startswith("Week "):
@@ -457,6 +508,24 @@ def recaps_from_record(record: Any, players: Any | None = None) -> list[Recap]:
                     "Player of the week",
                     f"{name} {_one(points)}",
                     f"{position} · {person}".strip(" ·"),
+                )
+            )
+        found: tuple[float, _SavedPlayer, _SavedPlayer, str] | None = None
+        for team_id, roster in roster_by_week.get(int(week.week), {}).items():
+            blunder = _saved_blunder(roster, slot_counts)
+            person_name = people.get(team_id, "")
+            if blunder is not None and person_name and (found is None or blunder[0] > found[0]):
+                found = (blunder[0], blunder[1], blunder[2], person_name)
+        if found is not None:
+            left, bench, starter, person_name = found
+            cards.append(
+                RecapCard(
+                    "Bench blunder",
+                    f"{person_name} left {_one(left)} on the bench",
+                    f"{bench.name} ({bench.position}) scored {_one(bench.points)} on the bench "
+                    f"while {starter.name} ({starter.position}) started and scored "
+                    f"{_one(starter.points)}",
+                    wide=True,
                 )
             )
         same = blowout[0] == close[0] and blowout[1] == close[1] and blowout[4] == close[4]

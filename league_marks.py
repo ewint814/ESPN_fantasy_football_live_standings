@@ -849,6 +849,31 @@ def _count_notes(records: list[SeasonRecord], year: int) -> list[WeekNote]:
     return notes
 
 
+def _week_stamp(text: str) -> tuple[int, int]:
+    """(year, week) from a streak end such as ``2024 Wk 13``."""
+    if " Wk " not in text:
+        return int(text[:4]), 0
+    year_text, week_text = text.split(" Wk ", 1)
+    return int(year_text), int(week_text.split()[0])
+
+
+def _mark_before(runs: list[Streak], run: Streak) -> Streak | None:
+    """The longest top-half run that had already ended. This season counts."""
+    end = _week_stamp(run.end)
+    earlier = [
+        other
+        for other in runs
+        if (other.person, other.start, other.end) != (run.person, run.start, run.end)
+        and _week_stamp(other.end) < end
+    ]
+    if not earlier:
+        return None
+    return max(
+        earlier,
+        key=lambda other: (other.length, tuple(-part for part in _week_stamp(other.start))),
+    )
+
+
 def _streak_end_notes(
     records: list[SeasonRecord], year: int, live: frozenset[str]
 ) -> list[WeekNote]:
@@ -857,29 +882,31 @@ def _streak_end_notes(
         return notes
     chosen = [record for record in records if _era(record, "top") and record.year <= year]
     runs = _runs(_week_steps(chosen, _top_half), live)
-    best, text = _length_before(runs, year)
-    if not best:
-        return notes
     for run in runs:
         if not run.end.startswith(f"{year} Wk"):
             continue
+        held = _mark_before(runs, run)
+        if held is None:
+            continue
         week = int(run.end.rsplit(" ", 1)[-1])
-        if run.live and run.length + 1 == best:
+        mark = f"{held.length}, {held.person}, {held.span}, for top-half weeks in a row"
+        if run.live and run.length + 1 == held.length:
             notes.append(WeekNote(
                 week,
                 "Record watch",
-                f"{run.person} has {run.length} top-half weeks in a row. One more would pass {text}.",
+                f"{run.person} has {run.length} top-half weeks in a row. One more would tie {mark}.",
             ))
-        elif not run.live and run.length >= best:
+        elif not run.live and run.length >= held.length:
             notes.append(WeekNote(
                 week,
                 "Streak ended",
-                f"{run.person}'s {run.length} top-half weeks ended. {run.length} is the longest since {TOP_HALF}.",
+                f"{run.person}'s {run.length} top-half weeks ended. "
+                f"{run.length} is the longest since {TOP_HALF}.",
             ))
-        elif not run.live and run.length == best - 1:
+        elif not run.live and run.length == held.length - 1:
             notes.append(WeekNote(
                 week,
                 "Close",
-                f"{run.person}'s {run.length} top-half weeks ended. One short of {text}.",
+                f"{run.person}'s {run.length} top-half weeks ended. One short of {mark}.",
             ))
     return notes

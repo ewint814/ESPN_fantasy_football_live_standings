@@ -87,8 +87,8 @@ Events, no page reloads. Private league. Phone-first UI.
   background, one week at a time, about every 6 hours, so a corrected score can replace
   the saved copy. After a new week finishes, commit the file the running site wrote so
   the next deploy keeps it. Past years on `/recap` are rebuilt from `history_snapshot.json`
-  (scores from 2011) and `players_snapshot.json` (player of the week from 2018). Those
-  rebuilt weeks have no bench blunder.
+  (scores from 2011) and `players_snapshot.json` (player of the week from 2018). From 2018
+  the saved slot and position rebuild the bench blunder. Before 2018 the lineup is not saved.
 
 ## League rules
 

@@ -282,13 +282,21 @@ def test_old_seasons_rebuild_from_scores_and_2018_lineups() -> None:
     assert all(card.label != "Player of the week" for card in early[0].cards)
     assert "beating ESPN" not in early[0].summary
     players = SimpleNamespace(
-        players=((9, "Star", "RB"),),
-        weeks=((1, 1, 9, "RB", 40.0), (1, 1, 8, "BE", 90.0)),
+        players=((9, "Star", "RB"), (8, "Backup", "RB"), (7, "Kicker", "K")),
+        weeks=(
+            (1, 1, 9, "RB", 40.0),
+            (1, 1, 8, "BE", 55.0),
+            (1, 1, 7, "BE", 90.0),
+        ),
+        slots=(("RB", 1), ("K", 1), ("BE", 2)),
     )
     later = recaps_from_record(SeasonRecord(2018, teams, games, weeks), players)
     potw = [card for card in later[0].cards if card.label == "Player of the week"]
     assert len(potw) == 1 and potw[0].big.startswith("Star 40.0")
-    assert all(card.label != "Bench blunder" for card in later[0].cards)
+    blunder = [card for card in later[0].cards if card.label == "Bench blunder"]
+    assert len(blunder) == 1 and blunder[0].big == "Ann left 15.0 on the bench"
+    assert "Backup (RB) scored 55.0" in blunder[0].small
+    assert "Kicker" not in blunder[0].small
 
 
 def test_recap_snapshot_round_trip() -> None:

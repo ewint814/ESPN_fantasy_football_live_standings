@@ -36,8 +36,9 @@ Events, no page reloads. Private league. Phone-first UI.
 - A Light / Dark switch at the top forces a color and remembers it in the browser. Until it is used, the page follows the phone.
 - The standings page is a light table with exactly two tabs: Current Standings,
   Live Projections. Don't add a tab there. Other features are their own pages.
-  It opens on the full row. One underlined Points control, under the tabs, collapses
-  that tab to the points line. The underline is the site link blue (`#1565c0`).
+  It opens on the full row. One underlined Short control, under the tabs, collapses
+  that tab to how many are playing and how many are left. On that short row the
+  word is Detail. The underline is the site link blue (`#1565c0`).
   Each tab keeps its own choice for the visit. Don't put the tooltip or the
   two-button switch back.
 - Phone layout matters: rows stack, no mid-word breaks on player names or kickoffs.

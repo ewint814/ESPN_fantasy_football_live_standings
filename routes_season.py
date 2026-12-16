@@ -487,10 +487,12 @@ def register_season(app: Flask, tracker: Any) -> None:
             message = tracker.power_error or "Crunching the numbers. Check back in a minute."
         year = tracker.power_key[0] if tracker.power_key else tracker.nfl_year
         rules = rules_for(year)
+        season = getattr(tracker, "power_season", None)
         return render_template(
             "power.html",
             weeks=power_json(views),
             year=year,
+            regular=season.regular_weeks if season is not None else None,
             byes=rules.byes > 0,
             spot=rules.points_seed and rules.playoff_teams == 6,
             building=tracker.power_building or not views,

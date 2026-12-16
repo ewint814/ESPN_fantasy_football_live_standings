@@ -528,6 +528,7 @@
         const WEEKS = {{ weeks|tojson }};
         const LIVE = {{ live|tojson }};
         const CALIBRATION = {{ calibration|tojson }};
+        const REGULAR = {{ regular|tojson }};
         const COLORS = ['#1565c0', '#c62828', '#2e7d32', '#ef6c00', '#6a1b9a', '#00838f', '#6d4c41', '#ad1457', '#283593', '#f57f17', '#455a64', '#558b2f'];
         const byWeek = new Map(WEEKS.map((w) => [w.week, w]));
         const latest = WEEKS[WEEKS.length - 1].week;
@@ -548,9 +549,16 @@
             return node;
         }
 
-        function pct(value, settled, full) {
+        // After the last regular-season week every seed is decided, so a seed column is exactly 0 or 100.
+        function seedsFinal(week) {
+            return REGULAR !== null && week >= REGULAR;
+        }
+
+        function pct(value, settled, full, final) {
             if (settled === 'in' || full) return '100%';
             if (settled === 'out') return '0%';
+            if (final && value >= 100) return '100%';
+            if (final && value <= 0) return '0%';
             if (value >= 99.5) return '>99%';
             if (value < 0.5) return '<1%';
             return Math.round(value) + '%';
@@ -624,6 +632,7 @@
             const body = document.getElementById('rows');
             body.textContent = '';
             const prevView = byWeek.get(current - 1);
+            const final = !(liveOn && LIVE) && seedsFinal(current);
             for (const row of view.rows) {
                 const prev = prevView ? prevView.rows.find((r) => r.team === row.team) : null;
                 const tr = el('tr');
@@ -640,7 +649,8 @@
                 tr.appendChild(name);
                 for (const [field, settle] of COLUMNS) {
                     const cell = el('td', { class: 'odds' + (field === 'title' ? ' title' : '') },
-                        pct(row[field], settle(row), field === 'playoffs' && row.playoffs_full));
+                        pct(row[field], settle(row), field === 'playoffs' && row.playoffs_full,
+                            final && field !== 'title'));
                     const change = prev ? Math.round(row[field]) - Math.round(prev[field]) : 0;
                     cell.appendChild(arrow(change));
                     tr.appendChild(cell);

@@ -168,6 +168,90 @@
       "summary": "Yoni put up the week's best score at 164.7, beating ESPN's projection by 31.6. Yoni ran away from Bergel by 61.6, while Josh edged Noam by 28.7. Elisha bottomed out at 94.7. You needed 127.1 for the top-half win.",
       "week": 12
     },
+    "13": {
+      "cards": [
+        {
+          "big": "Bergel 142.3",
+          "label": "Top score",
+          "small": "Highest of the week",
+          "wide": false
+        },
+        {
+          "big": "Eli 71.4",
+          "label": "Low score",
+          "small": "Lowest of the week",
+          "wide": false
+        },
+        {
+          "big": "Josh by 60.5",
+          "label": "Blowout",
+          "small": "131.9\u201371.4 over Eli",
+          "wide": false
+        },
+        {
+          "big": "Noam by 9.8",
+          "label": "Nail-biter",
+          "small": "107.9\u201398.1 over Wechs",
+          "wide": false
+        },
+        {
+          "big": "Justin Jefferson 40.9",
+          "label": "Player of the week",
+          "small": "WR \u00b7 Henry",
+          "wide": false
+        },
+        {
+          "big": "Wechs left 47.5 on the bench",
+          "label": "Bench blunder",
+          "small": "Tyler Allgeier (RB) scored 21.8 on the bench while Kyren Williams (RB) started and scored 2.5",
+          "wide": true
+        }
+      ],
+      "summary": "Bergel put up the week's best score at 142.3. Josh ran away from Eli by 60.5, while Noam edged Wechs by 9.8. Eli bottomed out at 71.4.",
+      "week": 13
+    },
+    "14": {
+      "cards": [
+        {
+          "big": "Wechs 158.7",
+          "label": "Top score",
+          "small": "Highest of the week",
+          "wide": false
+        },
+        {
+          "big": "Josh 90.4",
+          "label": "Low score",
+          "small": "Lowest of the week",
+          "wide": false
+        },
+        {
+          "big": "Yoni by 50.7",
+          "label": "Blowout",
+          "small": "142.8\u201392.1 over Yossi",
+          "wide": false
+        },
+        {
+          "big": "Henry by 0.7",
+          "label": "Nail-biter",
+          "small": "104.9\u2013104.2 over Elisha",
+          "wide": false
+        },
+        {
+          "big": "Jaxon Smith-Njigba 42.1",
+          "label": "Player of the week",
+          "small": "WR \u00b7 Wechs",
+          "wide": false
+        },
+        {
+          "big": "Yoni left 41.5 on the bench",
+          "label": "Bench blunder",
+          "small": "Tony Pollard (RB) scored 24.8 on the bench while Derrick Henry (RB) started and scored 8.6",
+          "wide": true
+        }
+      ],
+      "summary": "Wechs put up the week's best score at 158.7. Yoni ran away from Yossi by 50.7, while Henry edged Elisha by 0.7. Josh bottomed out at 90.4.",
+      "week": 14
+    },
     "2": {
       "cards": [
         {

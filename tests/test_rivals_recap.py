@@ -11,13 +11,17 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from espn_history import load_snapshot
 from league_players import load_players_snapshot
 from league_recap import (
+    Recap,
+    RecapCard,
     build_ranks,
     dump_recaps,
     load_recaps,
+    recap_table,
     recaps_from_record,
     season_counts,
     week_complete,
     week_recap,
+    week_table_from_record,
 )
 from league_rivals import matchup_weeks, rivals_json
 from league_stats import GameRecord, SeasonRecord, TeamRecord, WeekScores
@@ -145,6 +149,74 @@ def test_recap_cards_and_legal_bench_blunder() -> None:
     assert "Bench WR (WR) scored 20.0" in blunder.small
     assert "Kicker" not in blunder.small
     assert "You needed 31.0 for the top-half win." in recap.summary
+    assert len(recap.blunders) == 1
+    assert recap.blunders[0].left == 18.0
+
+
+def test_bench_blunder_lists_every_move_in_the_best_lineup() -> None:
+    boxes = [
+        box(
+            1,
+            2,
+            [
+                player("Dud", "WR", 2, "WR", ["WR", "RB/WR/TE", "BE"]),
+                player("Slow", "RB", 3, "RB", ["RB", "RB/WR/TE", "BE"]),
+                player("Fast WR", "BE", 20, "WR", ["WR", "RB/WR/TE", "BE"]),
+                player("Fast RB", "BE", 15, "RB", ["RB", "RB/WR/TE", "BE"]),
+            ],
+            [player("Other", "WR", 10)],
+        )
+    ]
+    recap = week_recap(boxes, 5, 2025, 14, True, lambda team: f"P{team.team_id}")
+    assert recap is not None
+    blunder = next(card for card in recap.cards if card.label == "Bench blunder")
+    assert blunder.big == "P1 left 30.0 on the bench"
+    lines = blunder.small.split("\n")
+    assert lines[0].startswith("Fast WR (WR) scored 20.0")
+    assert "Dud (WR)" in lines[0]
+    assert lines[1].startswith("Fast RB (RB) scored 15.0")
+    assert "Slow (RB)" in lines[1]
+    gains = sum(move.bench_points - move.starter_points for move in recap.blunders[0].moves)
+    assert round(gains, 2) == recap.blunders[0].left
+    table = recap_table(recap)
+    assert table["ready"] is True
+    assert {row["who"]: row["score"] for row in table["scores"]} == {"P1": 5.0, "P2": 10.0}
+
+
+def test_flex_slide_counts_the_player_who_sits() -> None:
+    boxes = [
+        box(
+            1,
+            2,
+            [
+                player("Slider", "RB", 10, "RB", ["RB", "RB/WR/TE", "BE"]),
+                player("Sat", "RB/WR/TE", 1, "WR", ["WR", "RB/WR/TE", "BE"]),
+                player("Bench RB", "BE", 20, "RB", ["RB", "BE"]),
+            ],
+            [player("Other", "WR", 4)],
+        )
+    ]
+    recap = week_recap(boxes, 5, 2025, 14, True, lambda team: f"P{team.team_id}")
+    assert recap is not None
+    blunder = next(card for card in recap.cards if card.label == "Bench blunder")
+    assert blunder.big == "P1 left 19.0 on the bench"
+    assert "Bench RB (RB) scored 20.0" in blunder.small
+    assert "Sat (WR)" in blunder.small
+    gains = sum(move.bench_points - move.starter_points for move in recap.blunders[0].moves)
+    assert round(gains, 2) == 19.0
+
+
+def test_saved_card_still_counts_when_the_full_list_is_missing() -> None:
+    old = Recap(
+        1,
+        "",
+        (RecapCard("Bench blunder", "Ann left 18.0 on the bench", "one swap", wide=True),),
+    )
+    counted = season_counts([old])
+    assert counted.managers[0].person == "Ann"
+    assert counted.managers[0].blunders == 1
+    assert counted.managers[0].blunder_points == 18.0
+    assert recap_table(old)["ready"] is False
 
 
 def test_two_week_recap_scores_the_week_alone_and_old_years_skip_top_half() -> None:
@@ -173,7 +245,10 @@ def test_season_counts_add_up_the_weekly_cards() -> None:
                     player("Kicker", "BE", 25, "K", ["K", "BE"]),
                     player("Bench WR", "BE", 20, "WR", ["WR", "RB/WR/TE", "BE"]),
                 ],
-                [player("Solid", "WR", 30)],
+                [
+                    player("Solid", "WR", 30),
+                    player("Bench Bob", "BE", 31, "WR", ["WR", "BE"]),
+                ],
             ),
             box(3, 4, [player("Mid", "WR", 31)], [player("Low", "WR", 5)]),
         ],
@@ -206,6 +281,8 @@ def test_season_counts_add_up_the_weekly_cards() -> None:
     assert rows["Ann"].potw == 2
     assert rows["Ann"].blunders == 1
     assert rows["Ann"].blunder_points == 18.0
+    assert rows["Bob"].blunders == 1
+    assert rows["Bob"].blunder_points == 1.0
     assert rows["Di"].low == 1
     assert rows["Bob"].low == 1
     players = {row.player: row for row in counted.players}
@@ -265,12 +342,14 @@ def test_season_picker_sits_above_the_latest_week() -> None:
     assert 'data-type="num"' in page
     assert "Week's biggest blowout" in page
     assert "Week's closest win" in page
-    assert "Week 12, 40.0, Ann" in page
+    assert "Week 12 · 40.0 · Ann" in page
     assert "Highest score each week" in page
     assert "Lowest score each week" in page
     assert 'id="season-recap" hidden' in page
     assert 'id="season-recap" hidden' not in opened
     assert ">Season recap</h2>" in opened
+    assert 'class="big week-raw"' in page
+    assert 'data-kind="Low score"' in page
 
 
 def test_old_seasons_rebuild_from_scores_and_2018_lineups() -> None:
@@ -312,6 +391,16 @@ def _two_team_year(year: int, high: float, low: float) -> SeasonRecord:
     return SeasonRecord(year, teams, games, weeks)
 
 
+def test_past_week_table_comes_from_the_saved_scores() -> None:
+    record = _two_team_year(2018, 100, 40)
+    table = week_table_from_record(record, 1)
+    assert table["ready"] is True
+    assert table["scores"] == [{"who": "Ann", "score": 100.0}, {"who": "Bob", "score": 40.0}]
+    assert table["games"][0]["win"] == "Ann"
+    assert table["games"][0]["margin"] == 60.0
+    assert week_table_from_record(record, 2)["ready"] is False
+
+
 def test_corner_rank_uses_every_regular_week_and_since_2018() -> None:
     ranks = build_ranks({2011: _two_team_year(2011, 100, 40), 2018: _two_team_year(2018, 150, 90)}, {}, {})
     assert ranks is not None
@@ -337,9 +426,9 @@ def test_saved_week_12_matches_the_corner() -> None:
     high = ranks.spot(2026, 12, "Top score")
     blowout = ranks.spot(2026, 12, "Blowout")
     player_rank = ranks.spot(2026, 12, "Player of the week")
-    assert high is not None and high.all_text == "68/202" and high.since_text == "49/118"
-    assert blowout is not None and blowout.all_text == "73/202"
-    assert player_rank is not None and player_rank.all_text == "14/118"
+    assert high is not None and high.all_text == "68/204" and high.since_text == "49/120"
+    assert blowout is not None and blowout.all_text == "73/204"
+    assert player_rank is not None and player_rank.all_text == "14/120"
 
 
 def test_recap_snapshot_round_trip() -> None:
@@ -363,6 +452,10 @@ def main() -> None:
     test_two_week_game_reads_both_weeks_with_team_a_on_the_left()
     test_second_meeting_in_one_postseason()
     test_recap_cards_and_legal_bench_blunder()
+    test_bench_blunder_lists_every_move_in_the_best_lineup()
+    test_flex_slide_counts_the_player_who_sits()
+    test_saved_card_still_counts_when_the_full_list_is_missing()
+    test_past_week_table_comes_from_the_saved_scores()
     test_season_counts_add_up_the_weekly_cards()
     test_season_picker_sits_above_the_latest_week()
     test_corner_rank_uses_every_regular_week_and_since_2018()

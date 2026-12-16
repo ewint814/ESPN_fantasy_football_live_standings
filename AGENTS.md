@@ -36,9 +36,10 @@ Events, no page reloads. Private league. Phone-first UI.
 - A Light / Dark switch at the top forces a color and remembers it in the browser. Until it is used, the page follows the phone.
 - The standings page is a light table with exactly two tabs: Current Standings,
   Live Projections. Don't add a tab there. Other features are their own pages.
-  It opens on the full row. One underlined Short control, under the tabs, collapses
+  It opens on the full row. One underlined Show short control, under the tabs, collapses
   that tab to how many are playing and how many are left. On that short row the
-  word is Detail. The underline is the site link blue (`#1565c0`).
+  words are Show detail. Light mode underlines in the site link blue (`#1565c0`).
+  Dark mode underlines in white (`#f2f2f2`), same as the other links.
   Each tab keeps its own choice for the visit. Don't put the tooltip or the
   two-button switch back.
 - Phone layout matters: rows stack, no mid-word breaks on player names or kickoffs.
@@ -82,7 +83,11 @@ Events, no page reloads. Private league. Phone-first UI.
   since the playoffs became six teams. Keep the back-to-2011 line, with the year on
   the old mark. Don't title a record "best since 2021". A playoff game is its own
   line. Don't add a "someone could score 200" line; that is true every week.
-  An open record is labeled Record watch.
+  A week card still says Record broken, Close, or Record watch. The season list does not.
+  It is Person, Week, or List. The underlined word is the one on. Light mode uses the
+  site link blue (`#1565c0`). Dark mode uses white (`#f2f2f2`), same as the other links.
+  The bold line is the record. The result sits under it. A one-week mark sits on that week.
+  A season-long mark sits under Season. A tap opens the old mark. Don't put the status cards back.
 - Finished recap weeks for this season live in `recap_snapshot.json`. A deploy reads that
   file and asks ESPN only for a week that is not in it. Saved weeks are re-checked in the
   background, one week at a time, about every 6 hours, so a corrected score can replace
@@ -90,8 +95,21 @@ Events, no page reloads. Private league. Phone-first UI.
   the next deploy keeps it. Past years on `/recap` are rebuilt from `history_snapshot.json`
   (scores from 2011) and `players_snapshot.json` (player of the week from 2018). From 2018
   the saved slot and position rebuild the bench blunder. Before 2018 the lineup is not saved.
-  Each week card except the bench blunder has its place in the corner, like 68/202.
-  Since 2011 is every regular-season week. Since 2018 is the other total. A tap opens the list.
+  Player of the week on the season page is chips. The name keeps the count, then
+  Week 2 · 42.5 · Yossi. A chip stays on one line.
+  Each week card except the bench blunder has its place in the corner, like 68/204.
+  Since 2011 is every regular-season week. Since 2018 is the other total.
+  The control says Show since 2018 while Since 2011 is on, and Show since 2011 while
+  Since 2018 is on. A tap on the corner opens the list.
+  The bench blunder card lists every move in that best lineup. The headline is the
+  full gap. Season Blunders and Blunder points count every manager who left points
+  that week. A saved week that only has the one card still counts that card until
+  it is checked again. A tap on Top score, Low score, Blowout, or Nail-biter loads
+  that week's rows. Those rows are saved with the week, so a deploy does not fetch
+  them again. A week saved before the rows existed is fetched once, on the tap or
+  on the six-hour check.
+- Team (`/team`, `league_team.py`) is one manager under History: this season's recap counts,
+  the record against each rival, and the players he has started.
 
 ## League rules
 

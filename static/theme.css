@@ -122,9 +122,15 @@ html .density-btn,
 html .rank,
 html .rank-pool {
     background: transparent;
-    color: #1565c0;
+    color: #f2f2f2;
     border: none;
     text-decoration: underline;
+}
+
+html .link-btn,
+html a.more,
+html .actions a {
+    color: #f2f2f2;
 }
 
 html dialog.rank-dialog {
@@ -140,7 +146,16 @@ html .rank:focus-visible,
 html .rank-pool:hover,
 html .rank-pool:focus-visible {
     background: transparent;
-    color: #90caf9;
+    color: #f2f2f2;
+}
+
+html .link-btn:hover,
+html .link-btn:focus-visible,
+html a.more:hover,
+html a.more:focus-visible,
+html .actions a:hover,
+html .actions a:focus-visible {
+    color: #f2f2f2;
 }
 
 .toggle-btn.active,
@@ -196,9 +211,9 @@ html .potw-chip {
 }
 html .record-view { color: #9a9a9a; }
 html .record-view.is-on,
-html button.record-name.is-on { color: #1565c0; }
+html button.record-name.is-on { color: #f2f2f2; }
 html .record-detail p { color: #9a9a9a; }
-html .mark-more summary { color: #8ab4f8; }
+html .mark-more summary { color: #f2f2f2; }
 html .picker label { color: #e4e4e4; }
 html dialog.sheet { background: #1c1c1c; color: #f2f2f2; }
 html .hex polygon { stroke: #666; }

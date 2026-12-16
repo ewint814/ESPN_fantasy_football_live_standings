@@ -128,23 +128,30 @@ def _flex(slot: str) -> bool:
     return slot == "OP" or ("/" in slot and slot != "D/ST")
 
 
-def best_lineup(players: list[tuple[tuple[str, ...], float]], slots: dict[str, int]) -> float:
-    """Most points the roster could have started. Single-position slots fill first."""
+def best_assignment(
+    players: list[tuple[tuple[str, ...], float]], slots: dict[str, int]
+) -> list[int]:
+    """Indexes into ``players`` for the best lineup. Single-position slots fill first."""
     open_slots = [
         slot
         for slot, count in sorted(slots.items(), key=lambda item: _flex(item[0]))
         if slot not in NON_STARTER_SLOTS and slot
         for _ in range(count)
     ]
-    left = sorted(players, key=lambda player: -player[1])
-    total = 0.0
+    order = sorted(range(len(players)), key=lambda index: -players[index][1])
+    chosen: list[int] = []
     for slot in open_slots:
-        for index, (eligible, points) in enumerate(left):
-            if slot in eligible:
-                total += points
-                del left[index]
+        for place, index in enumerate(order):
+            if slot in players[index][0]:
+                chosen.append(index)
+                del order[place]
                 break
-    return round(total, 2)
+    return chosen
+
+
+def best_lineup(players: list[tuple[tuple[str, ...], float]], slots: dict[str, int]) -> float:
+    """Most points the roster could have started. Single-position slots fill first."""
+    return round(sum(players[index][1] for index in best_assignment(players, slots)), 2)
 
 
 def _week_points(player: Any, week: int) -> float:

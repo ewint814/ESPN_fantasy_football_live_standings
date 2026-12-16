@@ -6,10 +6,10 @@ The page follows the phone until you use the Light / Dark switch at the top. Tha
 
 Five items sit in a bar at the bottom. The selected one is gold.
 
-- **Top Six** opens the standings page. That page has two tabs: **Current Standings** and **Live Projections**. It opens on the full row. **Short**, under the tabs, collapses that tab to how many are playing and how many are left. On that short row the word is **Detail**. It is underlined in the site's link blue. Each tab keeps its own choice until you leave.
+- **Top Six** opens the standings page. That page has two tabs: **Current Standings** and **Live Projections**. It opens on the full row. **Show short**, under the tabs, collapses that tab to how many are playing and how many are left. On that short row the words are **Show detail**. Light mode underlines them in the site's link blue. Dark mode underlines them in white, same as the other links. Each tab keeps its own choice until you leave.
 - **Recap** opens the finished-week recap.
-- **Rankings** opens the rankings page. Tap it again for Rankings and Picks. What-if is on the Picks page.
-- **History** opens the history page. Tap it again for History, Head to head, Rivals, Moves, Drafts, and Players.
+- **Rankings** opens the rankings page. Tap it again for Rankings, What-if, and Picks. What-if is on the Picks page.
+- **History** opens the history page. Tap it again for History, Team, Badges, Head to head, Rivals, Moves, Drafts, and Players.
 - **Export** opens BYOLLM.
 
 ## What it shows
@@ -27,10 +27,12 @@ Five items sit in a bar at the bottom. The selected one is gold.
 
 The other chips, each page at its own URL:
 
-- **Recap** — a year, then a finished week or the season recap. This season is the live recap. Older years use the saved scores from 2011, and player of the week from 2018. It counts the finished weeks, and it lists records this season broke, tied, came close to, or are on Record watch. A week says so when that week broke one, came close, or is on Record watch. Details stay behind a tap.
+- **Recap** — a year, then a finished week or the season recap. This season is the live recap. Older years use the saved scores from 2011, player of the week from 2018, and a bench blunder from 2018. The bench blunder lists every move in the best lineup. The season counts every manager who left points. A tap on Top score, Low score, Blowout, or Nail-biter loads that week. A week card says when that week broke a record, came close, or is on Record watch. The corner is that card's place, like 68/204. Show since 2018 and Show since 2011 change the total, and a tap on the corner opens the list. The season list is Person, Week, or List. The bold line is the record and the result sits under it. A tap opens the old mark. Player of the week is chips: the name and the count, then Week 2 · 42.5 · Yossi.
 - **Rankings** — playoff and title odds after each finished week. The title chart draws every manager and can switch to playoff odds. Tap a week to show that week. Live, next to the week menu, pins this week's projections. The record stays the last finished week. Older weeks fill in after the latest one is up. Above 99% means a simulation missed. 100% means every simulation made it and falling out would take more than 165 points in a week.
 - **Picks** — weeks 12–14 pick-your-opponent odds. What-if is on this page: set a matchup, or tap Best for the opponent that helps that team's playoff chance the most.
 - **History** — careers, records, streaks, and season results. Head to head is on that page.
+- **Team** — one manager: this season's recap counts, the record against each rival, and the players he has started.
+- **Badges** — the shelf. Tiered bars are bronze, silver, gold, platinum, set so the leaders just reach silver.
 - **Rivals** — one pair of managers, meeting by meeting
 - **Moves** — pickups, trades, and bench points
 - **Drafts** — draft grades from the league sheet and ADP
@@ -88,7 +90,8 @@ game_clocks.py                # live clocks, who's playing, live projections
 league_rules.py               # season rules (team count, playoffs, pick weeks)
 league_history.py             # sheet standings and champions
 league_stats.py league_streaks.py league_rivals.py league_recap.py
-league_moves.py league_players.py league_drafts.py
+league_marks.py league_moves.py league_players.py league_drafts.py
+league_badges.py league_team.py
 espn_history.py               # ESPN season reads and the history snapshot
 bracket.py clinch.py power_rankings.py pick_odds.py
 byollm.py                     # export of every computed section
@@ -114,6 +117,8 @@ There is no `src/` package and no Dockerfile. Render runs Python directly. `guni
 | `/version` | Deploy id. `Cache-Control: no-store` |
 | `/manifest.webmanifest` | Add to Home Screen manifest |
 | `/history`, `/history/data.json` | History page and its snapshot download |
+| `/team` | One manager |
+| `/badges` | Badge shelf |
 | `/moves`, `/moves/data.json` | Moves page and its snapshot download |
 | `/picks` | Pick-your-opponent odds, and the what-if matchups |
 | `/power`, `/power/whatif.json`, `/power/best.json` | Power rankings. The what-if form is on `/picks`; these two JSON paths run it |

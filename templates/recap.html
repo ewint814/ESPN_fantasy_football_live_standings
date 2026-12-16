@@ -304,6 +304,31 @@
             white-space: pre-line;
         }
 
+        .blunder-move { margin-top: 10px; }
+        .blunder-move:first-child { margin-top: 4px; }
+
+        .blunder-row {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .blunder-row span:first-child {
+            hyphens: none;
+            overflow-wrap: normal;
+            word-break: keep-all;
+        }
+
+        .blunder-row span:last-child { font-variant-numeric: tabular-nums; }
+
+        .blunder-row.sat { color: #777; }
+
+        .blunder-left {
+            margin-top: 2px;
+            font-weight: 700;
+            font-size: 0.84em;
+        }
+
         .group {
             margin: 16px 0 6px;
             font-size: 0.95em;
@@ -504,7 +529,32 @@
                     {% else %}
                     <div class="big">{{ card.big }}</div>
                     {% endif %}
+                    {% set ns = namespace(blunder=none, rows=()) %}
+                    {% if card.label == "Bench blunder" %}
+                    {% for blunder in item.blunders %}
+                    {% if ns.blunder is none or blunder.left > ns.blunder.left %}
+                    {% set ns.blunder = blunder %}
+                    {% endif %}
+                    {% endfor %}
+                    {% endif %}
+                    {% if ns.blunder and ns.blunder.moves and ns.blunder.person in card.big %}
+                    {% set ns.rows = ns.blunder.moves %}
+                    {% elif card.label == "Bench blunder" %}
+                    {% set ns.rows = card.parsed_moves() %}
+                    {% endif %}
+                    {% if ns.rows %}
+                    <div class="blunder-moves">
+                        {% for move in ns.rows %}
+                        <div class="blunder-move">
+                            <div class="blunder-row"><span>{{ move.bench }}</span><span>{{ "%.1f"|format(move.bench_points) }}</span></div>
+                            <div class="blunder-row sat"><span>{{ move.starter }}</span><span>{{ "%.1f"|format(move.starter_points) }}</span></div>
+                            <div class="blunder-left">left {{ "%.1f"|format(move.bench_points - move.starter_points) }}</div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
                     <div class="small">{{ card.small }}</div>
+                    {% endif %}
                 </div>
                 {% endfor %}
             </div>

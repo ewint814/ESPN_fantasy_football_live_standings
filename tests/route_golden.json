@@ -513,7 +513,7 @@
       "location": "",
       "method": "GET",
       "path": "/recap",
-      "sha256": "4230dd6160624b53f29c148a3e2c2975f866e8a24a962c29026e99c3c8fe66ed",
+      "sha256": "3edc03548ddd65945659ba9b72364e7f023edf092d25509335157ae047ec8b57",
       "status": 200,
       "vary": "",
       "www_authenticate": ""
@@ -528,7 +528,7 @@
       "location": "",
       "method": "GET",
       "path": "/recap?week=1",
-      "sha256": "4230dd6160624b53f29c148a3e2c2975f866e8a24a962c29026e99c3c8fe66ed",
+      "sha256": "3edc03548ddd65945659ba9b72364e7f023edf092d25509335157ae047ec8b57",
       "status": 200,
       "vary": "",
       "www_authenticate": ""

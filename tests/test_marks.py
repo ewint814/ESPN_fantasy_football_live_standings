@@ -179,6 +179,65 @@ def test_a_chase_of_a_mark_this_season_already_broke_is_quiet() -> None:
     assert any("Joe's 9 top-half weeks ended" in note.line for note in ended)
 
 
+def test_a_top_half_run_through_the_last_week_stays_open() -> None:
+    noach = {week: "Noach" for week in range(1, 10)}
+    yoni = {week: "Joe" if week < 7 else "Yoni" for week in range(1, 15)}
+    board = season_marks(
+        {2024: _top_half_weeks(noach, 2024), 2026: _top_half_weeks(yoni, 2026)},
+        2026,
+        14,
+    )
+    watches = [note for note in board.weeks if note.status == "Record watch"]
+    assert len(watches) == 1 and watches[0].week == 14
+    assert watches[0].line == (
+        "Yoni has 8 top-half weeks in a row. "
+        "One more would tie 9, Noach, 2024 Wk 1 – 2024 Wk 9, for top-half weeks in a row."
+    )
+    assert all(note.status != "Close" or "Yoni" not in note.line for note in board.weeks)
+    mark = _by_name(board)["Top-half weeks in a row"]
+    assert mark.group == "open" and mark.status == "Record watch"
+    assert mark.line == "8, Yoni, 2026 Wk 7 – 2026 Wk 14 One more would pass it."
+    assert "It ended" not in mark.line
+
+
+def test_a_top_half_run_that_misses_the_last_week_still_ends() -> None:
+    noach = {week: "Noach" for week in range(1, 10)}
+    yoni = {week: "Joe" if week < 9 else "Yoni" for week in range(1, 15)}
+    board = season_marks(
+        {2024: _top_half_weeks(noach, 2024), 2026: _top_half_weeks(yoni, 2026)},
+        2026,
+        14,
+    )
+    ended = [note for note in board.weeks if "Joe's 8 top-half weeks ended" in note.line]
+    assert len(ended) == 1 and ended[0].week == 8 and ended[0].status == "Close"
+    assert [note for note in board.weeks if note.status == "Record watch" and "Yoni" in note.line] == []
+
+
+def test_a_high_score_run_through_the_last_week_stays_open() -> None:
+    def weeks_for(year: int, highs: int, last: int) -> SeasonRecord:
+        rows = tuple(
+            WeekScores(week, ((1, 150.0 if week <= highs else 90.0), (2, 80.0)))
+            for week in range(1, last + 1)
+        )
+        games = tuple(
+            GameRecord("regular", f"Week {week}", 1, 2, 150 if week <= highs else 90, 80)
+            for week in range(1, last + 1)
+        )
+        person = "Noach" if year < 2026 else "Yoni"
+        return _season(
+            year,
+            (_team(1, person, last, 0, 100), _team(2, "Joe", 0, last, 80)),
+            games,
+            rows,
+        )
+
+    board = season_marks({2024: weeks_for(2024, 3, 3), 2026: weeks_for(2026, 2, 2)}, 2026, 2)
+    mark = _by_name(board)["High score weeks in a row"]
+    assert mark.group == "open" and mark.status == "Record watch"
+    assert mark.line == "2, Yoni, 2026 Wk 1 – 2026 Wk 2 One more would pass it."
+    assert "It ended" not in mark.line
+
+
 def test_one_more_top_half_week_would_tie_the_standing_mark() -> None:
     noach = {week: "Noach" for week in range(1, 9)}
     yoni = {week: "Yoni" for week in range(1, 8)}
@@ -218,6 +277,11 @@ def main() -> None:
     test_a_week_a_few_points_short_is_close_and_not_a_standing_offer()
     test_high_score_weeks_and_a_points_chase()
     test_a_locked_winning_run_that_ties_2011_is_tied()
+    test_a_chase_of_a_mark_this_season_already_broke_is_quiet()
+    test_a_top_half_run_through_the_last_week_stays_open()
+    test_a_top_half_run_that_misses_the_last_week_still_ends()
+    test_a_high_score_run_through_the_last_week_stays_open()
+    test_one_more_top_half_week_would_tie_the_standing_mark()
     test_records_group_under_the_person_and_the_week()
     print("marks ok")
 

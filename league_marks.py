@@ -78,7 +78,8 @@ def season_marks(records: dict[int, SeasonRecord], year: int, regular_weeks: int
     weeks_left = max(0, regular_weeks - played)
     games_left = weeks_left * (2 if rules.top_half_game else 1)
     finished = weeks_left == 0 and played > 0
-    live = frozenset(team.person for team in current.teams) if not finished else frozenset()
+    # A run still going at the last week stays live. It carries into the next season.
+    live = frozenset(team.person for team in current.teams)
     ordered = [records[item] for item in sorted(records)]
     marks: list[Mark] = []
     notes: list[WeekNote] = []
@@ -499,7 +500,9 @@ def _streak_mark(
         return placed("broken", "Record broken", line, back)
     if era_best and length == era_best:
         return placed("tied", "Tied the record", line, back)
-    if run.live and remaining and era_best and length + remaining >= era_best:
+    # No weeks left this season still leaves next season's first week for a live run.
+    ahead = remaining or (1 if run.live else 0)
+    if run.live and ahead and era_best and length + ahead >= era_best:
         need = era_best - length
         if need <= 0:
             return None

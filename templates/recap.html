@@ -378,18 +378,27 @@
         .record-panel[hidden],
         .week-list[hidden] { display: none; }
 
-        .record-block { margin-top: 14px; }
-        .record-block:first-child { margin-top: 0; }
+        .record-band { margin-top: 18px; }
+        .record-band:first-child { margin-top: 2px; }
+        .record-band .group { margin: 0 0 8px; }
+
+        .record-block {
+            margin-top: 12px;
+            background: white;
+        }
 
         .record-head {
-            font-weight: 600;
-            margin-bottom: 8px;
+            background: #eee;
+            font-weight: 700;
+            padding: 6px 10px;
             hyphens: none;
             overflow-wrap: normal;
             word-break: keep-all;
         }
 
-        .record-item { margin-top: 10px; }
+        .record-body { padding: 2px 10px 10px; }
+
+        .record-item { margin-top: 8px; }
 
         .record-top {
             display: flex;
@@ -622,29 +631,44 @@
                     {% endif %}
                 </div>
                 {% endmacro %}
+                {% macro blocks(groups, view) %}
+                {% for group in groups %}
+                <div class="record-block">
+                    <div class="record-head">{{ group.label }}</div>
+                    <div class="record-body">
+                        {% for mark in group.marks %}{{ record(mark, view, group.label if view == "person" else "") }}{% endfor %}
+                    </div>
+                </div>
+                {% endfor %}
+                {% endmacro %}
                 <div class="record-switch" role="group" aria-label="Records">
                     <button type="button" class="record-view is-on" data-view="person" aria-pressed="true">Person</button>
                     <button type="button" class="record-view" data-view="week" aria-pressed="false">Week</button>
                     <button type="button" class="record-view" data-view="list" aria-pressed="false">List</button>
                 </div>
                 <div class="record-panel" data-view="person">
-                    {% for group in record_marks.by_person %}
-                    <div class="record-block">
-                        <div class="record-head">{{ group.label }}</div>
-                        {% for mark in group.marks %}{{ record(mark, "person", group.label) }}{% endfor %}
+                    {% for title, groups in record_marks.person_bands() %}
+                    <div class="record-band">
+                        <div class="group">{{ title }}</div>
+                        {{ blocks(groups, "person") }}
                     </div>
                     {% endfor %}
                 </div>
                 <div class="record-panel" data-view="week" hidden>
-                    {% for group in record_marks.by_week %}
-                    <div class="record-block">
-                        <div class="record-head">{{ group.label }}</div>
-                        {% for mark in group.marks %}{{ record(mark, "week") }}{% endfor %}
+                    {% for title, groups in record_marks.week_bands() %}
+                    <div class="record-band">
+                        <div class="group">{{ title }}</div>
+                        {{ blocks(groups, "week") }}
                     </div>
                     {% endfor %}
                 </div>
                 <div class="record-panel" data-view="list" hidden>
-                    {% for mark in record_marks.marks %}{{ record(mark, "list") }}{% endfor %}
+                    {% for title, found in record_marks.list_bands() %}
+                    <div class="record-band">
+                        <div class="group">{{ title }}</div>
+                        {% for mark in found %}{{ record(mark, "list") }}{% endfor %}
+                    </div>
+                    {% endfor %}
                 </div>
             </div>
             {% endif %}

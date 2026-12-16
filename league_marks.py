@@ -100,6 +100,22 @@ class WeekNote:
     line: str
 
 
+_RECORD_GROUPS = frozenset({"broken", "tied"})
+_CLOSE_GROUPS = frozenset({"close", "open"})
+
+
+def _bands(marks: tuple[Mark, ...]) -> tuple[tuple[str, tuple[Mark, ...]], ...]:
+    """Records first, then the ones that came close. A tie is the record. A chase still open sits with Close."""
+    records = tuple(mark for mark in marks if mark.group in _RECORD_GROUPS)
+    close = tuple(mark for mark in marks if mark.group in _CLOSE_GROUPS)
+    bands: list[tuple[str, tuple[Mark, ...]]] = []
+    if records:
+        bands.append(("Records", records))
+    if close:
+        bands.append(("Close", close))
+    return tuple(bands)
+
+
 @dataclass(frozen=True)
 class Marks:
     marks: tuple[Mark, ...]
@@ -112,6 +128,15 @@ class Marks:
     @property
     def by_week(self) -> tuple[RecordGroup, ...]:
         return week_groups(self.marks)
+
+    def person_bands(self) -> tuple[tuple[str, tuple[RecordGroup, ...]], ...]:
+        return tuple((title, people_groups(found)) for title, found in _bands(self.marks))
+
+    def week_bands(self) -> tuple[tuple[str, tuple[RecordGroup, ...]], ...]:
+        return tuple((title, week_groups(found)) for title, found in _bands(self.marks))
+
+    def list_bands(self) -> tuple[tuple[str, tuple[Mark, ...]], ...]:
+        return _bands(self.marks)
 
 
 @dataclass(frozen=True)

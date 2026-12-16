@@ -213,6 +213,8 @@ html .record-view { color: #9a9a9a; }
 html .record-view.is-on,
 html button.record-name.is-on { color: #f2f2f2; }
 html .record-line { background: #f2f2f2; }
+html .record-block { background: #1c1c1c; }
+html .record-head { background: #2a2a2a; }
 html .blunder-row.sat { color: #9a9a9a; }
 html .record-detail p,
 html .record-result { color: #9a9a9a; }

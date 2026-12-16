@@ -316,6 +316,21 @@ def test_records_group_under_the_person_and_the_week() -> None:
     assert people["Yoni"] == ["Weeks with the high score", "Best record"]
     assert people["Joe"] == ["Weeks with the high score"]
     assert [group.label for group in week_groups((record, win))] == ["Week 5", "Season"]
+    close = Mark(
+        "close", "Highest week", "Close", "197.3, Noach, week 5. 3.0 short.", "", "", "Noach", 5,
+    )
+    tied = Mark("tied", "Best record", "Tied the record", "24-4, Yoni.", "", "", "Yoni", 0)
+    board = Marks((close, win, record, tied), ())
+    person = board.person_bands()
+    assert [title for title, _groups in person] == ["Records", "Close"]
+    assert [group.label for group in person[0][1]] == ["Noach", "Yoni"]
+    assert [item.name for item in person[0][1][1].marks] == ["Best record"]
+    assert [group.label for group in person[1][1]] == ["Noach", "Yoni"]
+    week = board.week_bands()
+    assert [title for title, _groups in week] == ["Records", "Close"]
+    assert [group.label for group in week[0][1]] == ["Week 5", "Season"]
+    assert [group.label for group in week[1][1]] == ["Week 5", "Season"]
+    assert [title for title, _found in board.list_bands()] == ["Records", "Close"]
 
 
 def main() -> None:

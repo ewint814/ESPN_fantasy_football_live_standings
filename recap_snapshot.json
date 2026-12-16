@@ -35,7 +35,7 @@
         {
           "big": "Yossi left 38.4 on the bench",
           "label": "Bench blunder",
-          "small": "Dallas Goedert (TE) scored 23.7 on the bench while Colston Loveland (TE) started and scored 0.0",
+          "small": "Dallas Goedert (TE) scored 23.7 on the bench while Colston Loveland (TE) started and scored 0.0\nKyle Monangai (RB) scored 20.4 on the bench while Omarion Hampton (RB) started and scored 8.3\nJaxson Dart (QB) scored 26.6 on the bench while Jalen Hurts (QB) started and scored 24.7\nTyler Allgeier (RB) scored 9.0 on the bench while DeVonta Smith (WR) started and scored 8.3",
           "wide": true
         }
       ],
@@ -77,7 +77,7 @@
         {
           "big": "Wechs left 40.0 on the bench",
           "label": "Bench blunder",
-          "small": "Patrick Mahomes (QB) scored 35.4 on the bench while Drake Maye (QB) started and scored 3.0",
+          "small": "Patrick Mahomes (QB) scored 35.4 on the bench while Drake Maye (QB) started and scored 3.0\nDJ Moore (WR) scored 19.4 on the bench while Matthew Golden (WR) started and scored 12.0\nRico Dowdle (RB) scored 5.4 on the bench while Kyren Williams (RB) started and scored 5.2",
           "wide": true
         }
       ],
@@ -119,7 +119,7 @@
         {
           "big": "Elisha left 26.3 on the bench",
           "label": "Bench blunder",
-          "small": "Ladd McConkey (WR) scored 20.7 on the bench while DK Metcalf (WR) started and scored 1.2",
+          "small": "Ladd McConkey (WR) scored 20.7 on the bench while DK Metcalf (WR) started and scored 1.2\nXavier Worthy (WR) scored 11.8 on the bench while Caleb Douglas (WR) started and scored 5.0",
           "wide": true
         }
       ],
@@ -161,7 +161,7 @@
         {
           "big": "Harry left 54.6 on the bench",
           "label": "Bench blunder",
-          "small": "Rhamondre Stevenson (RB) scored 42.0 on the bench while Breece Hall (RB) started and scored 2.3",
+          "small": "Rhamondre Stevenson (RB) scored 42.0 on the bench while Breece Hall (RB) started and scored 2.3\nJalen Coker (WR) scored 28.2 on the bench while Justin Jefferson (WR) started and scored 15.4\nKirk Cousins (QB) scored 9.2 on the bench while Jayden Daniels (QB) started and scored 7.1",
           "wide": true
         }
       ],
@@ -203,7 +203,7 @@
         {
           "big": "Wechs left 47.5 on the bench",
           "label": "Bench blunder",
-          "small": "Tyler Allgeier (RB) scored 21.8 on the bench while Kyren Williams (RB) started and scored 2.5",
+          "small": "Tyler Allgeier (RB) scored 21.8 on the bench while Kyren Williams (RB) started and scored 2.5\nJosh Downs (WR) scored 16.6 on the bench while Jaxon Smith-Njigba (WR) started and scored 5.2\nTravis Etienne Jr. (RB) scored 13.4 on the bench while D'Andre Swift (RB) started and scored 3.5\nPatrick Mahomes (QB) scored 13.2 on the bench while Sam Darnold (QB) started and scored 6.3",
           "wide": true
         }
       ],
@@ -245,7 +245,7 @@
         {
           "big": "Yoni left 41.5 on the bench",
           "label": "Bench blunder",
-          "small": "Tony Pollard (RB) scored 24.8 on the bench while Derrick Henry (RB) started and scored 8.6",
+          "small": "Tony Pollard (RB) scored 24.8 on the bench while Derrick Henry (RB) started and scored 8.6\nBengals D/ST (D/ST) scored 17.0 on the bench while Bears D/ST (D/ST) started and scored 2.0\nPat Bryant (WR) scored 17.9 on the bench while Tee Higgins (WR) started and scored 7.6",
           "wide": true
         }
       ],
@@ -287,7 +287,7 @@
         {
           "big": "Eli left 30.5 on the bench",
           "label": "Bench blunder",
-          "small": "Stefon Diggs (WR) scored 21.7 on the bench while Colby Parkinson (TE) started and scored 3.5",
+          "small": "Stefon Diggs (WR) scored 21.7 on the bench while Luther Burden III (WR) started and scored 6.2\nTreVeyon Henderson (RB) scored 13.6 on the bench while J.K. Dobbins (RB) started and scored 3.6\nWoody Marks (RB) scored 8.5 on the bench while Colby Parkinson (TE) started and scored 3.5",
           "wide": true
         }
       ],
@@ -329,7 +329,7 @@
         {
           "big": "Harry left 32.2 on the bench",
           "label": "Bench blunder",
-          "small": "Harold Fannin Jr. (TE) scored 24.1 on the bench while Hunter Henry (TE) started and scored 1.5",
+          "small": "Harold Fannin Jr. (TE) scored 24.1 on the bench while Hunter Henry (TE) started and scored 1.5\nCarnell Tate (WR) scored 11.8 on the bench while Jalen Coker (WR) started and scored 3.8\nRhamondre Stevenson (RB) scored 6.8 on the bench while Justin Jefferson (WR) started and scored 5.2",
           "wide": true
         }
       ],
@@ -371,7 +371,7 @@
         {
           "big": "Wechs left 31.8 on the bench",
           "label": "Bench blunder",
-          "small": "RJ Harvey (RB) scored 19.3 on the bench while DJ Moore (WR) started and scored 2.7",
+          "small": "RJ Harvey (RB) scored 19.3 on the bench while Ja'Marr Chase (WR) started and scored 5.7\nDrake Maye (QB) scored 26.2 on the bench while Patrick Mahomes (QB) started and scored 17.0\nMatthew Golden (WR) scored 11.7 on the bench while DJ Moore (WR) started and scored 2.7",
           "wide": true
         }
       ],
@@ -413,7 +413,7 @@
         {
           "big": "Joe left 21.6 on the bench",
           "label": "Bench blunder",
-          "small": "Denzel Boston (WR) scored 13.6 on the bench while Romeo Doubs (WR) started and scored 2.6",
+          "small": "Denzel Boston (WR) scored 13.6 on the bench while Romeo Doubs (WR) started and scored 2.6\nBlake Corum (RB) scored 16.2 on the bench while Juwan Johnson (TE) started and scored 5.6",
           "wide": true
         }
       ],
@@ -455,7 +455,7 @@
         {
           "big": "Bergel left 14.3 on the bench",
           "label": "Bench blunder",
-          "small": "DeMario Douglas (WR) scored 19.6 on the bench while Rome Odunze (WR) started and scored 6.9",
+          "small": "DeMario Douglas (WR) scored 19.6 on the bench while Rome Odunze (WR) started and scored 6.9\nKenny Gainwell (RB) scored 3.4 on the bench while Tyjae Spears (RB) started and scored 1.8",
           "wide": true
         }
       ],
@@ -497,7 +497,7 @@
         {
           "big": "Yoni left 37.0 on the bench",
           "label": "Bench blunder",
-          "small": "Tony Pollard (RB) scored 36.5 on the bench while Derrick Henry (RB) started and scored 5.9",
+          "small": "Tony Pollard (RB) scored 36.5 on the bench while Derrick Henry (RB) started and scored 5.9\nDevaughn Vele (WR) scored 16.4 on the bench while Chuba Hubbard (RB) started and scored 10.0",
           "wide": true
         }
       ],
@@ -539,7 +539,7 @@
         {
           "big": "Harry left 48.6 on the bench",
           "label": "Bench blunder",
-          "small": "Harold Fannin Jr. (TE) scored 23.4 on the bench while Brenton Strange (TE) started and scored 7.5",
+          "small": "Harold Fannin Jr. (TE) scored 23.4 on the bench while Zay Flowers (WR) started and scored 0.0\nKirk Cousins (QB) scored 28.2 on the bench while Jayden Daniels (QB) started and scored 15.0\nRhamondre Stevenson (RB) scored 12.0 on the bench while Breece Hall (RB) started and scored 0.0",
           "wide": true
         }
       ],
@@ -581,7 +581,7 @@
         {
           "big": "Noam left 33.3 on the bench",
           "label": "Bench blunder",
-          "small": "Jordan Love (QB) scored 36.2 on the bench while Caleb Williams (QB) started and scored 12.8",
+          "small": "Jordan Love (QB) scored 36.2 on the bench while Caleb Williams (QB) started and scored 12.8\nSeth McGowan (RB) scored 11.2 on the bench while Devin Singletary (RB) started and scored 5.9\nEmmett Johnson (RB) scored 9.4 on the bench while Jordan Addison (WR) started and scored 4.8",
           "wide": true
         }
       ],

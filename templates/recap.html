@@ -229,7 +229,12 @@
 
         .rank { font-size: 0.78em; white-space: nowrap; }
 
-        .rank-switch { margin: 0 0 10px; }
+        .rank-switch {
+            margin: 0 0 10px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px 16px;
+        }
 
         .rank-switch[hidden] { display: none; }
 
@@ -299,7 +304,8 @@
 
         .record-switch {
             display: flex;
-            gap: 18px;
+            flex-wrap: wrap;
+            gap: 4px 18px;
             margin: 4px 0 12px;
         }
 
@@ -320,7 +326,8 @@
             text-underline-offset: 3px;
         }
 
-        .record-panel[hidden] { display: none; }
+        .record-panel[hidden],
+        .week-list[hidden] { display: none; }
 
         .record-block { margin-top: 14px; }
         .record-block:first-child { margin-top: 0; }
@@ -335,20 +342,35 @@
 
         .record-item { margin-top: 10px; }
 
+        .record-top {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
         .record-name {
             display: block;
-            width: 100%;
+            flex: 1 1 auto;
+            width: auto;
+            min-width: 0;
             margin: 0;
             padding: 0;
             border: 0;
             background: none;
             color: inherit;
             font: inherit;
-            font-weight: 700;
+            font-weight: 600;
             text-align: left;
             hyphens: none;
             overflow-wrap: normal;
             word-break: keep-all;
+        }
+
+        .record-value {
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
         }
 
         button.record-name {
@@ -364,6 +386,7 @@
 
         .record-result {
             margin-top: 2px;
+            color: #555;
             hyphens: none;
             overflow-wrap: normal;
             word-break: keep-all;
@@ -426,6 +449,8 @@
         {% if ranks %}
         <p class="rank-switch" id="rank-switch"{% if season_on %} hidden{% endif %}>
             <button type="button" id="rank-pool" class="rank-pool">Show since 2018</button>
+            <button type="button" id="rank-scope" class="rank-pool">All time</button>
+            <button type="button" id="rank-grain" class="rank-pool">Every score</button>
         </p>
         {% endif %}
         {% for item in recaps|default([]) %}
@@ -446,7 +471,7 @@
                         {% if ranks and year is defined %}
                         {% set spot = ranks.spot(year, item.week, card.label) %}
                         {% if spot %}
-                        <button type="button" class="rank" data-kind="{{ spot.kind }}" data-all="{{ spot.all_text }}" data-since="{{ spot.since_text }}" data-key="{{ year }}-{{ item.week }}">{{ spot.all_text }}</button>
+                        <button type="button" class="rank" data-kind="{{ spot.kind }}" data-all="{{ spot.all_text }}" data-since="{{ spot.since_text }}" data-every-all="{{ spot.every_text }}" data-every-since="{{ spot.every_since_text }}" data-playoff-all="{{ spot.playoff_text }}" data-playoff-since="{{ spot.playoff_since_text }}" data-playoff-every-all="{{ spot.playoff_every_text }}" data-playoff-every-since="{{ spot.playoff_every_since_text }}" data-key="{{ year }}-{{ item.week }}" data-who="{{ spot.who }}" data-value="{{ spot.value }}">{{ spot.all_text }}</button>
                         {% endif %}
                         {% endif %}
                     </div>
@@ -503,14 +528,18 @@
             {% if record_marks and record_marks.marks %}
             <p class="note">Regular-season games. A playoff game would be its own line.</p>
             <div id="records">
-                {% macro record(mark) %}
+                {% macro record(mark, view, person="") %}
+                {% set value, detail = mark.face(view, person) %}
                 <div class="record-item">
-                    {% if mark.since or mark.back %}
-                    <button type="button" class="record-name" aria-expanded="false">{{ mark.name }}</button>
-                    {% else %}
-                    <div class="record-name">{{ mark.name }}</div>
-                    {% endif %}
-                    <div class="record-result">{{ mark.line }}</div>
+                    <div class="record-top">
+                        {% if mark.since or mark.back %}
+                        <button type="button" class="record-name" aria-expanded="false">{{ mark.name }}</button>
+                        {% else %}
+                        <div class="record-name">{{ mark.name }}</div>
+                        {% endif %}
+                        {% if value %}<div class="record-value">{{ value }}</div>{% endif %}
+                    </div>
+                    {% if detail %}<div class="record-result">{{ detail }}</div>{% endif %}
                     {% if mark.since or mark.back %}
                     <div class="record-detail" hidden>
                         {% if mark.since %}<p>{{ mark.since }}</p>{% endif %}
@@ -528,7 +557,7 @@
                     {% for group in record_marks.by_person %}
                     <div class="record-block">
                         <div class="record-head">{{ group.label }}</div>
-                        {% for mark in group.marks %}{{ record(mark) }}{% endfor %}
+                        {% for mark in group.marks %}{{ record(mark, "person", group.label) }}{% endfor %}
                     </div>
                     {% endfor %}
                 </div>
@@ -536,12 +565,12 @@
                     {% for group in record_marks.by_week %}
                     <div class="record-block">
                         <div class="record-head">{{ group.label }}</div>
-                        {% for mark in group.marks %}{{ record(mark) }}{% endfor %}
+                        {% for mark in group.marks %}{{ record(mark, "week") }}{% endfor %}
                     </div>
                     {% endfor %}
                 </div>
                 <div class="record-panel" data-view="list" hidden>
-                    {% for mark in record_marks.marks %}{{ record(mark) }}{% endfor %}
+                    {% for mark in record_marks.marks %}{{ record(mark, "list") }}{% endfor %}
                 </div>
             </div>
             {% endif %}
@@ -577,26 +606,38 @@
                     </table>
                 </div>
             </div>
-            {% if season.players %}
-            <div class="card">
-                <div class="label">Player of the week</div>
-                <div class="potw-list">
-                    {% for player in season.players %}
-                    <div class="potw-row">
-                        <div class="who">{{ player.player }}, {{ player.times }}</div>
-                        <div class="potw-chips">
-                            {% for score in player.scores %}
-                            <span class="potw-chip">Week {{ score.week }} · {{ "%.1f"|format(score.points) }}{% if score.manager %} · {{ score.manager }}{% endif %}</span>
-                            {% endfor %}
-                        </div>
-                    </div>
-                    {% endfor %}
+            {% if season.highs or season.lows or season.players %}
+            {% set week_list = "high" if season.highs else ("low" if season.lows else "player") %}
+            <div class="card" id="week-lists">
+                <div class="record-switch" role="group" aria-label="Each week">
+                    {% if season.highs %}
+                    <button type="button" class="record-view{% if week_list == 'high' %} is-on{% endif %}" data-list="high" aria-pressed="{{ 'true' if week_list == 'high' else 'false' }}">High score</button>
+                    {% endif %}
+                    {% if season.lows %}
+                    <button type="button" class="record-view{% if week_list == 'low' %} is-on{% endif %}" data-list="low" aria-pressed="{{ 'true' if week_list == 'low' else 'false' }}">Low score</button>
+                    {% endif %}
+                    {% if season.players %}
+                    <button type="button" class="record-view{% if week_list == 'player' %} is-on{% endif %}" data-list="player" aria-pressed="{{ 'true' if week_list == 'player' else 'false' }}">Player of the week</button>
+                    {% endif %}
                 </div>
-            </div>
-            {% endif %}
-            {% if season.highs %}
-            <div class="card">
-                <div class="label">Highest score each week</div>
+                {% if season.players %}
+                <div class="week-list" data-list="player"{% if week_list != "player" %} hidden{% endif %}>
+                    <div class="potw-list">
+                        {% for player in season.players %}
+                        <div class="potw-row">
+                            <div class="who">{{ player.player }}, {{ player.times }}</div>
+                            <div class="potw-chips">
+                                {% for score in player.scores %}
+                                <span class="potw-chip">Week {{ score.week }} · {{ "%.1f"|format(score.points) }}{% if score.manager %} · {{ score.manager }}{% endif %}</span>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+                {% if season.highs %}
+                <div class="week-list" data-list="high"{% if week_list != "high" %} hidden{% endif %}>
                 <table class="recap-table highs">
                     <thead>
                         <tr>
@@ -615,11 +656,10 @@
                         {% endfor %}
                     </tbody>
                 </table>
-            </div>
-            {% endif %}
-            {% if season.lows %}
-            <div class="card">
-                <div class="label">Lowest score each week</div>
+                </div>
+                {% endif %}
+                {% if season.lows %}
+                <div class="week-list" data-list="low"{% if week_list != "low" %} hidden{% endif %}>
                 <table class="recap-table lows">
                     <thead>
                         <tr>
@@ -638,6 +678,8 @@
                         {% endfor %}
                     </tbody>
                 </table>
+                </div>
+                {% endif %}
             </div>
             {% endif %}
         </div>
@@ -717,13 +759,34 @@
             });
             root.querySelectorAll("button.record-name").forEach(function (button) {
                 button.addEventListener("click", function () {
-                    var item = button.parentElement;
+                    var item = button.closest(".record-item");
                     var detail = item && item.querySelector(".record-detail");
                     if (!detail) return;
                     var open = button.getAttribute("aria-expanded") === "true";
                     button.setAttribute("aria-expanded", open ? "false" : "true");
                     button.classList.toggle("is-on", !open);
                     detail.hidden = open;
+                });
+            });
+        })();
+        (function () {
+            var root = document.getElementById("week-lists");
+            if (!root) return;
+            var buttons = root.querySelectorAll(".record-view");
+            var lists = root.querySelectorAll(".week-list");
+            function show(list) {
+                buttons.forEach(function (button) {
+                    var on = button.getAttribute("data-list") === list;
+                    button.classList.toggle("is-on", on);
+                    button.setAttribute("aria-pressed", on ? "true" : "false");
+                });
+                lists.forEach(function (panel) {
+                    panel.hidden = panel.getAttribute("data-list") !== list;
+                });
+            }
+            buttons.forEach(function (button) {
+                button.addEventListener("click", function () {
+                    show(button.getAttribute("data-list"));
                 });
             });
         })();
@@ -764,30 +827,49 @@
             var dataEl = document.getElementById("rank-boards");
             var dialog = document.getElementById("rank-list");
             var pool = document.getElementById("rank-pool");
-            if (!dataEl || !dialog || !pool) return;
+            var scopeBtn = document.getElementById("rank-scope");
+            var grainBtn = document.getElementById("rank-grain");
+            if (!dataEl || !dialog || !pool || !scopeBtn || !grainBtn) return;
             var boards = JSON.parse(dataEl.textContent);
             var since = false;
+            var playoffs = false;
+            var every = false;
             function textFor(button) {
-                return button.getAttribute(since ? "data-since" : "data-all") || "";
+                var name = "data-";
+                if (playoffs) name += "playoff-";
+                if (every) name += "every-";
+                name += since ? "since" : "all";
+                return button.getAttribute(name) || "";
             }
             function paint() {
                 pool.textContent = since ? "Show since 2011" : "Show since 2018";
+                scopeBtn.textContent = playoffs ? "Regular season" : "All time";
+                grainBtn.textContent = every ? "Each week" : "Every score";
                 document.querySelectorAll("button.rank").forEach(function (button) {
                     var text = textFor(button);
                     button.hidden = !text;
                     button.textContent = text;
                 });
             }
-            function fill(kind, key) {
+            function fill(button) {
+                var kind = button.getAttribute("data-kind");
+                var key = button.getAttribute("data-key");
+                var who = button.getAttribute("data-who");
+                var value = Number(button.getAttribute("data-value"));
                 var board = boards[kind];
                 if (!board) return;
-                var rows = since ? board.since : board.all;
-                document.getElementById("rank-title").textContent = board.title;
+                var scope = playoffs ? board.playoffs : board.regular;
+                var grain = every ? scope.every : scope.week;
+                var rows = since ? grain.since : grain.all;
+                document.getElementById("rank-title").textContent =
+                    every ? board.everyTitle : board.title;
                 var body = document.querySelector("#rank-table tbody");
                 body.replaceChildren();
                 rows.forEach(function (row) {
                     var tr = document.createElement("tr");
-                    if (row.key === key) tr.className = "rank-here";
+                    var sameWeek = row.key === key;
+                    var sameScore = row.who === who && Number(row.value).toFixed(2) === value.toFixed(2);
+                    if (sameWeek && (!every || sameScore)) tr.className = "rank-here";
                     [String(row.place), Number(row.value).toFixed(1), row.who, row.when].forEach(function (text) {
                         var cell = document.createElement("td");
                         cell.textContent = text;
@@ -808,12 +890,20 @@
                 since = !since;
                 paint();
             });
+            scopeBtn.addEventListener("click", function () {
+                playoffs = !playoffs;
+                paint();
+            });
+            grainBtn.addEventListener("click", function () {
+                every = !every;
+                paint();
+            });
             document.getElementById("rank-close").addEventListener("click", function () {
                 dialog.close();
             });
             document.querySelectorAll("button.rank").forEach(function (button) {
                 button.addEventListener("click", function () {
-                    fill(button.getAttribute("data-kind"), button.getAttribute("data-key"));
+                    fill(button);
                 });
             });
         })();

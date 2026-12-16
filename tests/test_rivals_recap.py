@@ -206,6 +206,37 @@ def test_flex_slide_counts_the_player_who_sits() -> None:
     assert round(gains, 2) == 19.0
 
 
+def test_blunder_pairs_each_bench_player_with_his_own_position() -> None:
+    boxes = [
+        box(
+            1,
+            2,
+            [
+                player("Henry", "RB", 8.6, "RB", ["RB", "RB/WR/TE", "BE"]),
+                player("Higgins", "WR", 7.6, "WR", ["WR", "RB/WR/TE", "BE"]),
+                player("Bears", "D/ST", 2.0, "D/ST", ["D/ST", "BE"]),
+                player("Stay", "QB", 10, "QB", ["QB", "BE"]),
+                player("Pollard", "BE", 24.8, "RB", ["RB", "RB/WR/TE", "BE"]),
+                player("Bryant", "BE", 17.9, "WR", ["WR", "RB/WR/TE", "BE"]),
+                player("Bengals", "BE", 17.0, "D/ST", ["D/ST", "BE"]),
+            ],
+            [player("Other", "WR", 4)],
+        )
+    ]
+    recap = week_recap(boxes, 14, 2026, 14, True, lambda team: f"P{team.team_id}")
+    assert recap is not None
+    blunder = next(card for card in recap.cards if card.label == "Bench blunder")
+    assert blunder.big == "P1 left 41.5 on the bench"
+    lines = blunder.small.split("\n")
+    assert lines == [
+        "Pollard (RB) scored 24.8 on the bench while Henry (RB) started and scored 8.6",
+        "Bengals (D/ST) scored 17.0 on the bench while Bears (D/ST) started and scored 2.0",
+        "Bryant (WR) scored 17.9 on the bench while Higgins (WR) started and scored 7.6",
+    ]
+    gains = sum(move.bench_points - move.starter_points for move in recap.blunders[0].moves)
+    assert round(gains, 2) == 41.5
+
+
 def test_saved_card_still_counts_when_the_full_list_is_missing() -> None:
     old = Recap(
         1,
@@ -343,8 +374,11 @@ def test_season_picker_sits_above_the_latest_week() -> None:
     assert "Week's biggest blowout" in page
     assert "Week's closest win" in page
     assert "Week 12 · 40.0 · Ann" in page
-    assert "Highest score each week" in page
-    assert "Lowest score each week" in page
+    assert 'data-list="high"' in page and ">High score</button>" in page
+    assert 'data-list="low" hidden' in page and ">Low score</button>" in page
+    assert 'data-list="player" hidden' in page
+    assert "Highest score each week" not in page
+    assert "Lowest score each week" not in page
     assert 'id="season-recap" hidden' in page
     assert 'id="season-recap" hidden' not in opened
     assert ">Season recap</h2>" in opened
@@ -401,6 +435,11 @@ def test_past_week_table_comes_from_the_saved_scores() -> None:
     assert week_table_from_record(record, 2)["ready"] is False
 
 
+def _with_playoff(year: int, high: float, low: float, extra: tuple[GameRecord, ...]) -> SeasonRecord:
+    base = _two_team_year(year, high, low)
+    return SeasonRecord(year, base.teams, base.games + extra, base.weeks)
+
+
 def test_corner_rank_uses_every_regular_week_and_since_2018() -> None:
     ranks = build_ranks({2011: _two_team_year(2011, 100, 40), 2018: _two_team_year(2018, 150, 90)}, {}, {})
     assert ranks is not None
@@ -431,6 +470,124 @@ def test_saved_week_12_matches_the_corner() -> None:
     assert player_rank is not None and player_rank.all_text == "14/120"
 
 
+def test_two_week_playoff_never_counts_as_one_score() -> None:
+    """A combined playoff round stays out. A one-week playoff game counts."""
+    combined = GameRecord("winners", "Final (2 weeks)", 1, 2, 300.0, 200.0)
+    one_week = GameRecord("losers", "Round 1", 1, 2, 80.0, 70.0)
+    early_round = GameRecord("winners", "Week 13", 1, 2, 318.0, 262.0)
+    ranks = build_ranks(
+        {
+            2011: _with_playoff(2011, 100, 40, (early_round,)),
+            2018: _with_playoff(2018, 150, 90, (combined, one_week)),
+        },
+        {},
+        {},
+    )
+    assert ranks is not None
+    later = ranks.spot(2018, 1, "Top score")
+    assert later is not None
+    assert later.all_text == "1/2" and later.since_text == "1/1"
+    assert later.every_text == "1/4" and later.every_since_text == "1/2"
+    assert later.playoff_text == "1/3" and later.playoff_since_text == "1/2"
+    assert later.playoff_every_text == "1/6" and later.playoff_every_since_text == "1/4"
+    assert later.who == "Ann" and later.value == 150.0
+    blowout = ranks.spot(2018, 1, "Blowout")
+    assert blowout is not None and blowout.all_text == "1/2"
+    assert blowout.playoff_text == "1/3"
+    assert blowout.every_text == "1/2" and blowout.playoff_every_text == "1/3"
+    early = ranks.spot(2011, 1, "Top score")
+    assert early is not None and early.all_text == "2/2" and early.playoff_text == "2/3"
+    assert early.every_text == "2/4" and early.playoff_every_text == "2/6"
+    listed = ranks.boards["high"]["playoffs"]["every"]["all"]
+    assert all(row["value"] not in (300.0, 200.0, 318.0, 262.0) for row in listed)
+    assert {row["value"] for row in listed} >= {150.0, 90.0, 80.0, 70.0, 100.0, 40.0}
+
+
+def test_one_week_playoff_uses_the_week_the_lineups_add_up_to() -> None:
+    """Semifinal and losers Round 2 are one week when the starter sums match."""
+    teams = (
+        TeamRecord(1, "A", "Ann", 1, 0, 0, 100.0),
+        TeamRecord(2, "B", "Bob", 0, 1, 0, 40.0),
+        TeamRecord(3, "C", "Cy", 1, 0, 0, 90.0),
+        TeamRecord(4, "D", "Di", 0, 1, 0, 50.0),
+    )
+    games = (
+        GameRecord("regular", "Week 1", 1, 2, 100.0, 40.0),
+        GameRecord("regular", "Week 1", 3, 4, 90.0, 50.0),
+        GameRecord("winners", "Semifinal", 1, 2, 90.0, 80.0),
+        GameRecord("losers", "Round 2", 3, 4, 70.0, 60.0),
+        GameRecord("winners", "Final (2 weeks)", 1, 3, 300.0, 250.0),
+    )
+    weeks = (WeekScores(1, ((1, 100.0), (2, 40.0), (3, 90.0), (4, 50.0))),)
+    players = SimpleNamespace(
+        players=((11, "Ace", "WR"), (12, "Bench", "WR")),
+        weeks=(
+            (1, 1, 11, "WR", 55.0),
+            (1, 1, 12, "BE", 99.0),
+            (15, 1, 11, "WR", 90.0),
+            (15, 2, 11, "WR", 80.0),
+            (15, 3, 11, "WR", 70.0),
+            (15, 4, 11, "WR", 60.0),
+            (16, 1, 11, "WR", 180.0),
+            (16, 3, 11, "WR", 170.0),
+        ),
+        slots=(("WR", 1), ("BE", 1)),
+    )
+    ranks = build_ranks({2021: SeasonRecord(2021, teams, games, weeks)}, {2021: players}, {})
+    assert ranks is not None
+    top = ranks.spot(2021, 1, "Top score")
+    assert top is not None and top.all_text == "1/1" and top.every_text == "1/4"
+    assert top.playoff_text == "1/2" and top.playoff_every_text == "1/8"
+    player_rank = ranks.spot(2021, 1, "Player of the week")
+    assert player_rank is not None and player_rank.all_text == "1/1"
+    assert player_rank.every_text == "1/1"
+    assert player_rank.playoff_text == "2/2" and player_rank.playoff_every_text == "5/5"
+    starters = ranks.boards["player"]["playoffs"]["every"]["all"]
+    assert all(row["value"] != 180.0 for row in starters)
+    assert {row["value"] for row in starters} == {55.0, 90.0, 80.0, 70.0, 60.0}
+    highs = ranks.boards["high"]["playoffs"]["week"]["all"]
+    assert len(highs) == 2
+    assert {row["key"] for row in highs} == {"2021-1", "2021-15"}
+
+
+def test_cards_only_week_keeps_the_other_scores() -> None:
+    recap = Recap(1, "", (RecapCard("Top score", "Ann 149.5", "over Bob"),))
+    ranks = build_ranks({2018: _two_team_year(2018, 150, 90)}, {}, {(2018, 1): recap})
+    assert ranks is not None
+    top = ranks.spot(2018, 1, "Top score")
+    assert top is not None and top.all_text == "1/1" and top.every_text == "1/2"
+    assert top.value == 149.5
+    scores = {row["value"] for row in ranks.boards["high"]["regular"]["every"]["all"]}
+    assert scores == {149.5, 90.0}
+
+
+def test_rank_switches_render_next_to_since() -> None:
+    from flask import Flask, render_template
+
+    ranks = build_ranks({2018: _two_team_year(2018, 150, 90)}, {}, {})
+    assert ranks is not None
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    app = Flask(__name__, template_folder=os.path.join(root, "templates"))
+    recap = Recap(1, "", (RecapCard("Top score", "Ann 150.0", "over Bob"),))
+    with app.app_context():
+        page = render_template(
+            "recap.html",
+            recaps=[recap],
+            weeks=[1],
+            week=1,
+            year=2018,
+            season_on=False,
+            ranks=ranks,
+            message="",
+        )
+    assert 'id="rank-pool"' in page and "Show since 2018" in page
+    assert 'id="rank-scope"' in page and ">All time<" in page
+    assert 'id="rank-grain"' in page and ">Every score<" in page
+    assert 'data-every-all="1/2"' in page
+    assert 'data-playoff-all="1/1"' in page
+    assert "Every team score" in page
+
+
 def test_recap_snapshot_round_trip() -> None:
     lineup = [player("A", "WR", 10), player("Bench", "BE", 30)]
     other = [player("B", "WR", 4)]
@@ -453,12 +610,17 @@ def main() -> None:
     test_second_meeting_in_one_postseason()
     test_recap_cards_and_legal_bench_blunder()
     test_bench_blunder_lists_every_move_in_the_best_lineup()
+    test_blunder_pairs_each_bench_player_with_his_own_position()
     test_flex_slide_counts_the_player_who_sits()
     test_saved_card_still_counts_when_the_full_list_is_missing()
     test_past_week_table_comes_from_the_saved_scores()
     test_season_counts_add_up_the_weekly_cards()
     test_season_picker_sits_above_the_latest_week()
     test_corner_rank_uses_every_regular_week_and_since_2018()
+    test_two_week_playoff_never_counts_as_one_score()
+    test_one_week_playoff_uses_the_week_the_lineups_add_up_to()
+    test_cards_only_week_keeps_the_other_scores()
+    test_rank_switches_render_next_to_since()
     test_saved_week_12_matches_the_corner()
     test_old_seasons_rebuild_from_scores_and_2018_lineups()
     test_two_week_recap_scores_the_week_alone_and_old_years_skip_top_half()

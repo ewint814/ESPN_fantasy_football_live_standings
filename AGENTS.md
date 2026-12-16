@@ -66,11 +66,15 @@ Events, no page reloads. Private league. Phone-first UI.
   A finished week whose schedule total is still 0 uses that week's box score.
   Leave the calibration chart as the record of 2019–2025. Don't retune from it without
   refitting on the historical seasons.
+- Sacko % is losing the six-team losers' bracket (`bracket.losers_six`). Those games draw from
+ their own random stream, so adding them left every other number exactly as it was.
 - Playoff odds: above 99% means a simulation missed. 100% means every one of the
   20,000 made it and falling out would take more than 165 points in a week.
-  IN and OUT stay on the 0-to-1000 check.
+  IN and OUT stay on the 0-to-1000 check. After the last regular-season week every seed is
+  decided, so Playoffs, Bye, Top 5, and 6th show a flat 100% or 0%.
 - Only the latest week splits a move into the team's own game, everyone else's games,
-  and the strength update. Earlier weeks are the odds, so the title chart can fill in
+  and the strength update. Everyone else's games also lists each other game, measured on top of
+ the team's own result. Earlier weeks are the odds, so the title chart can fill in
   through the last finished week. The chart draws every manager. Tapping a week shows
   that week. A week still being played waits until it finishes on the published table.
   Live is a separate view on that same 30-minute pass, with this week's ESPN

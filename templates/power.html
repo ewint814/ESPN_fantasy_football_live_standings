@@ -150,6 +150,8 @@
             font-variant-numeric: tabular-nums;
         }
 
+        .table-wrap { overflow-x: auto; }
+
         @media (max-width: 600px) {
             .table th,
             .table td {
@@ -164,6 +166,15 @@
             .table td.odds {
                 font-size: 0.9em;
             }
+
+            .table.wide th,
+            .table.wide td {
+                padding: 8px 2px;
+            }
+
+            .table.wide th { letter-spacing: 0; }
+            .table.wide td.odds { font-size: 0.82em; }
+            .table.wide td.name .tag { margin-left: 4px; padding: 1px 4px; }
         }
 
         .up { color: #2e7d32; }
@@ -423,6 +434,21 @@
 
         .step { padding: 5px 0; }
 
+        .others {
+            margin: 4px 0 2px 12px;
+            padding-left: 10px;
+            border-left: 2px solid #eee;
+        }
+
+        .other {
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+            font-size: 0.82em;
+            color: #555;
+            padding: 2px 0;
+        }
+
         .step-top {
             display: flex;
             justify-content: space-between;
@@ -516,8 +542,8 @@
                 {% if live %}<button type="button" class="toggle-btn" id="live-btn" aria-pressed="false">Live</button>{% endif %}
             </div>
             <p class="note" id="lead"></p>
-            <div class="card">
-                <table class="table">
+            <div class="card table-wrap">
+                <table class="table{% if sacko %} wide{% endif %}">
                     <thead>
                         <tr>
                             <th class="left">#</th>
@@ -527,12 +553,13 @@
                             {% if byes %}<th>Bye</th>{% endif %}
                             {% if spot %}<th>Top 5</th>
                             <th>6th</th>{% endif %}
+                            {% if sacko %}<th>Sacko</th>{% endif %}
                         </tr>
                     </thead>
                     <tbody id="rows"></tbody>
                 </table>
             </div>
-            <p class="fine">Arrows are the change since last week.{% if spot %} Playoffs is the top 5 plus the points spot.{% endif %} Tap a team for why. IN, BYE, and OUT only when it's certain. 100% also shows when every simulation made it and falling out would take more than 165 points in a week.</p>
+            <p class="fine">Arrows are the change since last week.{% if spot %} Playoffs is the top 5 plus the points spot.{% endif %}{% if sacko %} Sacko is losing the losers' bracket.{% endif %} Tap a team for why. IN, BYE, and OUT only when it's certain. 100% also shows when every simulation made it and falling out would take more than 165 points in a week.</p>
             {% if building %}<p class="fine">Still working through earlier weeks. Refresh in a few minutes for the full history.</p>{% endif %}
         </div>
 
@@ -654,16 +681,27 @@
             return row.bye_settled === 'in' || row.playoffs_settled === 'out' ? 'out' : null;
         }
 
+        function sackoSettled(row) {
+            return row.playoffs_settled === 'in' ? 'out' : null;
+        }
+
         const COLUMNS = [
             ['title', titleSettled],
             ['playoffs', (row) => row.playoffs_settled],
             {% if byes %}['bye', (row) => row.bye_settled],{% endif %}
             {% if spot %}['top_five', topFiveSettled],
             ['points_spot', spotSettled],{% endif %}
+            {% if sacko %}['sacko', sackoSettled],{% endif %}
         ];
 
-        function arrow(change) {
-            return el('span', { class: 'delta ' + (change > 0 ? 'up' : 'down') },
+        function seedField(field) {
+            return field !== 'title' && field !== 'sacko';
+        }
+
+        // A rising Sacko chance is bad news, so its arrows take the opposite colors.
+        function arrow(change, bad) {
+            const good = bad ? change < 0 : change > 0;
+            return el('span', { class: 'delta ' + (good ? 'up' : 'down') },
                 change > 0 ? '▲' + change : change < 0 ? '▼' + -change : '');
         }
 
@@ -705,9 +743,9 @@
                 for (const [field, settle] of COLUMNS) {
                     const cell = el('td', { class: 'odds' + (field === 'title' ? ' title' : '') },
                         pct(row[field], settle(row), field === 'playoffs' && row.playoffs_full,
-                            final && field !== 'title'));
+                            final && seedField(field)));
                     const change = prev ? Math.round(row[field]) - Math.round(prev[field]) : 0;
-                    cell.appendChild(arrow(change));
+                    cell.appendChild(arrow(change, field === 'sacko'));
                     tr.appendChild(cell);
                 }
                 tr.addEventListener('click', () => openSheet(row.team));
@@ -830,8 +868,43 @@
             }
         }
 
-        const FIELD_LABELS = { title: 'Title', playoffs: 'Playoffs', bye: 'Bye', top_five: 'Top 5', points_spot: '6th' };
+        const FIELD_LABELS = { title: 'Title', playoffs: 'Playoffs', bye: 'Bye', top_five: 'Top 5', points_spot: '6th', sacko: 'Sacko' };
         let whyField = 'title';
+
+        // Each other game on top of his own result, biggest first. The other results also
+        // interact, so whatever the games don't explain one at a time is the last line.
+        function otherGames(row, index, total) {
+            const key = index === 0 ? 'playoffs' : 'title';
+            const list = el('div', { class: 'others' });
+            const games = [...row.others].sort((a, b) => Math.abs(b[key]) - Math.abs(a[key]));
+            let sum = 0;
+            for (const game of games) {
+                sum += game[key];
+                const [home, away] = game.teams;
+                const [homeScore, awayScore] = game.scores;
+                const homeWon = homeScore >= awayScore;
+                const winner = homeWon ? home : away;
+                const loser = homeWon ? away : home;
+                const line = el('div', { class: 'other' });
+                const verb = homeScore === awayScore ? ' tied ' : ' beat ';
+                line.appendChild(el('span', {}, person(current, winner) + verb + person(current, loser) + ' '
+                    + Math.max(homeScore, awayScore).toFixed(1) + '–' + Math.min(homeScore, awayScore).toFixed(1)));
+                const amount = el('span', { class: 'num' }, signed(game[key]));
+                amount.style.color = tone(game[key]);
+                line.appendChild(amount);
+                list.appendChild(line);
+            }
+            const rest = total - sum;
+            if (Math.abs(rest) >= 0.05) {
+                const line = el('div', { class: 'other' });
+                line.appendChild(el('span', {}, 'The results together'));
+                const amount = el('span', { class: 'num' }, signed(rest));
+                amount.style.color = tone(rest);
+                line.appendChild(amount);
+                list.appendChild(line);
+            }
+            return list;
+        }
 
         function steps(row, prev, weekLabel, prevLabel) {
             const index = whyField === 'playoffs' ? 0 : 1;
@@ -861,6 +934,7 @@
                 fill.style.left = value >= 0 ? '50%' : (50 - width) + '%';
                 bar.appendChild(fill);
                 step.appendChild(bar);
+                if (i === 1 && row.others) step.appendChild(otherGames(row, index, value));
                 box.appendChild(step);
             });
             const end = el('div', { class: 'step-end total' });
@@ -930,7 +1004,7 @@
             if (prev) oddsHead.appendChild(el('span', { class: 'small' }, (prevWeek === 0 ? 'Pre' : 'Week ' + prevWeek) + ' → ' + (live ? 'Live' : 'Week ' + current)));
             odds.appendChild(oddsHead);
             for (const [field, settle] of COLUMNS) {
-                const seed = field !== 'title';
+                const seed = seedField(field);
                 const line = el('div', { class: 'odds-line' });
                 line.appendChild(el('span', { class: 'label' }, FIELD_LABELS[field]));
                 if (prev) {
@@ -939,7 +1013,7 @@
                 }
                 line.appendChild(el('span', { class: 'now' }, pct(row[field], settle(row), field === 'playoffs' && row.playoffs_full, seed && final)));
                 const change = el('span', { class: 'chg' });
-                if (prev) change.appendChild(arrow(Math.round(row[field]) - Math.round(prev[field])));
+                if (prev) change.appendChild(arrow(Math.round(row[field]) - Math.round(prev[field]), field === 'sacko'));
                 line.appendChild(change);
                 odds.appendChild(line);
             }

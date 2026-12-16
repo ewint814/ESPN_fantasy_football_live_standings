@@ -495,6 +495,7 @@ def register_season(app: Flask, tracker: Any) -> None:
             regular=season.regular_weeks if season is not None else None,
             byes=rules.byes > 0,
             spot=rules.points_seed and rules.playoff_teams == 6,
+            sacko=rules.teams - rules.playoff_teams == 6,
             building=tracker.power_building or not views,
             message=message,
             calibration=CALIBRATION,

@@ -86,8 +86,11 @@ Events, no page reloads. Private league. Phone-first UI.
   A week card still says Record broken, Close, or Record watch. The season list does not.
   It is Person, Week, or List. The underlined word is the one on. Light mode uses the
   site link blue (`#1565c0`). Dark mode uses white (`#f2f2f2`), same as the other links.
-  The bold line is the record. The result sits under it. A one-week mark sits on that week.
-  A season-long mark sits under Season. A tap opens the old mark. Don't put the status cards back.
+  Records come first, then Close. A tie sits with the records. A chase that is still open
+  sits with Close. Each person, and each week, is its own block, the name on a bar.
+  List is the same two headings without the bars. The bold line is the record. The result
+  sits under it. A one-week mark sits on that week. A season-long mark sits under Season.
+  A tap opens the old mark. Don't put the status cards back.
 - Finished recap weeks for this season live in `recap_snapshot.json`. A deploy reads that
   file and asks ESPN only for a week that is not in it. Saved weeks are re-checked in the
   background, one week at a time, about every 6 hours, so a corrected score can replace

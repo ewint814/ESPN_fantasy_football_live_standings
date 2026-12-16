@@ -109,6 +109,23 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 
+def real_league_side(team: Any, league_ids: set[int]) -> bool:
+    """A box-score side that is one of this league's teams. A bye opponent is not."""
+    team_id = getattr(team, "team_id", None)
+    return isinstance(team_id, int) and team_id in league_ids
+
+
+def top_half_week(week: int, regular_weeks: int) -> bool:
+    """The top-half line is a regular-season win. A playoff week does not get it.
+
+    A missing regular-season length keeps the line, so a failed settings read
+    does not strip it during September.
+    """
+    if regular_weeks <= 0:
+        return True
+    return int(week) <= int(regular_weeks)
+
+
 class FantasyTracker:
     """Main Fantasy Football tracking application with real-time updates."""
 
@@ -251,6 +268,18 @@ class FantasyTracker:
         """Get current NFL week."""
         return current_week(self.league, self.nfl_year, datetime.now())
 
+    def _league_ids(self) -> set[int]:
+        league = self.league
+        if league is None:
+            return set()
+        return {int(team.team_id) for team in league.teams}
+
+    def _top_half_line(self) -> bool:
+        """The green six is a regular-season win. A playoff week does not get it."""
+        league = self.league
+        regular = int(getattr(getattr(league, "settings", None), "reg_season_count", 0) or 0)
+        return top_half_week(int(self.current_week or 0), regular)
+
     def _get_live_scores(self) -> list[dict[str, Any]]:
         """Fetch current live scores."""
         league = self.league
@@ -263,6 +292,8 @@ class FantasyTracker:
             self.game_clocks = nfl_game_clocks(self.nfl_year, self.current_week)
             box_scores = league.box_scores(week=self.current_week)
             teams_data: list[dict[str, Any]] = []
+            league_ids = self._league_ids()
+            mark_top = self._top_half_line()
 
             for matchup in box_scores:
                 for team, lineup, score, espn_projected in [
@@ -279,6 +310,8 @@ class FantasyTracker:
                         getattr(matchup, 'away_projected', -1),
                     ),
                 ]:
+                    if league_ids and not real_league_side(team, league_ids):
+                        continue
                     team_name = getattr(team, 'team_name', 'Unknown Team')
 
                     currently_playing: list[str] = []
@@ -404,13 +437,13 @@ class FantasyTracker:
 
             for i, team in enumerate(teams_data):
                 team['rank'] = i + 1
-                team['is_current_top6'] = i < 6
+                team['is_current_top6'] = mark_top and i < PLAYOFF_CUTOFF
 
             teams_sorted_by_projection = sorted(teams_data, key=lambda x: x['projected_score'], reverse=True)
 
             for i, team in enumerate(teams_sorted_by_projection):
                 team['projected_rank'] = i + 1
-                team['is_projected_top6'] = i < 6
+                team['is_projected_top6'] = mark_top and i < PLAYOFF_CUTOFF
 
             teams_data.sort(key=lambda x: x['live_score'], reverse=True)
 
@@ -926,7 +959,7 @@ class FantasyTracker:
             nfl_year=self.nfl_year,
             api_error=self.api_error,
             eastern=self.eastern,
-            playoff_cutoff=PLAYOFF_CUTOFF,
+            playoff_cutoff=PLAYOFF_CUTOFF if self._top_half_line() else 0,
         )
 
     def run(self, host: str | None = None, port: int | None = None, debug: bool | None = None) -> None:

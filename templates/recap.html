@@ -304,6 +304,31 @@
             white-space: pre-line;
         }
 
+        .blunder-move { margin-top: 10px; }
+        .blunder-move:first-child { margin-top: 4px; }
+
+        .blunder-row {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .blunder-row span:first-child {
+            hyphens: none;
+            overflow-wrap: normal;
+            word-break: keep-all;
+        }
+
+        .blunder-row span:last-child { font-variant-numeric: tabular-nums; }
+
+        .blunder-row.sat { color: #777; }
+
+        .blunder-left {
+            margin-top: 2px;
+            font-weight: 700;
+            font-size: 0.84em;
+        }
+
         .group {
             margin: 16px 0 6px;
             font-size: 0.95em;
@@ -313,6 +338,7 @@
         .mark { margin-bottom: 8px; }
 
         .record-switch {
+            position: relative;
             display: flex;
             flex-wrap: wrap;
             gap: 4px 18px;
@@ -336,21 +362,43 @@
             text-underline-offset: 3px;
         }
 
+        .record-switch.has-line .record-view.is-on { text-decoration: none; }
+
+        .record-line {
+            position: absolute;
+            height: 2px;
+            background: #1565c0;
+            pointer-events: none;
+        }
+
+        .record-line.is-ready {
+            transition: left 180ms ease, width 180ms ease, top 180ms ease;
+        }
+
         .record-panel[hidden],
         .week-list[hidden] { display: none; }
 
-        .record-block { margin-top: 14px; }
-        .record-block:first-child { margin-top: 0; }
+        .record-band { margin-top: 18px; }
+        .record-band:first-child { margin-top: 2px; }
+        .record-band .group { margin: 0 0 8px; }
+
+        .record-block {
+            margin-top: 12px;
+            background: white;
+        }
 
         .record-head {
-            font-weight: 600;
-            margin-bottom: 8px;
+            background: #eee;
+            font-weight: 700;
+            padding: 6px 10px;
             hyphens: none;
             overflow-wrap: normal;
             word-break: keep-all;
         }
 
-        .record-item { margin-top: 10px; }
+        .record-body { padding: 2px 10px 10px; }
+
+        .record-item { margin-top: 8px; }
 
         .record-top {
             display: flex;
@@ -490,7 +538,32 @@
                     {% else %}
                     <div class="big">{{ card.big }}</div>
                     {% endif %}
+                    {% set ns = namespace(blunder=none, rows=()) %}
+                    {% if card.label == "Bench blunder" %}
+                    {% for blunder in item.blunders %}
+                    {% if ns.blunder is none or blunder.left > ns.blunder.left %}
+                    {% set ns.blunder = blunder %}
+                    {% endif %}
+                    {% endfor %}
+                    {% endif %}
+                    {% if ns.blunder and ns.blunder.moves and ns.blunder.person in card.big %}
+                    {% set ns.rows = ns.blunder.moves %}
+                    {% elif card.label == "Bench blunder" %}
+                    {% set ns.rows = card.parsed_moves() %}
+                    {% endif %}
+                    {% if ns.rows %}
+                    <div class="blunder-moves">
+                        {% for move in ns.rows %}
+                        <div class="blunder-move">
+                            <div class="blunder-row"><span>{{ move.bench }}</span><span>{{ "%.1f"|format(move.bench_points) }}</span></div>
+                            <div class="blunder-row sat"><span>{{ move.starter }}</span><span>{{ "%.1f"|format(move.starter_points) }}</span></div>
+                            <div class="blunder-left">left {{ "%.1f"|format(move.bench_points - move.starter_points) }}</div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
                     <div class="small">{{ card.small }}</div>
+                    {% endif %}
                 </div>
                 {% endfor %}
             </div>
@@ -558,29 +631,44 @@
                     {% endif %}
                 </div>
                 {% endmacro %}
+                {% macro blocks(groups, view) %}
+                {% for group in groups %}
+                <div class="record-block">
+                    <div class="record-head">{{ group.label }}</div>
+                    <div class="record-body">
+                        {% for mark in group.marks %}{{ record(mark, view, group.label if view == "person" else "") }}{% endfor %}
+                    </div>
+                </div>
+                {% endfor %}
+                {% endmacro %}
                 <div class="record-switch" role="group" aria-label="Records">
                     <button type="button" class="record-view is-on" data-view="person" aria-pressed="true">Person</button>
                     <button type="button" class="record-view" data-view="week" aria-pressed="false">Week</button>
                     <button type="button" class="record-view" data-view="list" aria-pressed="false">List</button>
                 </div>
                 <div class="record-panel" data-view="person">
-                    {% for group in record_marks.by_person %}
-                    <div class="record-block">
-                        <div class="record-head">{{ group.label }}</div>
-                        {% for mark in group.marks %}{{ record(mark, "person", group.label) }}{% endfor %}
+                    {% for title, groups in record_marks.person_bands() %}
+                    <div class="record-band">
+                        <div class="group">{{ title }}</div>
+                        {{ blocks(groups, "person") }}
                     </div>
                     {% endfor %}
                 </div>
                 <div class="record-panel" data-view="week" hidden>
-                    {% for group in record_marks.by_week %}
-                    <div class="record-block">
-                        <div class="record-head">{{ group.label }}</div>
-                        {% for mark in group.marks %}{{ record(mark, "week") }}{% endfor %}
+                    {% for title, groups in record_marks.week_bands() %}
+                    <div class="record-band">
+                        <div class="group">{{ title }}</div>
+                        {{ blocks(groups, "week") }}
                     </div>
                     {% endfor %}
                 </div>
                 <div class="record-panel" data-view="list" hidden>
-                    {% for mark in record_marks.marks %}{{ record(mark, "list") }}{% endfor %}
+                    {% for title, found in record_marks.list_bands() %}
+                    <div class="record-band">
+                        <div class="group">{{ title }}</div>
+                        {% for mark in found %}{{ record(mark, "list") }}{% endfor %}
+                    </div>
+                    {% endfor %}
                 </div>
             </div>
             {% endif %}
@@ -726,6 +814,7 @@
                 var pool = document.getElementById("rank-switch");
                 if (pool) pool.hidden = seasonOn;
                 if (title) title.textContent = seasonOn ? "Season recap" : "Week " + value + " recap";
+                if (seasonOn) requestAnimationFrame(placeRecordLines);
             }
             select.addEventListener("change", function () {
                 var seasonOn = select.value === "season";
@@ -747,6 +836,27 @@
                 show(value);
             });
         })();
+        function placeRecordLine(group) {
+            var on = group.querySelector(".record-view.is-on");
+            if (!on || !on.offsetWidth) return;
+            var line = group.querySelector(".record-line");
+            if (!line) {
+                line = document.createElement("span");
+                line.className = "record-line";
+                line.setAttribute("aria-hidden", "true");
+                group.appendChild(line);
+            }
+            line.style.left = on.offsetLeft + "px";
+            line.style.width = on.offsetWidth + "px";
+            line.style.top = (on.offsetTop + on.offsetHeight - 6) + "px";
+            if (!group.classList.contains("has-line")) {
+                group.classList.add("has-line");
+                requestAnimationFrame(function () { line.classList.add("is-ready"); });
+            }
+        }
+        function placeRecordLines() {
+            document.querySelectorAll(".record-switch").forEach(placeRecordLine);
+        }
         (function () {
             var root = document.getElementById("records");
             if (!root) return;
@@ -761,12 +871,14 @@
                 panels.forEach(function (panel) {
                     panel.hidden = panel.getAttribute("data-view") !== view;
                 });
+                placeRecordLines();
             }
             buttons.forEach(function (button) {
                 button.addEventListener("click", function () {
                     show(button.getAttribute("data-view"));
                 });
             });
+            placeRecordLines();
             root.querySelectorAll("button.record-name").forEach(function (button) {
                 button.addEventListener("click", function () {
                     var item = button.closest(".record-item");
@@ -793,12 +905,15 @@
                 lists.forEach(function (panel) {
                     panel.hidden = panel.getAttribute("data-list") !== list;
                 });
+                placeRecordLines();
             }
             buttons.forEach(function (button) {
                 button.addEventListener("click", function () {
                     show(button.getAttribute("data-list"));
                 });
             });
+            placeRecordLines();
+            window.addEventListener("resize", placeRecordLines);
         })();
         (function () {
             var season = document.getElementById("season-recap");

@@ -19,6 +19,12 @@ from league_moves import best_assignment
 from league_players import FIRST_WEEKLY_YEAR, _eligible
 from league_rules import rules_for
 
+_BLUNDER_LINE = re.compile(
+    r"^(?P<bench>.+) \((?P<bench_pos>[^)]+)\) scored (?P<bench_points>\d+(?:\.\d+)?) "
+    r"on the bench while (?P<starter>.+) \((?P<starter_pos>[^)]+)\) started and scored "
+    r"(?P<starter_points>\d+(?:\.\d+)?)$"
+)
+
 
 @dataclass(frozen=True)
 class RecapCard:
@@ -26,6 +32,34 @@ class RecapCard:
     big: str
     small: str
     wide: bool = False
+
+    def parsed_moves(self) -> tuple[RecapMove, ...]:
+        """The saved sentence, split into the two players and the points they scored.
+
+        A week that was saved before the move list existed still has this sentence.
+        A line that does not match stays on the card as text.
+        """
+        if self.label != "Bench blunder":
+            return ()
+        found: list[RecapMove] = []
+        for raw in self.small.splitlines():
+            line = raw.strip()
+            if not line:
+                continue
+            match = _BLUNDER_LINE.match(line)
+            if match is None:
+                return ()
+            found.append(
+                RecapMove(
+                    match.group("bench"),
+                    match.group("bench_pos"),
+                    float(match.group("bench_points")),
+                    match.group("starter"),
+                    match.group("starter_pos"),
+                    float(match.group("starter_points")),
+                )
+            )
+        return tuple(found)
 
 
 @dataclass(frozen=True)

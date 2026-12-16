@@ -12,7 +12,9 @@ from espn_history import load_snapshot
 from league_players import load_players_snapshot
 from league_recap import (
     Recap,
+    RecapBlunder,
     RecapCard,
+    RecapMove,
     build_ranks,
     dump_recaps,
     load_recaps,
@@ -593,6 +595,62 @@ def test_rank_switches_render_next_to_since() -> None:
     assert [row["value"] for row in listed["rows"]] == [150.0, 90.0]
 
 
+def test_bench_blunder_card_is_two_rows() -> None:
+    from flask import Flask, render_template
+
+    move = RecapMove("Tony Pollard", "RB", 24.8, "Derrick Henry", "RB", 8.6)
+    other = RecapMove("Pat Bryant", "WR", 17.9, "Tee Higgins", "WR", 7.6)
+    card = RecapCard("Bench blunder", "Yoni left 26.5 on the bench", "old sentence", wide=True)
+    recap = Recap(
+        1,
+        "",
+        (card,),
+        (
+            RecapBlunder("Someone", 1.0, (other,)),
+            RecapBlunder("Yoni", 26.5, (move, other)),
+        ),
+    )
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    app = Flask(__name__, template_folder=os.path.join(root, "templates"))
+    with app.app_context():
+        page = render_template(
+            "recap.html",
+            recaps=[recap],
+            weeks=[1],
+            week=1,
+            year=2026,
+            season_on=False,
+            message="",
+        )
+    assert "Tony Pollard" in page and "Derrick Henry" in page
+    assert "left 16.2" in page and "left 10.3" in page
+    assert "old sentence" not in page
+    assert "scored 24.8 on the bench" not in page
+    saved = RecapCard(
+        "Bench blunder",
+        "Yossi left 38.4 on the bench",
+        "Dallas Goedert (TE) scored 23.7 on the bench while Colston Loveland (TE) started and scored 0.0\n"
+        "Bengals D/ST (D/ST) scored 17.0 on the bench while Bears D/ST (D/ST) started and scored 2.0",
+        wide=True,
+    )
+    moves = saved.parsed_moves()
+    assert moves[0].bench == "Dallas Goedert" and moves[0].starter_points == 0.0
+    assert moves[1].bench == "Bengals D/ST" and moves[1].starter == "Bears D/ST"
+    assert moves[0].line() in saved.small
+    with app.app_context():
+        saved_page = render_template(
+            "recap.html",
+            recaps=[Recap(1, "", (saved,))],
+            weeks=[1],
+            week=1,
+            year=2026,
+            season_on=False,
+            message="",
+        )
+    assert "left 23.7" in saved_page and "left 15.0" in saved_page
+    assert "scored 23.7 on the bench" not in saved_page
+
+
 def test_rank_list_route_reuses_the_built_lists() -> None:
     from flask import Flask
 
@@ -668,6 +726,7 @@ def main() -> None:
     test_one_week_playoff_uses_the_week_the_lineups_add_up_to()
     test_cards_only_week_keeps_the_other_scores()
     test_rank_switches_render_next_to_since()
+    test_bench_blunder_card_is_two_rows()
     test_rank_list_route_reuses_the_built_lists()
     test_saved_week_12_matches_the_corner()
     test_old_seasons_rebuild_from_scores_and_2018_lineups()

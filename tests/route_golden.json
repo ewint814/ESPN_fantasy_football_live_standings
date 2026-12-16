@@ -513,7 +513,7 @@
       "location": "",
       "method": "GET",
       "path": "/recap",
-      "sha256": "744c565793d2c1e25ca2b2d3ffaa9ff0b34aa97617cf4f6e878d06f0f775dd78",
+      "sha256": "1543d917ef5d08e56a692aa97b2f7b4132d2ce5efde6ee059461ce29424b6dce",
       "status": 200,
       "vary": "",
       "www_authenticate": ""
@@ -528,13 +528,13 @@
       "location": "",
       "method": "GET",
       "path": "/recap?week=1",
-      "sha256": "744c565793d2c1e25ca2b2d3ffaa9ff0b34aa97617cf4f6e878d06f0f775dd78",
+      "sha256": "1543d917ef5d08e56a692aa97b2f7b4132d2ce5efde6ee059461ce29424b6dce",
       "status": 200,
       "vary": "",
       "www_authenticate": ""
     },
     {
-      "cache_control": "no-store",
+      "cache_control": "private, max-age=60",
       "content_disposition": "",
       "content_type": "application/json",
       "gzip_encoding": "",
@@ -543,7 +543,7 @@
       "location": "",
       "method": "GET",
       "path": "/recap/week.json?year=2026&week=1",
-      "sha256": "794df337bb300743b511bbd2784ca59e09c63ae25bcfc30ddf2a58821199b8df",
+      "sha256": "70d208bec6074be177e9b6dc9a3ae421d494297b1fb2565b1e08f3a439e134ca",
       "status": 200,
       "vary": "",
       "www_authenticate": ""
@@ -753,7 +753,7 @@
       "location": "",
       "method": "GET",
       "path": "/team",
-      "sha256": "f85f91fbb380e829d1ad190f8c1feac01585c81207f771fd4d27e52c2463ca12",
+      "sha256": "7e213f09de78f10173fe332ac981381c58a4e023c27cca3c36d475bb702583be",
       "status": 200,
       "vary": "",
       "www_authenticate": ""
@@ -768,7 +768,7 @@
       "location": "",
       "method": "GET",
       "path": "/team?p=Joe&kind=regular&sort=years&more=1",
-      "sha256": "8382c52f4f73a94e000c143b9fe40f6055adc3850a95a6377afc3fde305c5c77",
+      "sha256": "701d57532b23969770b09900195105ec588a17c2332529a82182474318960a62",
       "status": 200,
       "vary": "",
       "www_authenticate": ""
@@ -828,7 +828,7 @@
       "location": "",
       "method": "GET",
       "path": "/byollm/league.json",
-      "sha256": "5d6e6a9257dc5d69c1a2c60f0e5f0192837f44d24d6cffad49b95dc56dfa1f96",
+      "sha256": "905c77c6f1a83a49f51428c527a209cfdd4e2e5021a743617b708a02cc5a8b4f",
       "status": 200,
       "vary": "",
       "www_authenticate": ""
@@ -843,7 +843,7 @@
       "location": "",
       "method": "GET",
       "path": "/byollm/team.json?person=Bergel",
-      "sha256": "8cbec60c48fd30194c25516b1361c5d48fadc3469ae7e59e28bd801f4ac91a2d",
+      "sha256": "092e6d032679592f68086526ea4d0160f082f6aee2e462dc2cd61bf155d80cd1",
       "status": 200,
       "vary": "",
       "www_authenticate": ""

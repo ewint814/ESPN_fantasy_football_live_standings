@@ -56,6 +56,10 @@ def test_a_bigger_win_breaks_the_twelve_team_mark_and_keeps_2011() -> None:
     assert any(group.label == "Week 5" and "Biggest win" in {item.name for item in group.marks} for group in board.by_week)
     assert "12 teams" in mark.since and "2023" in mark.since
     assert "2011" in mark.back and "passed that too" not in mark.back
+    assert mark.detail == (
+        ("12 teams", "110.0 · Elisha over Henry · 2023 Wk 2 · Passed"),
+        ("Since 2011", "130.0 · Eli over Noam · 2015 Wk 1"),
+    )
     week = [note for note in board.weeks if note.week == 5 and "120.2" in note.line]
     assert week and week[0].status == "Record broken"
 
@@ -281,11 +285,11 @@ def test_the_number_sits_beside_the_name_and_the_heading_comes_off_the_line() ->
     )
     assert win.face("person", "Noach") == ("120.2", "over Bergel, week 5")
     assert win.face("week") == ("120.2", "Noach over Bergel")
-    assert win.face("list") == ("120.2", "Noach over Bergel, week 5")
+    assert win.face("") == ("120.2", "Noach over Bergel, week 5")
     assert high.face("person", "Noach") == ("197.3", "week 5. 3.0 short")
     assert high.face("week") == ("197.3", "Noach. 3.0 short")
     assert points.face("person", "Yoni") == ("2,034.3", "")
-    assert points.face("list") == ("2,034.3", "Yoni")
+    assert points.face("") == ("2,034.3", "Yoni")
     assert record.face("person", "Yoni") == ("24-4", "")
     assert streak.face("person", "Yoni") == (
         "8", "2026 Wk 7 – 2026 Wk 14 One more would pass it",
@@ -330,7 +334,69 @@ def test_records_group_under_the_person_and_the_week() -> None:
     assert [title for title, _groups in week] == ["Records", "Close"]
     assert [group.label for group in week[0][1]] == ["Week 5", "Season"]
     assert [group.label for group in week[1][1]] == ["Week 5", "Season"]
-    assert [title for title, _found in board.list_bands()] == ["Records", "Close"]
+    assert not hasattr(board, "list_bands")
+
+
+def test_a_record_opens_to_short_lines() -> None:
+    def detail(group: str, line: str, since: str, back: str) -> tuple[tuple[str, str], ...]:
+        return Mark(group, "Record", "", line, since, back).detail
+
+    assert detail(
+        "broken", "120.2, Noach over Bergel, week 5.",
+        "Since the league went to 12 teams, the best was 106.6, Elisha over Henry, 2023 week 13.",
+        "Back to 2011, the best back to 2011 was 119.0, Eli over Noam, 2015 week 7. This passed that too.",
+    ) == (
+        ("12 teams", "106.6 · Elisha over Henry · 2023 Wk 13 · Passed"),
+        ("Since 2011", "119.0 · Eli over Noam · 2015 Wk 7 · Passed"),
+    )
+    assert detail(
+        "close", "54.8, Harry, week 8. 3rd since the league went to 12 teams.",
+        "Since the league went to 12 teams, the lowest was 43.7, Henry, 2023 week 13.",
+        "Back to 2011, the lowest back to 2011 was 43.7, Henry, 2023 week 13.",
+    ) == (("12 teams", "43.7 · Henry · 2023 Wk 13"), ("Since 2011", "same"))
+    assert detail(
+        "close", "197.3, Noach, week 5. 3.0 short.",
+        "Since the league went to 12 teams, the best was 200.2, Bergel, 2023 week 5.",
+        "Back to 2011, the best back to 2011 was 223.2, Eli, 2019 week 9.",
+    ) == (
+        ("12 teams", "200.2 · Bergel · 2023 Wk 5 · 3.0 short"),
+        ("Since 2011", "223.2 · Eli · 2019 Wk 9"),
+    )
+    assert detail(
+        "broken", "2,034.3, Yoni.",
+        "Since the league went to 12 teams, the most was 1903.6, Eli, 2024.",
+        "Back to 2011, the most was 1960.6, Wechs, 2018. This passed that too.",
+    ) == (
+        ("12 teams", "1,903.6 · Eli · 2024 · Passed"),
+        ("Since 2011", "1,960.6 · Wechs · 2018 · Passed"),
+    )
+    assert detail(
+        "tied", "24-4, Yoni.",
+        "Since the top-half game, the best was 24-4, Eli, 2024.",
+        "Before that extra game, a season was one win a week, so this record has no older twin.",
+    ) == (
+        ("Top-half game", "24-4 · Eli · 2024 · Tied"),
+        ("Before 2023", "one game a week, no match"),
+    )
+    assert detail(
+        "broken", "3, Yoni, 2026 Wk 1 – 2026 Wk 3.",
+        "Since the league went to 12 teams, the longest was 2, Eli, 2022 Wk 2 – 2022 Wk 3.",
+        "Back to 2011, the longest was 4, Eli, 2019 Wk 12 – 2020 Wk 3.",
+    ) == (
+        ("12 teams", "2 · Eli · 2022 Wk 2–3 · Passed"),
+        ("Since 2011", "4 · Eli · 2019 Wk 12 – 2020 Wk 3"),
+    )
+    assert detail(
+        "tied", "4, Yoni.",
+        "Since the playoffs became six teams, the longest was 4, Eli, 2021 – 2024.",
+        "Back to 2011, this ties 4, Eli, 2021 – 2024.",
+    ) == (("6-team playoffs", "4 · Eli · 2021–2024 · Tied"), ("Since 2011", "same"))
+    assert detail(
+        "tied", "6, Yoni.",
+        "Since the league went to 12 teams, the most was 5, Noach, 2025.",
+        "Back to 2011, this ties 6, Wechs, 2018.",
+    ) == (("12 teams", "5 · Noach · 2025 · Passed"), ("Since 2011", "6 · Wechs · 2018 · Tied"))
+    assert detail("open", "8, Yoni.", "", "") == ()
 
 
 def main() -> None:
@@ -345,6 +411,7 @@ def main() -> None:
     test_one_more_top_half_week_would_tie_the_standing_mark()
     test_the_number_sits_beside_the_name_and_the_heading_comes_off_the_line()
     test_records_group_under_the_person_and_the_week()
+    test_a_record_opens_to_short_lines()
     print("marks ok")
 
 

@@ -140,6 +140,8 @@ class FantasyTracker:
         # Recaps of finished weeks only. The snapshot fills these before any ESPN call.
         # A background re-check can replace one later if ESPN corrects a score.
         self.recaps: dict[tuple[int, int], Recap | None] = {}
+        # Rank lists for the recap corners. Rebuilt when a saved week changes, not on each visit.
+        self.recap_ranks: tuple[Any, Any] | None = None
         self.recap_checked: dict[tuple[int, int], float] = {}
         self.recap_lock = threading.Lock()
         self.recap_league: tuple[League | None, float] = (None, 0.0)

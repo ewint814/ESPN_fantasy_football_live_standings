@@ -13,13 +13,16 @@ from league_history import champion
 from league_marks import Marks, season_marks
 from league_recap import (
     Recap,
+    RecapRanks,
     build_ranks,
+    rank_list,
     recap_table,
     recaps_from_record,
     season_counts,
     week_table_from_record,
 )
 from league_rules import rules_for
+from league_stats import GameRecord, SeasonRecord
 from pick_odds import (
     GOALS,
     PICKERS,
@@ -117,23 +120,129 @@ def _rank_records(tracker: Any) -> dict[int, Any]:
         logger.warning("Recap ranks skipped this season: %s", exc)
         return records
     if record is not None:
-        records[current] = record
+        records[current] = _weeks_already_saved(tracker, current, record)
     return records
 
 
-def _recap_ranks(tracker: Any, year: int, recaps: list[Recap]) -> Any:
-    """Corner ranks for the cards on this page. Saved weeks fill a year the history file skips."""
+def _saved_weeks(tracker: Any, year: int) -> set[int]:
+    saved: set[int] = set()
+    for key, recap in getattr(tracker, "recaps", {}).items():
+        if recap is not None and int(key[0]) == year:
+            saved.add(int(key[1]))
+    return saved
+
+
+def _weeks_already_saved(tracker: Any, year: int, record: SeasonRecord) -> SeasonRecord:
+    """This season enters the lists a week at a time, when that week's recap is saved.
+
+    A game still being played stays out, so the old weeks do not get re-sorted on every score.
+    """
+    saved = _saved_weeks(tracker, year)
+    if not saved:
+        return record
+    weeks = tuple(week for week in record.weeks if int(week.week) in saved)
+    games: list[GameRecord] = []
+    for game in record.games:
+        if str(game.kind) != "regular":
+            games.append(game)
+            continue
+        parts = str(game.label).split()
+        number = (
+            int(parts[-1])
+            if len(parts) >= 2 and parts[0] == "Week" and parts[-1].isdigit()
+            else None
+        )
+        if number in saved:
+            games.append(game)
+    return SeasonRecord(int(record.year), record.teams, tuple(games), weeks)
+
+
+def _ranks_key(
+    records: dict[int, Any],
+    players: dict[int, Any],
+    extras: dict[tuple[int, int], Recap],
+    players_version: int,
+) -> tuple[Any, ...]:
+    """What the lists were built from. A saved week or a corrected score changes it."""
+    record_stamp = []
+    for year in sorted(records):
+        record = records[year]
+        record_stamp.append(
+            (
+                int(year),
+                tuple(
+                    (
+                        int(week.week),
+                        tuple((int(team), round(float(score), 2)) for team, score in week.scores),
+                    )
+                    for week in record.weeks
+                ),
+                tuple(
+                    (
+                        game.kind,
+                        game.label,
+                        int(game.home),
+                        int(game.away),
+                        round(float(game.home_score), 2),
+                        round(float(game.away_score), 2),
+                    )
+                    for game in record.games
+                ),
+            )
+        )
+    extra_stamp = tuple(
+        (
+            int(year),
+            int(week),
+            tuple((card.label, card.big) for card in recap.cards),
+            tuple((row.person, round(float(row.score), 2)) for row in recap.scores),
+            tuple(
+                (
+                    game.win,
+                    game.lose,
+                    round(float(game.win_score), 2),
+                    round(float(game.lose_score), 2),
+                )
+                for game in recap.games
+            ),
+        )
+        for (year, week), recap in sorted(extras.items())
+        if recap is not None
+    )
+    player_stamp = tuple(
+        (int(year), len(getattr(season, "weeks", ()) or ()))
+        for year, season in sorted(players.items())
+    )
+    return (tuple(record_stamp), extra_stamp, player_stamp, int(players_version))
+
+
+def _recap_ranks(tracker: Any, year: int, recaps: list[Recap]) -> RecapRanks | None:
+    """Corner ranks for the cards on this page. Saved weeks fill a year the history file skips.
+
+    The full lists stay on the tracker. A repeat visit with the same weeks reuses them.
+    """
     extras: dict[tuple[int, int], Recap] = {}
     for key, recap in getattr(tracker, "recaps", {}).items():
         if recap is not None:
             extras[(int(key[0]), int(key[1]))] = recap
     for recap in recaps:
         extras[(year, recap.week)] = recap
-    return build_ranks(
-        _rank_records(tracker),
-        getattr(tracker, "espn_players", {}),
-        extras,
-    )
+    records = _rank_records(tracker)
+    players = getattr(tracker, "espn_players", {})
+    version = int(getattr(tracker, "players_version", 0) or 0)
+    key = _ranks_key(records, players, extras, version)
+    cached: tuple[Any, RecapRanks | None] | None = getattr(tracker, "recap_ranks", None)
+    if cached is not None and cached[0] == key:
+        return cached[1]
+    ranks = build_ranks(records, players, extras)
+    tracker.recap_ranks = (key, ranks)
+    return ranks
+
+
+def warm_ranks(tracker: Any) -> None:
+    """Build the lists once the saved weeks are in, so the first recap visit does not sort them."""
+    stored = [recap for recap in getattr(tracker, "recaps", {}).values() if recap is not None]
+    _recap_ranks(tracker, int(getattr(tracker, "nfl_year", 0) or 0), stored)
 
 
 def _past_recap(tracker: Any, year: int, years: list[int]) -> str:
@@ -283,6 +392,37 @@ def register_season(app: Flask, tracker: Any) -> None:
             response.headers["Cache-Control"] = "private, max-age=60"
         else:
             response.headers["Cache-Control"] = "no-store"
+        return response
+
+    @app.route("/recap/ranks.json")
+    def recap_ranks() -> tuple[Response, int] | Response:
+        kind = request.args.get("kind", "")
+        scope = request.args.get("scope", "regular")
+        grain = request.args.get("grain", "week")
+        since_raw = request.args.get("since", "0")
+        if (
+            since_raw not in ("0", "1")
+            or scope not in ("regular", "playoffs")
+            or grain not in ("week", "every")
+        ):
+            return jsonify({"error": "Bad list"}), 400
+        cached: tuple[Any, RecapRanks | None] | None = getattr(tracker, "recap_ranks", None)
+        if cached is not None:
+            ranks: RecapRanks | None = cached[1]
+        else:
+            stored = [
+                recap
+                for recap in getattr(tracker, "recaps", {}).values()
+                if recap is not None
+            ]
+            ranks = _recap_ranks(tracker, int(getattr(tracker, "nfl_year", 0) or 0), stored)
+        if ranks is None:
+            return jsonify({"error": "No list yet"}), 503
+        listed = rank_list(ranks, kind, scope, grain, since_raw == "1")
+        if listed is None:
+            return jsonify({"error": "Bad list"}), 400
+        response = jsonify(listed)
+        response.headers["Cache-Control"] = "private, max-age=300"
         return response
 
     @app.route("/picks")

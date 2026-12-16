@@ -178,6 +178,8 @@ def _routes(tracker: appmod.FantasyTracker) -> list[dict[str, Any]]:
         "/recap?week=1",
         "/recap/week.json?year=2026&week=1",
         "/recap/week.json?year=2024&week=1",
+        "/recap/ranks.json?kind=high&scope=regular&grain=week&since=0",
+        "/recap/ranks.json?kind=nope&scope=regular&grain=week&since=0",
         "/moves",
         "/moves/data.json",
         "/picks",

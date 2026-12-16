@@ -206,6 +206,37 @@ def test_flex_slide_counts_the_player_who_sits() -> None:
     assert round(gains, 2) == 19.0
 
 
+def test_blunder_pairs_each_bench_player_with_his_own_position() -> None:
+    boxes = [
+        box(
+            1,
+            2,
+            [
+                player("Henry", "RB", 8.6, "RB", ["RB", "RB/WR/TE", "BE"]),
+                player("Higgins", "WR", 7.6, "WR", ["WR", "RB/WR/TE", "BE"]),
+                player("Bears", "D/ST", 2.0, "D/ST", ["D/ST", "BE"]),
+                player("Stay", "QB", 10, "QB", ["QB", "BE"]),
+                player("Pollard", "BE", 24.8, "RB", ["RB", "RB/WR/TE", "BE"]),
+                player("Bryant", "BE", 17.9, "WR", ["WR", "RB/WR/TE", "BE"]),
+                player("Bengals", "BE", 17.0, "D/ST", ["D/ST", "BE"]),
+            ],
+            [player("Other", "WR", 4)],
+        )
+    ]
+    recap = week_recap(boxes, 14, 2026, 14, True, lambda team: f"P{team.team_id}")
+    assert recap is not None
+    blunder = next(card for card in recap.cards if card.label == "Bench blunder")
+    assert blunder.big == "P1 left 41.5 on the bench"
+    lines = blunder.small.split("\n")
+    assert lines == [
+        "Pollard (RB) scored 24.8 on the bench while Henry (RB) started and scored 8.6",
+        "Bengals (D/ST) scored 17.0 on the bench while Bears (D/ST) started and scored 2.0",
+        "Bryant (WR) scored 17.9 on the bench while Higgins (WR) started and scored 7.6",
+    ]
+    gains = sum(move.bench_points - move.starter_points for move in recap.blunders[0].moves)
+    assert round(gains, 2) == 41.5
+
+
 def test_saved_card_still_counts_when_the_full_list_is_missing() -> None:
     old = Recap(
         1,
@@ -576,6 +607,7 @@ def main() -> None:
     test_second_meeting_in_one_postseason()
     test_recap_cards_and_legal_bench_blunder()
     test_bench_blunder_lists_every_move_in_the_best_lineup()
+    test_blunder_pairs_each_bench_player_with_his_own_position()
     test_flex_slide_counts_the_player_who_sits()
     test_saved_card_still_counts_when_the_full_list_is_missing()
     test_past_week_table_comes_from_the_saved_scores()

@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import re
 from collections import Counter, defaultdict
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
@@ -270,11 +271,50 @@ class _Spot:
     eligible: tuple[str, ...]
 
 
+def _same_position(bench: _Spot, starter: _Spot) -> bool:
+    return bool(bench.position) and bench.position == starter.position
+
+
+def _share_slot(bench: _Spot, starter: _Spot) -> bool:
+    skip = set(NON_STARTER_SLOTS) | {""}
+    return bool((set(bench.eligible) - skip) & (set(starter.eligible) - skip))
+
+
+def _pair_switches(
+    incoming: list[_Spot], outgoing: list[_Spot]
+) -> list[tuple[_Spot, _Spot]]:
+    """Pair each bench player with the starter he replaces.
+
+    Same position first, so a running back replaces a running back. A slide that
+    only frees a slot is what is left, and that line names the starter who sits.
+    """
+    waiting = list(incoming)
+    sitting = list(outgoing)
+    pairs: list[tuple[_Spot, _Spot]] = []
+
+    def pull(matches: Callable[[_Spot, _Spot], bool]) -> None:
+        still: list[_Spot] = []
+        for bench in waiting:
+            options = [row for row in sitting if matches(bench, row)]
+            if not options:
+                still.append(bench)
+                continue
+            found = min(options, key=lambda row: (row.points, row.name))
+            sitting.remove(found)
+            pairs.append((bench, found))
+        waiting[:] = still
+
+    pull(_same_position)
+    pull(_share_slot)
+    pull(lambda _bench, _starter: True)
+    return pairs
+
+
 def _lineup_moves(rows: list[_Spot]) -> tuple[float, tuple[RecapMove, ...]] | None:
     """Points the best legal lineup adds, and each bench player it brings in.
 
-    The moves are the players who enter and the starters who sit. Their gaps add
-    up to the headline, including a slide that frees a slot.
+    Each line is one switch. The gaps add up to the headline, including a slide
+    that frees a slot.
     """
     starters = [row for row in rows if row.slot and row.slot not in NON_STARTER_SLOTS]
     if not starters:
@@ -294,10 +334,7 @@ def _lineup_moves(rows: list[_Spot]) -> tuple[float, tuple[RecapMove, ...]] | No
         (row for row in chosen if id(row) not in starter_ids),
         key=lambda row: -row.points,
     )
-    outgoing = sorted(
-        (row for row in starters if id(row) not in chosen_ids),
-        key=lambda row: row.points,
-    )
+    outgoing = [row for row in starters if id(row) not in chosen_ids]
     moves = [
         RecapMove(
             bench.name,
@@ -307,7 +344,10 @@ def _lineup_moves(rows: list[_Spot]) -> tuple[float, tuple[RecapMove, ...]] | No
             starter.position,
             starter.points,
         )
-        for bench, starter in zip(incoming, outgoing, strict=False)
+        for bench, starter in _pair_switches(incoming, outgoing)
+    ]
+    moves = [
+        move for move in moves if round(move.bench_points - move.starter_points, 2) != 0
     ]
     if not moves:
         return None

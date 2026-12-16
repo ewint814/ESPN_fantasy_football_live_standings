@@ -374,8 +374,11 @@ def test_season_picker_sits_above_the_latest_week() -> None:
     assert "Week's biggest blowout" in page
     assert "Week's closest win" in page
     assert "Week 12 · 40.0 · Ann" in page
-    assert "Highest score each week" in page
-    assert "Lowest score each week" in page
+    assert 'data-list="high"' in page and ">High score</button>" in page
+    assert 'data-list="low" hidden' in page and ">Low score</button>" in page
+    assert 'data-list="player" hidden' in page
+    assert "Highest score each week" not in page
+    assert "Lowest score each week" not in page
     assert 'id="season-recap" hidden' in page
     assert 'id="season-recap" hidden' not in opened
     assert ">Season recap</h2>" in opened

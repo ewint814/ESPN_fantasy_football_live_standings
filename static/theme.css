@@ -212,7 +212,8 @@ html .potw-chip {
 html .record-view { color: #9a9a9a; }
 html .record-view.is-on,
 html button.record-name.is-on { color: #f2f2f2; }
-html .record-detail p { color: #9a9a9a; }
+html .record-detail p,
+html .record-result { color: #9a9a9a; }
 html .mark-more summary { color: #f2f2f2; }
 html .picker label { color: #e4e4e4; }
 html dialog.sheet { background: #1c1c1c; color: #f2f2f2; }

@@ -757,12 +757,13 @@ SECTIONS: tuple[Section, ...] = (
         "win is how many times they won the closest game. Player of the week counts the "
         "manager, and the player list gives each winning week and score. Blunders are how "
         "many weeks they left points on the bench. Blunder points add up every gap. A week "
-        "saved with only the biggest blunder still counts that one. Highest score each week "
-        "lists that week's "
-        "top score, highest first. Lowest score each week lists that week's low "
-        "score, lowest first. Records compare this season with the saved history: "
-        "broken, tied, close, or still open. Each one leads with the milestone "
+        "saved with only the biggest blunder still counts that one. The page shows one list "
+        "at a time: the highest score each week, highest first; the lowest score each week, "
+        "lowest first; or the player of the week. Records compare this season with the saved "
+        "history: broken, tied, close, or still open. Each one leads with the milestone "
         "(12 teams, the top-half game, or six playoff teams) and keeps a line back to 2011. "
+        "On the page the number sits beside the record name. Person view leaves that person "
+        "off the line, week view leaves that week off, and the list names both. "
         "Each record names the person, and the week when it belongs to one week. "
         "A week of 0 is a season-long mark.",
         _season,

@@ -254,6 +254,52 @@ def test_one_more_top_half_week_would_tie_the_standing_mark() -> None:
     assert "pass" not in watches[0].line
 
 
+def test_the_number_sits_beside_the_name_and_the_heading_comes_off_the_line() -> None:
+    win = Mark(
+        "broken", "Biggest win", "Record broken",
+        "120.2, Noach over Bergel, week 5.", "", "", "Noach", 5,
+    )
+    high = Mark(
+        "close", "Highest week", "Close",
+        "197.3, Noach, week 5. 3.0 short.", "", "", "Noach", 5,
+    )
+    points = Mark("broken", "Most points", "Record broken", "2,034.3, Yoni.", "", "", "Yoni")
+    record = Mark("tied", "Best record", "Tied the record", "24-4, Yoni.", "", "", "Yoni")
+    streak = Mark(
+        "open", "Top-half weeks in a row", "Record watch",
+        "8, Yoni, 2026 Wk 7 – 2026 Wk 14 One more would pass it.", "", "", "Yoni", 14,
+    )
+    shared = Mark(
+        "broken", "Weeks with the high score", "Record broken", "6, Yoni and Joe.", "", "", "Yoni and Joe",
+    )
+    ended = Mark(
+        "close", "Losses in a row", "Close", "11, Josh. One short. It ended.", "", "", "Josh", 14,
+    )
+    low = Mark(
+        "close", "Lowest week", "Close",
+        "54.8, Harry, week 8. 3rd since the league went to 12 teams.", "", "", "Harry", 8,
+    )
+    assert win.face("person", "Noach") == ("120.2", "over Bergel, week 5")
+    assert win.face("week") == ("120.2", "Noach over Bergel")
+    assert win.face("list") == ("120.2", "Noach over Bergel, week 5")
+    assert high.face("person", "Noach") == ("197.3", "week 5. 3.0 short")
+    assert high.face("week") == ("197.3", "Noach. 3.0 short")
+    assert points.face("person", "Yoni") == ("2,034.3", "")
+    assert points.face("list") == ("2,034.3", "Yoni")
+    assert record.face("person", "Yoni") == ("24-4", "")
+    assert streak.face("person", "Yoni") == (
+        "8", "2026 Wk 7 – 2026 Wk 14 One more would pass it",
+    )
+    assert "Wk 14" in streak.face("week")[1]
+    assert shared.face("person", "Yoni") == ("6", "Joe")
+    assert shared.face("person", "Joe") == ("6", "Yoni")
+    assert ended.face("person", "Josh") == ("11", "One short. It ended")
+    assert low.face("person", "Harry") == (
+        "54.8", "week 8. 3rd since the league went to 12 teams",
+    )
+    assert low.face("week") == ("54.8", "Harry. 3rd since the league went to 12 teams")
+
+
 def test_records_group_under_the_person_and_the_week() -> None:
     win = Mark(
         "broken", "Biggest win", "Record broken", "120.2, Noach over Bergel, week 5.", "", "", "Noach", 5,
@@ -282,6 +328,7 @@ def main() -> None:
     test_a_top_half_run_that_misses_the_last_week_still_ends()
     test_a_high_score_run_through_the_last_week_stays_open()
     test_one_more_top_half_week_would_tie_the_standing_mark()
+    test_the_number_sits_beside_the_name_and_the_heading_comes_off_the_line()
     test_records_group_under_the_person_and_the_week()
     print("marks ok")
 

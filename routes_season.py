@@ -9,6 +9,7 @@ from urllib.parse import urlencode
 from flask import Flask, Response, jsonify, render_template, request
 
 from espn_history import read_history
+from league_history import champion
 from league_marks import Marks, season_marks
 from league_recap import (
     Recap,
@@ -97,6 +98,29 @@ def _chosen_year(tracker: Any, years: list[int]) -> int:
     return year if year in years else int(tracker.nfl_year)
 
 
+def _rank_records(tracker: Any) -> dict[int, Any]:
+    """Finished seasons, plus this season while it is still off the history file.
+
+    Career totals stay on finished seasons. This copy is only for the recap corner.
+    """
+    records = dict(getattr(tracker, "espn_records", {}))
+    current = int(getattr(tracker, "nfl_year", 0) or 0)
+    if not current or current in records:
+        return records
+    league = tracker._recap_league()
+    if league is None:
+        return records
+    try:
+        regular = int(getattr(league.settings, "reg_season_count", 0) or 0) or None
+        record = read_history(list(league.teams), current, champion(current), regular)[1]
+    except Exception as exc:
+        logger.warning("Recap ranks skipped this season: %s", exc)
+        return records
+    if record is not None:
+        records[current] = record
+    return records
+
+
 def _recap_ranks(tracker: Any, year: int, recaps: list[Recap]) -> Any:
     """Corner ranks for the cards on this page. Saved weeks fill a year the history file skips."""
     extras: dict[tuple[int, int], Recap] = {}
@@ -106,7 +130,7 @@ def _recap_ranks(tracker: Any, year: int, recaps: list[Recap]) -> Any:
     for recap in recaps:
         extras[(year, recap.week)] = recap
     return build_ranks(
-        getattr(tracker, "espn_records", {}),
+        _rank_records(tracker),
         getattr(tracker, "espn_players", {}),
         extras,
     )

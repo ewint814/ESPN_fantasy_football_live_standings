@@ -229,7 +229,12 @@
 
         .rank { font-size: 0.78em; white-space: nowrap; }
 
-        .rank-switch { margin: 0 0 10px; }
+        .rank-switch {
+            margin: 0 0 10px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px 16px;
+        }
 
         .rank-switch[hidden] { display: none; }
 
@@ -426,6 +431,8 @@
         {% if ranks %}
         <p class="rank-switch" id="rank-switch"{% if season_on %} hidden{% endif %}>
             <button type="button" id="rank-pool" class="rank-pool">Show since 2018</button>
+            <button type="button" id="rank-scope" class="rank-pool">All time</button>
+            <button type="button" id="rank-grain" class="rank-pool">Every score</button>
         </p>
         {% endif %}
         {% for item in recaps|default([]) %}
@@ -446,7 +453,7 @@
                         {% if ranks and year is defined %}
                         {% set spot = ranks.spot(year, item.week, card.label) %}
                         {% if spot %}
-                        <button type="button" class="rank" data-kind="{{ spot.kind }}" data-all="{{ spot.all_text }}" data-since="{{ spot.since_text }}" data-key="{{ year }}-{{ item.week }}">{{ spot.all_text }}</button>
+                        <button type="button" class="rank" data-kind="{{ spot.kind }}" data-all="{{ spot.all_text }}" data-since="{{ spot.since_text }}" data-every-all="{{ spot.every_text }}" data-every-since="{{ spot.every_since_text }}" data-playoff-all="{{ spot.playoff_text }}" data-playoff-since="{{ spot.playoff_since_text }}" data-playoff-every-all="{{ spot.playoff_every_text }}" data-playoff-every-since="{{ spot.playoff_every_since_text }}" data-key="{{ year }}-{{ item.week }}" data-who="{{ spot.who }}" data-value="{{ spot.value }}">{{ spot.all_text }}</button>
                         {% endif %}
                         {% endif %}
                     </div>
@@ -764,30 +771,49 @@
             var dataEl = document.getElementById("rank-boards");
             var dialog = document.getElementById("rank-list");
             var pool = document.getElementById("rank-pool");
-            if (!dataEl || !dialog || !pool) return;
+            var scopeBtn = document.getElementById("rank-scope");
+            var grainBtn = document.getElementById("rank-grain");
+            if (!dataEl || !dialog || !pool || !scopeBtn || !grainBtn) return;
             var boards = JSON.parse(dataEl.textContent);
             var since = false;
+            var playoffs = false;
+            var every = false;
             function textFor(button) {
-                return button.getAttribute(since ? "data-since" : "data-all") || "";
+                var name = "data-";
+                if (playoffs) name += "playoff-";
+                if (every) name += "every-";
+                name += since ? "since" : "all";
+                return button.getAttribute(name) || "";
             }
             function paint() {
                 pool.textContent = since ? "Show since 2011" : "Show since 2018";
+                scopeBtn.textContent = playoffs ? "Regular season" : "All time";
+                grainBtn.textContent = every ? "Each week" : "Every score";
                 document.querySelectorAll("button.rank").forEach(function (button) {
                     var text = textFor(button);
                     button.hidden = !text;
                     button.textContent = text;
                 });
             }
-            function fill(kind, key) {
+            function fill(button) {
+                var kind = button.getAttribute("data-kind");
+                var key = button.getAttribute("data-key");
+                var who = button.getAttribute("data-who");
+                var value = Number(button.getAttribute("data-value"));
                 var board = boards[kind];
                 if (!board) return;
-                var rows = since ? board.since : board.all;
-                document.getElementById("rank-title").textContent = board.title;
+                var scope = playoffs ? board.playoffs : board.regular;
+                var grain = every ? scope.every : scope.week;
+                var rows = since ? grain.since : grain.all;
+                document.getElementById("rank-title").textContent =
+                    every ? board.everyTitle : board.title;
                 var body = document.querySelector("#rank-table tbody");
                 body.replaceChildren();
                 rows.forEach(function (row) {
                     var tr = document.createElement("tr");
-                    if (row.key === key) tr.className = "rank-here";
+                    var sameWeek = row.key === key;
+                    var sameScore = row.who === who && Number(row.value).toFixed(2) === value.toFixed(2);
+                    if (sameWeek && (!every || sameScore)) tr.className = "rank-here";
                     [String(row.place), Number(row.value).toFixed(1), row.who, row.when].forEach(function (text) {
                         var cell = document.createElement("td");
                         cell.textContent = text;
@@ -808,12 +834,20 @@
                 since = !since;
                 paint();
             });
+            scopeBtn.addEventListener("click", function () {
+                playoffs = !playoffs;
+                paint();
+            });
+            grainBtn.addEventListener("click", function () {
+                every = !every;
+                paint();
+            });
             document.getElementById("rank-close").addEventListener("click", function () {
                 dialog.close();
             });
             document.querySelectorAll("button.rank").forEach(function (button) {
                 button.addEventListener("click", function () {
-                    fill(button.getAttribute("data-kind"), button.getAttribute("data-key"));
+                    fill(button);
                 });
             });
         })();

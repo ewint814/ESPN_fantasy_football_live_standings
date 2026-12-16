@@ -1168,17 +1168,30 @@ def _apply_saved_scores(
 
 
 def _board(rows: list[_Raw], higher: bool) -> dict[str, list[dict[str, Any]]]:
-    return {
-        "all": _ranked(rows, higher),
-        "since": _ranked([row for row in rows if row.year >= FIRST_WEEKLY_YEAR], higher),
-    }
+    """One ranked list, plus the 2018 cut. The cut is the same list when every row is that new."""
+    ranked = _ranked(rows, higher)
+    later = [row for row in rows if row.year >= FIRST_WEEKLY_YEAR]
+    since = ranked if len(later) == len(rows) else _ranked(later, higher)
+    return {"all": ranked, "since": since}
 
 
-def _spot_text(rows: list[dict[str, Any]], key: str, who: str, value: float) -> str:
+def _places(rows: list[dict[str, Any]]) -> dict[tuple[str, str, float], int]:
+    """First place for each row. A scan per card was the slow part of a full rebuild."""
+    found: dict[tuple[str, str, float], int] = {}
     for item in rows:
-        if item["key"] == key and item["who"] == who and item["value"] == value:
-            return f"{item['place']}/{len(rows)}"
-    return ""
+        key = (str(item["key"]), str(item["who"]), float(item["value"]))
+        if key not in found:
+            found[key] = int(item["place"])
+    return found
+
+
+def _place_text(
+    found: dict[tuple[str, str, float], int], total: int, key: str, who: str, value: float
+) -> str:
+    place = found.get((key, who, float(value)))
+    if place is None:
+        return ""
+    return f"{place}/{total}"
 
 
 def build_ranks(
@@ -1225,24 +1238,76 @@ def build_ranks(
             "regular": {"week": regular_week_board, "every": regular_every_board},
             "playoffs": {"week": week_board, "every": every_board},
         }
+        indexed = {
+            "regular-week-all": _places(regular_week_board["all"]),
+            "regular-week-since": _places(regular_week_board["since"]),
+            "regular-every-all": _places(regular_every_board["all"]),
+            "regular-every-since": _places(regular_every_board["since"]),
+            "playoffs-week-all": _places(week_board["all"]),
+            "playoffs-week-since": _places(week_board["since"]),
+            "playoffs-every-all": _places(every_board["all"]),
+            "playoffs-every-since": _places(every_board["since"]),
+        }
+        totals = {name: len(rows) for name, rows in (
+            ("regular-week-all", regular_week_board["all"]),
+            ("regular-week-since", regular_week_board["since"]),
+            ("regular-every-all", regular_every_board["all"]),
+            ("regular-every-since", regular_every_board["since"]),
+            ("playoffs-week-all", week_board["all"]),
+            ("playoffs-week-since", week_board["since"]),
+            ("playoffs-every-all", every_board["all"]),
+            ("playoffs-every-since", every_board["since"]),
+        )}
+        def text(
+            name: str,
+            card_key: str,
+            who: str,
+            value: float,
+            found: dict[str, dict[tuple[str, str, float], int]] = indexed,
+            counts: dict[str, int] = totals,
+        ) -> str:
+            return _place_text(found[name], counts[name], card_key, who, value)
+
         for item in regular_week_board["all"]:
-            card_key = item["key"]
+            card_key = str(item["key"])
             who = str(item["who"])
             value = float(item["value"])
             spots[f"{card_key}-{label}"] = RankSpot(
                 kind,
-                _spot_text(regular_week_board["all"], card_key, who, value),
-                _spot_text(regular_week_board["since"], card_key, who, value),
-                _spot_text(regular_every_board["all"], card_key, who, value),
-                _spot_text(regular_every_board["since"], card_key, who, value),
-                _spot_text(week_board["all"], card_key, who, value),
-                _spot_text(week_board["since"], card_key, who, value),
-                _spot_text(every_board["all"], card_key, who, value),
-                _spot_text(every_board["since"], card_key, who, value),
+                text("regular-week-all", card_key, who, value),
+                text("regular-week-since", card_key, who, value),
+                text("regular-every-all", card_key, who, value),
+                text("regular-every-since", card_key, who, value),
+                text("playoffs-week-all", card_key, who, value),
+                text("playoffs-week-since", card_key, who, value),
+                text("playoffs-every-all", card_key, who, value),
+                text("playoffs-every-since", card_key, who, value),
                 who,
                 value,
             )
     return RecapRanks(spots, boards) if spots else None
+
+
+def rank_list(
+    ranks: RecapRanks, kind: str, scope: str, grain: str, since: bool
+) -> dict[str, Any] | None:
+    """One list for a corner tap. The page keeps the place; this is the rows behind it."""
+    board = ranks.boards.get(kind)
+    if scope not in ("regular", "playoffs") or grain not in ("week", "every"):
+        return None
+    if not isinstance(board, dict):
+        return None
+    node = board.get(scope)
+    if not isinstance(node, dict):
+        return None
+    grain_node = node.get(grain)
+    if not isinstance(grain_node, dict):
+        return None
+    rows = grain_node.get("since" if since else "all")
+    if not isinstance(rows, list):
+        return None
+    title = board["everyTitle"] if grain == "every" else board["title"]
+    return {"title": title, "rows": rows}
 
 
 def recap_table(recap: Recap) -> dict[str, Any]:

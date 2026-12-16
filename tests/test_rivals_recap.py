@@ -16,6 +16,7 @@ from league_recap import (
     build_ranks,
     dump_recaps,
     load_recaps,
+    rank_list,
     recap_table,
     recaps_from_record,
     season_counts,
@@ -585,7 +586,53 @@ def test_rank_switches_render_next_to_since() -> None:
     assert 'id="rank-grain"' in page and ">Every score<" in page
     assert 'data-every-all="1/2"' in page
     assert 'data-playoff-all="1/1"' in page
-    assert "Every team score" in page
+    assert 'id="rank-boards"' not in page
+    assert "/recap/ranks.json" in page
+    listed = rank_list(ranks, "high", "regular", "every", False)
+    assert listed is not None and listed["title"] == "Every team score"
+    assert [row["value"] for row in listed["rows"]] == [150.0, 90.0]
+
+
+def test_rank_list_route_reuses_the_built_lists() -> None:
+    from flask import Flask
+
+    import routes_season
+
+    record = _two_team_year(2018, 150, 90)
+    tracker = SimpleNamespace(
+        espn_records={2018: record},
+        espn_players={},
+        recaps={},
+        nfl_year=2018,
+        players_version=0,
+        recap_ranks=None,
+    )
+    app = Flask(__name__)
+    routes_season.register_season(app, tracker)
+    client = app.test_client()
+    calls = {"n": 0}
+    original = routes_season.build_ranks
+
+    def wrapped(*args: Any, **kwargs: Any) -> Any:
+        calls["n"] += 1
+        return original(*args, **kwargs)
+
+    routes_season.build_ranks = wrapped
+    try:
+        first = client.get("/recap/ranks.json?kind=high&scope=regular&grain=week&since=0")
+        second = client.get("/recap/ranks.json?kind=high&scope=regular&grain=every&since=1")
+        missing = client.get("/recap/ranks.json?kind=nope&scope=regular&grain=week&since=0")
+        bad_since = client.get("/recap/ranks.json?kind=high&scope=regular&grain=week&since=2")
+    finally:
+        routes_season.build_ranks = original
+    assert first.status_code == 200 and calls["n"] == 1
+    body = first.get_json()
+    assert body["title"] == "Highest score each week"
+    assert [row["who"] for row in body["rows"]] == ["Ann"]
+    assert second.status_code == 200 and calls["n"] == 1
+    assert second.get_json()["title"] == "Every team score"
+    assert missing.status_code == 400
+    assert bad_since.status_code == 400
 
 
 def test_recap_snapshot_round_trip() -> None:
@@ -621,6 +668,7 @@ def main() -> None:
     test_one_week_playoff_uses_the_week_the_lineups_add_up_to()
     test_cards_only_week_keeps_the_other_scores()
     test_rank_switches_render_next_to_since()
+    test_rank_list_route_reuses_the_built_lists()
     test_saved_week_12_matches_the_corner()
     test_old_seasons_rebuild_from_scores_and_2018_lineups()
     test_two_week_recap_scores_the_week_alone_and_old_years_skip_top_half()

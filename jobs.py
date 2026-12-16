@@ -188,6 +188,12 @@ def _warm_once(tracker: Any) -> None:
     if league is not None:
         weeks = tracker._finished_weeks(league, refresh=True)
         tracker._warm_recaps(league, weeks)
+    from routes_season import warm_ranks
+
+    try:
+        warm_ranks(tracker)
+    except Exception as exc:
+        logger.warning("Recap ranks failed: %s", exc)
     from routes_league import prime_pages
 
     prime_pages(tracker)

@@ -262,6 +262,16 @@
 
         .rank-scroll { max-height: 62vh; overflow: auto; }
 
+        #rank-table td { white-space: nowrap; }
+
+        #rank-table td:nth-child(3) {
+            max-width: 9rem;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        #rank-table tr.rank-pad td { padding: 0; border: 0; }
+
         tr.rank-here td { font-weight: 700; }
 
         .big {
@@ -492,7 +502,8 @@
                 <h2 id="rank-title">Highest score each week</h2>
                 <button type="button" class="rank-pool" id="rank-close">Close</button>
             </div>
-            <div class="rank-scroll">
+            <p class="note" id="rank-status" hidden></p>
+            <div class="rank-scroll" id="rank-scroll">
                 <table class="recap-table" id="rank-table">
                     <thead>
                         <tr>
@@ -506,7 +517,6 @@
                 </table>
             </div>
         </dialog>
-        <script type="application/json" id="rank-boards">{{ ranks.boards|tojson }}</script>
         {% endif %}
         {% if recaps|default([]) %}
         <dialog class="rank-dialog" id="week-raw" data-year="{{ year|default(0) }}">
@@ -824,16 +834,22 @@
             });
         })();
         (function () {
-            var dataEl = document.getElementById("rank-boards");
             var dialog = document.getElementById("rank-list");
             var pool = document.getElementById("rank-pool");
             var scopeBtn = document.getElementById("rank-scope");
             var grainBtn = document.getElementById("rank-grain");
-            if (!dataEl || !dialog || !pool || !scopeBtn || !grainBtn) return;
-            var boards = JSON.parse(dataEl.textContent);
+            var scroll = document.getElementById("rank-scroll");
+            var status = document.getElementById("rank-status");
+            if (!dialog || !pool || !scopeBtn || !grainBtn || !scroll || !status) return;
             var since = false;
             var playoffs = false;
             var every = false;
+            var lists = new Map();
+            var ticket = 0;
+            var viewRows = [];
+            var viewButton = null;
+            var rowPx = 0;
+            var frame = 0;
             function textFor(button) {
                 var name = "data-";
                 if (playoffs) name += "playoff-";
@@ -851,41 +867,130 @@
                     button.textContent = text;
                 });
             }
-            function fill(button) {
-                var kind = button.getAttribute("data-kind");
-                var key = button.getAttribute("data-key");
-                var who = button.getAttribute("data-who");
+            function setStatus(text) {
+                status.hidden = !text;
+                status.textContent = text || "";
+            }
+            function listBody() {
+                return document.querySelector("#rank-table tbody");
+            }
+            function isHere(row, button) {
+                var sameWeek = row.key === button.getAttribute("data-key");
                 var value = Number(button.getAttribute("data-value"));
-                var board = boards[kind];
-                if (!board) return;
-                var scope = playoffs ? board.playoffs : board.regular;
-                var grain = every ? scope.every : scope.week;
-                var rows = since ? grain.since : grain.all;
-                document.getElementById("rank-title").textContent =
-                    every ? board.everyTitle : board.title;
-                var body = document.querySelector("#rank-table tbody");
-                body.replaceChildren();
-                rows.forEach(function (row) {
-                    var tr = document.createElement("tr");
-                    var sameWeek = row.key === key;
-                    var sameScore = row.who === who && Number(row.value).toFixed(2) === value.toFixed(2);
-                    if (sameWeek && (!every || sameScore)) tr.className = "rank-here";
-                    [String(row.place), Number(row.value).toFixed(1), row.who, row.when].forEach(function (text) {
-                        var cell = document.createElement("td");
-                        cell.textContent = text;
-                        tr.appendChild(cell);
-                    });
-                    body.appendChild(tr);
+                var sameScore = row.who === button.getAttribute("data-who")
+                    && Number(row.value).toFixed(2) === value.toFixed(2);
+                return sameWeek && (!every || sameScore);
+            }
+            function rowEl(row, button) {
+                var tr = document.createElement("tr");
+                if (isHere(row, button)) tr.className = "rank-here";
+                [String(row.place), Number(row.value).toFixed(1), row.who, row.when].forEach(function (text) {
+                    var cell = document.createElement("td");
+                    cell.textContent = text;
+                    tr.appendChild(cell);
                 });
-                dialog.showModal();
+                return tr;
+            }
+            function pad(px) {
+                var tr = document.createElement("tr");
+                tr.className = "rank-pad";
+                var cell = document.createElement("td");
+                cell.colSpan = 4;
+                cell.style.height = px;
+                cell.style.padding = "0";
+                cell.style.border = "0";
+                tr.appendChild(cell);
+                return tr;
+            }
+            function measure() {
+                if (rowPx || !viewRows.length || !viewButton) return rowPx || 36;
+                var sample = rowEl(viewRows[0], viewButton);
+                listBody().appendChild(sample);
+                rowPx = sample.getBoundingClientRect().height || 36;
+                sample.remove();
+                return rowPx;
+            }
+            function paintAll() {
+                var target = listBody();
+                target.replaceChildren();
+                viewRows.forEach(function (row) { target.appendChild(rowEl(row, viewButton)); });
                 requestAnimationFrame(function () {
-                    var here = body.querySelector(".rank-here");
-                    var box = dialog.querySelector(".rank-scroll");
-                    if (!here || !box) return;
-                    var top = here.getBoundingClientRect().top - box.getBoundingClientRect().top;
-                    box.scrollTop = Math.max(0, box.scrollTop + top - box.clientHeight / 3);
+                    var marked = target.querySelector(".rank-here");
+                    if (!marked) return;
+                    var top = marked.getBoundingClientRect().top - scroll.getBoundingClientRect().top;
+                    scroll.scrollTop = Math.max(0, scroll.scrollTop + top - scroll.clientHeight / 3);
                 });
             }
+            function paintWindow() {
+                var height = measure();
+                var count = viewRows.length;
+                var start = Math.max(0, Math.floor(scroll.scrollTop / height) - 12);
+                var end = Math.min(count, Math.ceil((scroll.scrollTop + scroll.clientHeight) / height) + 12);
+                var target = listBody();
+                target.replaceChildren();
+                if (start > 0) target.appendChild(pad((start * height) + "px"));
+                for (var i = start; i < end; i++) target.appendChild(rowEl(viewRows[i], viewButton));
+                if (end < count) target.appendChild(pad(((count - end) * height) + "px"));
+            }
+            function draw(data, button) {
+                document.getElementById("rank-title").textContent = data.title;
+                setStatus("");
+                viewRows = data.rows;
+                viewButton = button;
+                if (viewRows.length > 400) {
+                    var index = -1;
+                    for (var i = 0; i < viewRows.length; i++) {
+                        if (isHere(viewRows[i], button)) { index = i; break; }
+                    }
+                    var height = measure();
+                    // The pads have to exist before the scroll position will stick.
+                    scroll.scrollTop = 0;
+                    paintWindow();
+                    if (index >= 0) {
+                        scroll.scrollTop = Math.max(0, index * height - scroll.clientHeight / 3);
+                        paintWindow();
+                    }
+                } else {
+                    scroll.scrollTop = 0;
+                    paintAll();
+                }
+            }
+            function fill(button) {
+                var mine = ++ticket;
+                var params = new URLSearchParams();
+                params.set("kind", button.getAttribute("data-kind") || "");
+                params.set("scope", playoffs ? "playoffs" : "regular");
+                params.set("grain", every ? "every" : "week");
+                params.set("since", since ? "1" : "0");
+                var url = "/recap/ranks.json?" + params.toString();
+                dialog.showModal();
+                if (lists.has(url)) {
+                    draw(lists.get(url), button);
+                    return;
+                }
+                setStatus("Loading the list.");
+                listBody().replaceChildren();
+                fetch(url).then(function (response) {
+                    return response.json().then(function (data) {
+                        if (!response.ok) throw new Error(data.error || "");
+                        return data;
+                    });
+                }).then(function (data) {
+                    lists.set(url, data);
+                    if (mine !== ticket) return;
+                    draw(data, button);
+                }).catch(function () {
+                    if (mine !== ticket) return;
+                    setStatus("The list didn't load. Try the corner again.");
+                });
+            }
+            scroll.addEventListener("scroll", function () {
+                if (viewRows.length <= 400 || frame) return;
+                frame = requestAnimationFrame(function () {
+                    frame = 0;
+                    paintWindow();
+                });
+            });
             pool.addEventListener("click", function () {
                 since = !since;
                 paint();

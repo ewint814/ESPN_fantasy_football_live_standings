@@ -101,7 +101,7 @@ def _sample_scores(count: int) -> list:
     return teams
 
 
-def _render_scores(scores: list) -> str:
+def _render_scores(scores: list, playoff_cutoff: int = 6) -> str:
     from flask import Flask, render_template
 
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -115,7 +115,7 @@ def _render_scores(scores: list) -> str:
             nfl_year=2026,
             api_error=None,
             eastern=None,
-            playoff_cutoff=6,
+            playoff_cutoff=playoff_cutoff,
         )
 
 
@@ -154,6 +154,42 @@ def test_cut_line() -> bool:
         return True
     except Exception as e:
         print(f"  ❌ Cut line test failed: {e}")
+        return False
+
+
+def test_playoff_week_drops_the_top_half_line() -> bool:
+    """A playoff week keeps the 12 teams and drops the green six."""
+    print("\n🧪 Testing a playoff week...")
+    try:
+        from types import SimpleNamespace
+
+        from fantasy_tracker_realtime import real_league_side, top_half_week
+
+        assert top_half_week(14, 14)
+        assert not top_half_week(15, 14)
+        assert top_half_week(15, 0)
+        ids = {1, 7}
+        assert real_league_side(SimpleNamespace(team_id=7, team_name="CPU team 2"), ids)
+        assert not real_league_side(0, ids)
+        assert not real_league_side(SimpleNamespace(team_id=99), ids)
+
+        scores = _sample_scores(12)
+        for team in scores:
+            team["is_current_top6"] = False
+            team["is_projected_top6"] = False
+        html = _render_scores(scores, playoff_cutoff=0)
+        current = html.split('id="currentStandings"', 1)[1].split('id="projectedStandings"', 1)[0]
+        projected = html.split('id="projectedStandings"', 1)[1].split("<script>", 1)[0]
+        for section in (current, projected):
+            assert "top6-row" not in section
+            assert "cut-row" not in section
+        assert "TOP 6" not in current
+        assert ">TOP<" in current and ">LAST<" in current
+        assert "const CUT_AFTER_RANK = 0;" in html
+        print("  ✅ Playoff week has no green six, and still marks the high and the low")
+        return True
+    except Exception as e:
+        print(f"  ❌ Playoff week test failed: {e}")
         return False
 
 
@@ -532,6 +568,7 @@ def main():
     results.append(("NFL Utils", test_nfl_utils()))
     results.append(("Config", test_config()))
     results.append(("Cut line", test_cut_line()))
+    results.append(("Playoff week", test_playoff_week_drops_the_top_half_line()))
     results.append(("Points count", test_points_counts()))
     results.append(("Eastern clock", test_eastern_clock()))
     results.append(("Bottom bar", test_bottom_bar()))

@@ -29,6 +29,7 @@ import statistics
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from itertools import combinations
 from typing import Any
 
 from clinch import REALISTIC_SWING, SOLVE_SECONDS, Race, can_make, can_miss
@@ -118,6 +119,8 @@ class Odds:
     # With the points spot (2025-): seeds 1-5 by record, and the 6 seed by points.
     top_five: float = 0.0
     points_spot: float = 0.0
+    # Lost the six-team losers' bracket: the Sacko.
+    sacko: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -153,6 +156,18 @@ class Part:
 
 
 @dataclass(frozen=True)
+class Effect:
+    """How one of the other games that week moved a team, in percentage points."""
+
+    home: int
+    away: int
+    home_score: float
+    away_score: float
+    playoffs: float
+    title: float
+
+
+@dataclass(frozen=True)
 class Row:
     team: int
     person: str
@@ -165,6 +180,9 @@ class Row:
     game: Game | None = None
     # Own game, everyone else's games, and the strength update.
     parts: tuple[Part, Part, Part] | None = None
+    # Each of the other games, on top of this team's own result. The other results also
+    # interact with each other, so these need not add up exactly to the everyone-else part.
+    others: tuple[Effect, ...] | None = None
     # "in" / "out" when mathematically settled, otherwise None.
     playoffs_settled: str | None = None
     bye_settled: str | None = None
@@ -283,6 +301,20 @@ def _bracket(rules: Rules, seeds: list[int], game: Callable[[int, int], int]) ->
     return game(game(seeds[0], second), game(seeds[1], first))
 
 
+def _sacko(rest: list[int], game: Callable[[int, int], int]) -> int:
+    """Loser of the six-team losers' bracket, ``rest`` best seed first (see bracket.losers_six).
+
+    1 v 6, 2 v 5, 3 v 4. The worst-seeded loser waits; the other two losers play, and the
+    loser of that plays him for the Sacko.
+    """
+    pairs = ((rest[0], rest[5]), (rest[1], rest[4]), (rest[2], rest[3]))
+    lost = [low if game(high, low) == high else high for high, low in pairs]
+    waits = max(lost, key=rest.index)
+    first, second = (team for team in lost if team != waits)
+    dropped = second if game(first, second) == first else first
+    return waits if game(waits, dropped) == dropped else dropped
+
+
 def simulate(
     season: Season,
     upto: int,
@@ -330,10 +362,22 @@ def simulate(
     titles = [0] * count
     top_five = [0] * count
     points_spot = [0] * count
+    sackos = [0] * count
     spot_seed = rules.points_seed and rules.playoff_teams == 6
+    sacko_six = count - rules.playoff_teams == 6
+    # The losers' bracket draws from its own stream, so the playoff and title odds get
+    # exactly the draws they had before the Sacko was added.
+    losers_gauss = random.Random(SEED + 1).gauss
 
     def game(first: int, second: int) -> int:
         return first if gauss(late[first], spread) > gauss(late[second], spread) else second
+
+    def losers_game(first: int, second: int) -> int:
+        return (
+            first
+            if losers_gauss(late[first], spread) > losers_gauss(late[second], spread)
+            else second
+        )
 
     for run in range(runs):
         # Let a page click through while a week is being simulated.
@@ -374,6 +418,9 @@ def simulate(
                 else:
                     points_spot[team] += 1
         titles[_bracket(rules, seeds, game)] += 1
+        if sacko_six:
+            seeded = set(seeds)
+            sackos[_sacko([team for team in order if team not in seeded], losers_game)] += 1
     return {
         team: Odds(
             made[i] / runs,
@@ -381,6 +428,7 @@ def simulate(
             titles[i] / runs,
             top_five[i] / runs,
             points_spot[i] / runs,
+            sackos[i] / runs,
         )
         for i, team in enumerate(teams)
     }
@@ -611,10 +659,12 @@ def week_view(
                     full.add(team)
     games: dict[int, Game] = {}
     parts: dict[int, tuple[Part, Part, Part]] = {}
+    others: dict[int, tuple[Effect, ...]] = {}
     if explain and before is not None and upto >= 1:
         scores = season.scores[upto - 1]
         cut = top_half_cut(list(scores.values())) if rules.top_half_game else None
         league = simulate(season, upto, before.fit, runs, known_through=known)
+        by_game: dict[tuple[int, int], dict[int, Odds]] = {}
         for home, away in season.schedule[upto - 1]:
             own = simulate(
                 season,
@@ -623,6 +673,7 @@ def week_view(
                 runs,
                 fixed={home: scores[home], away: scores[away]},
             )
+            by_game[(home, away)] = own
             for team, opponent in ((home, away), (away, home)):
                 games[team] = Game(
                     opponent=opponent,
@@ -646,6 +697,30 @@ def week_view(
                         _points(now.title - league[team].title),
                     ),
                 )
+        # Each other game is measured on top of the team's own result, so the list builds on
+        # the own-game part the way the everyone-else part does.
+        effects: dict[int, list[Effect]] = {team: [] for team in games}
+        for first, second in combinations(by_game, 2):
+            both = simulate(
+                season,
+                upto - 1,
+                before.fit,
+                runs,
+                fixed={team: scores[team] for team in (*first, *second)},
+            )
+            for mine, other in ((first, second), (second, first)):
+                for team in mine:
+                    effects[team].append(
+                        Effect(
+                            home=other[0],
+                            away=other[1],
+                            home_score=scores[other[0]],
+                            away_score=scores[other[1]],
+                            playoffs=_points(both[team].playoffs - by_game[mine][team].playoffs),
+                            title=_points(both[team].title - by_game[mine][team].title),
+                        )
+                    )
+        others = {team: tuple(found) for team, found in effects.items()}
     rows = []
     for place, team in enumerate(order, start=1):
         playoffs, bye = settled.get(team, (None, None))
@@ -661,6 +736,7 @@ def week_view(
                 previous_strength=round(before.fit.strength[team], 1) if before else None,
                 game=games.get(team),
                 parts=parts.get(team),
+                others=others.get(team),
                 playoffs_settled=playoffs,
                 bye_settled=bye,
                 playoffs_full=team in full,
@@ -852,6 +928,7 @@ def to_json(views: dict[int, WeekView]) -> list[dict[str, Any]]:
                 "title": _points(row.odds.title),
                 "top_five": _points(row.odds.top_five),
                 "points_spot": _points(row.odds.points_spot),
+                "sacko": _points(row.odds.sacko),
                 "wins": row.record.wins,
                 "losses": row.record.losses,
                 "ties": row.record.ties,
@@ -872,6 +949,16 @@ def to_json(views: dict[int, WeekView]) -> list[dict[str, Any]]:
                 }
             if row.parts:
                 item["parts"] = [[part.playoffs, part.title] for part in row.parts]
+            if row.others:
+                item["others"] = [
+                    {
+                        "teams": [effect.home, effect.away],
+                        "scores": [effect.home_score, effect.away_score],
+                        "playoffs": effect.playoffs,
+                        "title": effect.title,
+                    }
+                    for effect in row.others
+                ]
             rows.append(item)
         out.append({"week": view.week, "spread": view.spread, "rows": rows})
     return out

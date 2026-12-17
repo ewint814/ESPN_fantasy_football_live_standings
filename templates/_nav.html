@@ -152,6 +152,30 @@
     }
     html[data-theme="dark"] .bar-sheet a { color: #f2f2f2; border-top-color: #2a2a2a; }
     html[data-theme="dark"] .nav-fallback a { color: #f2f2f2; }
+    :root {
+        --m-out: cubic-bezier(0.2, 0, 0, 1);
+        --m-in: cubic-bezier(0.4, 0, 1, 1);
+        --m-move: cubic-bezier(0.65, 0, 0.35, 1);
+    }
+    @keyframes m-pop { from { opacity: 0; transform: scale(0.95); } }
+    @keyframes m-pop-out { to { opacity: 0; transform: scale(0.95); } }
+    @keyframes m-fade { from { opacity: 0; } }
+    @keyframes m-fade-out { to { opacity: 0; } }
+    @keyframes m-drop { from { opacity: 0; transform: translateY(-4px); } }
+    @keyframes m-rise { from { opacity: 0; transform: translateY(6px); } }
+    @keyframes m-grow { from { transform: scaleX(0); } }
+    /* Opens take 250ms, closes 150ms. Nothing overshoots. Reduced motion gets none of it. */
+    @media (prefers-reduced-motion: no-preference) {
+        dialog[open] { animation: m-pop 250ms var(--m-out); }
+        dialog[open]::backdrop { animation: m-fade 250ms var(--m-out); }
+        dialog.m-closing { animation: m-pop-out 150ms var(--m-in) forwards; }
+        dialog.m-closing::backdrop { animation: m-fade-out 150ms var(--m-in) forwards; }
+        .bar-sheet:not([hidden]) { animation: m-pop 250ms var(--m-out); transform-origin: bottom center; }
+        .bar-sheet.m-closing { animation: m-pop-out 150ms var(--m-in) forwards; }
+        details[open] > :not(summary) { animation: m-drop 250ms var(--m-out); }
+        details.m-closing > :not(summary) { animation: m-fade-out 150ms var(--m-in) forwards; }
+        .m-stagger { animation: m-rise 220ms var(--m-out) both; animation-delay: calc(var(--m-i, 0) * 40ms); }
+    }
 </style>
 <div class="theme-toggle" role="group" aria-label="Color">
     <button type="button" data-theme-set="light">Light</button>
@@ -214,6 +238,92 @@
 </noscript>
 <script>
 (function () {
+    var still = window.matchMedia("(prefers-reduced-motion: reduce)");
+    function reduce() { return still.matches; }
+    // Plays the 150ms close, then hides. Calling it again mid-close does nothing.
+    function hide(node, done) {
+        if (reduce()) { done(); return; }
+        if (node.classList.contains("m-closing")) return;
+        node.classList.add("m-closing");
+        node.mTimer = setTimeout(function () {
+            node.mTimer = 0;
+            node.classList.remove("m-closing");
+            done();
+        }, 150);
+    }
+    function unhide(node) {
+        if (!node.mTimer) return false;
+        clearTimeout(node.mTimer);
+        node.mTimer = 0;
+        node.classList.remove("m-closing");
+        return true;
+    }
+    // First paint only. Live updates and re-renders call flip, not this.
+    function stagger(nodes) {
+        if (reduce()) return;
+        Array.prototype.forEach.call(nodes, function (node, i) {
+            node.style.setProperty("--m-i", String(Math.min(i, 12)));
+            node.classList.add("m-stagger");
+            node.addEventListener("animationend", function () {
+                node.classList.remove("m-stagger");
+                node.style.removeProperty("--m-i");
+            }, { once: true });
+        });
+    }
+    // Rows that change place slide there instead of jumping.
+    function flip(container, selector, keyOf, mutate) {
+        var before = new Map();
+        if (!reduce()) {
+            container.querySelectorAll(selector).forEach(function (node) {
+                before.set(keyOf(node), node.getBoundingClientRect().top);
+            });
+        }
+        mutate();
+        if (!before.size) return;
+        container.querySelectorAll(selector).forEach(function (node) {
+            var top = before.get(keyOf(node));
+            if (top === undefined) return;
+            var dy = top - node.getBoundingClientRect().top;
+            if (Math.abs(dy) < 1) return;
+            node.style.transition = "none";
+            node.style.transform = "translateY(" + dy + "px)";
+            node.getBoundingClientRect();
+            node.style.transition = "transform 320ms var(--m-move)";
+            node.style.transform = "";
+            node.addEventListener("transitionend", function () { node.style.transition = ""; }, { once: true });
+        });
+    }
+    window.Motion = { reduce: reduce, hide: hide, unhide: unhide, stagger: stagger, flip: flip };
+
+    var dialogProto = window.HTMLDialogElement && HTMLDialogElement.prototype;
+    if (dialogProto && !dialogProto.mWrapped) {
+        var nativeClose = dialogProto.close;
+        var nativeShow = dialogProto.showModal;
+        dialogProto.mWrapped = true;
+        dialogProto.showModal = function () {
+            if (unhide(this)) return;
+            return nativeShow.call(this);
+        };
+        dialogProto.close = function (value) {
+            var dialog = this;
+            if (!dialog.open) return nativeClose.call(dialog, value);
+            hide(dialog, function () { nativeClose.call(dialog, value); });
+        };
+        document.addEventListener("cancel", function (event) {
+            if (event.target.tagName !== "DIALOG" || reduce()) return;
+            event.preventDefault();
+            event.target.close();
+        }, true);
+    }
+    document.addEventListener("click", function (event) {
+        var summary = event.target.closest("summary");
+        if (!summary || reduce()) return;
+        var details = summary.parentElement;
+        if (!details || details.tagName !== "DETAILS" || !details.open) return;
+        event.preventDefault();
+        hide(details, function () { details.open = false; });
+    });
+
     var key = "schmacked-theme";
     var root = document.documentElement;
     function paintToggle() {
@@ -264,7 +374,9 @@
     var group = nav.getAttribute("data-group");
     var sheets = document.querySelectorAll(".bar-sheet");
     function closeSheets() {
-        sheets.forEach(function (sheet) { sheet.hidden = true; });
+        sheets.forEach(function (sheet) {
+            if (!sheet.hidden) hide(sheet, function () { sheet.hidden = true; });
+        });
         nav.querySelectorAll("[aria-expanded]").forEach(function (item) {
             item.setAttribute("aria-expanded", "false");
         });
@@ -290,9 +402,12 @@
             if (name !== group) return;
             event.preventDefault();
             var sheet = document.getElementById(item.getAttribute("aria-controls"));
-            var open = sheet.hidden;
+            var open = sheet.hidden || sheet.classList.contains("m-closing");
             closeSheets();
-            sheet.hidden = !open;
+            if (open) {
+                unhide(sheet);
+                sheet.hidden = false;
+            }
             item.setAttribute("aria-expanded", open ? "true" : "false");
         });
     });

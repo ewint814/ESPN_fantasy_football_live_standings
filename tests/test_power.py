@@ -5,6 +5,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+import hashlib
 import json
 import random
 import tempfile
@@ -27,6 +28,7 @@ from power_rankings import (
     Odds,
     Season,
     _picks,
+    _sacko,
     best_opponent,
     build,
     league_average,
@@ -286,12 +288,45 @@ def test_build_and_breakdown() -> None:
         assert abs(total - 100 * (row.odds.playoffs - before.odds.playoffs)) < 0.2
     assert views[0].rows[0].parts is None
     assert views[1].rows[0].parts is None
+    for row in latest.rows:
+        assert row.others is not None and len(row.others) == 5
+        assert all(row.team not in (effect.home, effect.away) for effect in row.others)
+    assert views[2].rows[0].others is None
+    for view in views.values():
+        assert abs(sum(row.odds.sacko for row in view.rows) - 1) < 1e-9
     kept = build(state, runs=150, exact=False, keep={0: views[0], 1: views[1]})
     assert kept[0] is views[0] and kept[1] is views[1]
     page = to_json(views)
     assert [week["week"] for week in page] == [0, 1, 2, 3]
     top = page[-1]["rows"][0]
     assert {"person", "title", "playoffs", "bye", "parts", "game", "playoffs_settled"} <= set(top)
+    assert {"sacko", "others"} <= set(top)
+    assert set(top["others"][0]) == {"teams", "scores", "playoffs", "title"}
+
+
+def test_sacko_bracket() -> None:
+    # The lower id always wins: losers 6, 5, 4. Six waits, 4 beats 5, then 5 beats 6.
+    assert _sacko([1, 2, 3, 4, 5, 6], min) == 6
+    # The higher id always wins: losers 1, 2, 3. Three waits, 2 beats 1, then 3 beats 1.
+    assert _sacko([1, 2, 3, 4, 5, 6], max) == 1
+    late = season(14)
+    odds = simulate(late, 14, model(late, 14), runs=400)
+    for row in odds.values():
+        assert row.sacko == 0 or row.playoffs == 0
+
+
+def test_sacko_leaves_other_odds_alone() -> None:
+    # Fingerprint of these odds from before the Sacko was added. The losers' bracket has its
+    # own random stream, so the playoff, bye, title, top-five, and 6th odds must not move.
+    state = season(9)
+    odds = simulate(state, 9, model(state, 9), runs=300)
+    text = repr(
+        sorted((t, o.playoffs, o.bye, o.title, o.top_five, o.points_spot) for t, o in odds.items())
+    )
+    assert (
+        hashlib.sha256(text.encode()).hexdigest()
+        == "90ff4774b3cd57a9d98f6e6078b10c8a3ab1e2188f06133f19ea0c5447da5908"
+    )
 
 
 def fake_league(played: int) -> SimpleNamespace:
@@ -476,6 +511,8 @@ def main() -> None:
     test_a_165_point_week_cannot_erase_a_200_point_lead()
     test_settle_only_proves_what_is_certain()
     test_build_and_breakdown()
+    test_sacko_bracket()
+    test_sacko_leaves_other_odds_alone()
     test_season_from_espn()
     test_a_blank_schedule_week_uses_the_box_score()
     test_picks_show_up_when_espn_changes_the_placeholder()

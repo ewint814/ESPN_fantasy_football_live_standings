@@ -216,8 +216,10 @@ html .record-line { background: #f2f2f2; }
 html .record-block { background: #1c1c1c; }
 html .record-head { background: #2a2a2a; }
 html .blunder-row.sat { color: #9a9a9a; }
-html .record-detail p,
+html .record-detail,
 html .record-result { color: #9a9a9a; }
+html .record-era { color: #cfcfcf; }
+html .blunder-since { color: #9a9a9a; }
 html .mark-more summary { color: #f2f2f2; }
 html .picker label { color: #e4e4e4; }
 html dialog.sheet { background: #1c1c1c; color: #f2f2f2; }
@@ -232,3 +234,18 @@ html .chart-axis.on { fill: #1565c0; }
 html .legend { color: #9a9a9a; }
 html .leader { border-top-color: #2a2a2a; }
 html .timeline { background: #1c1c1c; color: #f2f2f2; border-color: #444; }
+html .sheet .small,
+html .sheet .muted,
+html .team-facts,
+html .odds-line .label,
+html .odds-line .was,
+html .step-end,
+html .word { color: #9a9a9a; }
+html .step-end.total { color: #f2f2f2; border-top-color: #444; }
+html .word.on { color: #f2f2f2; }
+html .game-box { border-color: #333; }
+html .others { border-left-color: #333; }
+html .other { color: #cfcfcf; }
+html .odds-line { border-top-color: #2a2a2a; }
+html .meter { background: #2a2a2a; }
+html .meter .mid { background: #666; }

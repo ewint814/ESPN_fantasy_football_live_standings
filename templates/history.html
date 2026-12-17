@@ -232,6 +232,10 @@
             transform: rotate(45deg);
         }
 
+        @media (prefers-reduced-motion: no-preference) {
+            .chevron { transition: transform 250ms var(--m-move); }
+        }
+
         .season-body {
             padding: 0 14px 10px;
         }
@@ -1165,6 +1169,7 @@
     <script>
         const seasonCards = document.querySelectorAll("details.season");
         const toggleSeasons = document.getElementById("toggleSeasons");
+        if (window.Motion) Motion.stagger(seasonCards);
 
         function everySeasonOpen() {
             return Array.from(seasonCards).every((card) => card.open);

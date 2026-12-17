@@ -150,6 +150,8 @@
             font-variant-numeric: tabular-nums;
         }
 
+        .table-wrap { overflow-x: auto; }
+
         @media (max-width: 600px) {
             .table th,
             .table td {
@@ -164,6 +166,15 @@
             .table td.odds {
                 font-size: 0.9em;
             }
+
+            .table.wide th,
+            .table.wide td {
+                padding: 8px 2px;
+            }
+
+            .table.wide th { letter-spacing: 0; }
+            .table.wide td.odds { font-size: 0.82em; }
+            .table.wide td.name .tag { margin-left: 4px; padding: 1px 4px; }
         }
 
         .up { color: #2e7d32; }
@@ -328,33 +339,121 @@
             padding: 0 4px;
         }
 
-        .part {
-            padding: 9px 0;
-            border-top: 1px solid #eee;
+        .sheet .strong { font-weight: 700; }
+        .sheet .small { font-size: 0.78em; color: #888; }
+        .sheet .muted { font-size: 0.85em; color: #666; }
+        .sheet .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+        .team-head {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            margin-bottom: 12px;
         }
 
-        .part-top {
+        .team-facts {
+            flex: 1;
+            font-size: 0.88em;
+            color: #666;
+            line-height: 1.5;
+        }
+
+        .team-title { text-align: right; }
+
+        .team-title .big {
+            font-size: 2em;
+            font-weight: 700;
+            line-height: 1;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .game-box {
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 8px 10px;
+            margin-bottom: 14px;
+        }
+
+        .section-head {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 8px;
+            margin: 14px 0 4px;
+        }
+
+        .odds-line {
             display: flex;
             align-items: baseline;
             gap: 8px;
-            font-size: 0.9em;
+            padding: 6px 0;
+            border-top: 1px solid #eee;
+            font-size: 0.92em;
+            font-variant-numeric: tabular-nums;
         }
 
-        .part-label {
-            flex: 1;
-            font-weight: 600;
-        }
+        .odds-line .label { flex: 1; color: #666; }
+        .odds-line .was { color: #888; white-space: nowrap; }
+        .odds-line .now { width: 48px; text-align: right; font-weight: 700; white-space: nowrap; }
+        .odds-line .chg { width: 36px; text-align: right; }
+        .odds-line .delta { display: inline; margin: 0; }
 
-        .part-title {
+        .why-switch { display: flex; gap: 14px; }
+
+        .word {
+            border: none;
+            background: transparent;
+            padding: 0;
+            font: inherit;
             color: #666;
-            width: 76px;
-            text-align: right;
-            white-space: nowrap;
+            cursor: pointer;
         }
 
-        .part-po {
+        .word.on {
+            color: #1565c0;
             font-weight: 700;
-            white-space: nowrap;
+            text-decoration: underline;
+            text-underline-offset: 3px;
+        }
+
+        .step-end {
+            display: flex;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 6px 0;
+            font-size: 0.9em;
+            color: #666;
+        }
+
+        .step-end.total {
+            border-top: 1px solid #ddd;
+            color: inherit;
+            font-weight: 700;
+            font-size: 0.95em;
+        }
+
+        .step { padding: 5px 0; }
+
+        .others {
+            margin: 4px 0 2px 12px;
+            padding-left: 10px;
+            border-left: 2px solid #eee;
+        }
+
+        .other {
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+            font-size: 0.82em;
+            color: #555;
+            padding: 2px 0;
+        }
+
+        .step-top {
+            display: flex;
+            justify-content: space-between;
+            gap: 8px;
+            font-size: 0.9em;
         }
 
         .meter {
@@ -381,18 +480,12 @@
             border-radius: 3px;
         }
 
-        .part-note {
-            font-size: 0.8em;
-            color: #666;
-        }
-
-        .facts {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 4px 14px;
-            font-size: 0.85em;
-            color: #666;
-            margin: 10px 0 4px;
+        @media (prefers-reduced-motion: no-preference) {
+            .sheet-back:not([hidden]) { animation: m-fade 250ms var(--m-out); }
+            .sheet-back:not([hidden]) .sheet { animation: m-pop 250ms var(--m-out); transform-origin: bottom center; }
+            .sheet-back.m-closing { animation: m-fade-out 150ms var(--m-in) forwards; }
+            .sheet-back.m-closing .sheet { animation: m-pop-out 150ms var(--m-in) forwards; }
+            .meter .fill { animation: m-grow 320ms var(--m-move) both; }
         }
 
         details.how summary {
@@ -457,8 +550,8 @@
                 {% if live %}<button type="button" class="toggle-btn" id="live-btn" aria-pressed="false">Live</button>{% endif %}
             </div>
             <p class="note" id="lead"></p>
-            <div class="card">
-                <table class="table">
+            <div class="card table-wrap">
+                <table class="table{% if sacko %} wide{% endif %}">
                     <thead>
                         <tr>
                             <th class="left">#</th>
@@ -468,12 +561,13 @@
                             {% if byes %}<th>Bye</th>{% endif %}
                             {% if spot %}<th>Top 5</th>
                             <th>6th</th>{% endif %}
+                            {% if sacko %}<th>Sacko</th>{% endif %}
                         </tr>
                     </thead>
                     <tbody id="rows"></tbody>
                 </table>
             </div>
-            <p class="fine">Arrows are the change since last week.{% if spot %} Playoffs is the top 5 plus the points spot.{% endif %} Tap a team for why. IN, BYE, and OUT only when it's certain. 100% also shows when every simulation made it and falling out would take more than 165 points in a week.</p>
+            <p class="fine">Arrows are the change since last week.{% if spot %} Playoffs is the top 5 plus the points spot.{% endif %}{% if sacko %} Sacko is losing the losers' bracket.{% endif %} Tap a team for why. IN, BYE, and OUT only when it's certain. 100% also shows when every simulation made it and falling out would take more than 165 points in a week.</p>
             {% if building %}<p class="fine">Still working through earlier weeks. Refresh in a few minutes for the full history.</p>{% endif %}
         </div>
 
@@ -528,6 +622,7 @@
         const WEEKS = {{ weeks|tojson }};
         const LIVE = {{ live|tojson }};
         const CALIBRATION = {{ calibration|tojson }};
+        const REGULAR = {{ regular|tojson }};
         const COLORS = ['#1565c0', '#c62828', '#2e7d32', '#ef6c00', '#6a1b9a', '#00838f', '#6d4c41', '#ad1457', '#283593', '#f57f17', '#455a64', '#558b2f'];
         const byWeek = new Map(WEEKS.map((w) => [w.week, w]));
         const latest = WEEKS[WEEKS.length - 1].week;
@@ -548,9 +643,16 @@
             return node;
         }
 
-        function pct(value, settled, full) {
+        // After the last regular-season week every seed is decided, so a seed column is exactly 0 or 100.
+        function seedsFinal(week) {
+            return REGULAR !== null && week >= REGULAR;
+        }
+
+        function pct(value, settled, full, final) {
             if (settled === 'in' || full) return '100%';
             if (settled === 'out') return '0%';
+            if (final && value >= 100) return '100%';
+            if (final && value <= 0) return '0%';
             if (value >= 99.5) return '>99%';
             if (value < 0.5) return '<1%';
             return Math.round(value) + '%';
@@ -559,10 +661,6 @@
         function signed(value) {
             if (Math.abs(value) < 0.05) return '0.0';
             return (value > 0 ? '+' : '−') + Math.abs(value).toFixed(1);
-        }
-
-        function signedPct(value) {
-            return signed(value) + '%';
         }
 
         function tone(value) {
@@ -591,16 +689,27 @@
             return row.bye_settled === 'in' || row.playoffs_settled === 'out' ? 'out' : null;
         }
 
+        function sackoSettled(row) {
+            return row.playoffs_settled === 'in' ? 'out' : null;
+        }
+
         const COLUMNS = [
             ['title', titleSettled],
             ['playoffs', (row) => row.playoffs_settled],
             {% if byes %}['bye', (row) => row.bye_settled],{% endif %}
             {% if spot %}['top_five', topFiveSettled],
             ['points_spot', spotSettled],{% endif %}
+            {% if sacko %}['sacko', sackoSettled],{% endif %}
         ];
 
-        function arrow(change) {
-            return el('span', { class: 'delta ' + (change > 0 ? 'up' : 'down') },
+        function seedField(field) {
+            return field !== 'title' && field !== 'sacko';
+        }
+
+        // A rising Sacko chance is bad news, so its arrows take the opposite colors.
+        function arrow(change, bad) {
+            const good = bad ? change < 0 : change > 0;
+            return el('span', { class: 'delta ' + (good ? 'up' : 'down') },
                 change > 0 ? '▲' + change : change < 0 ? '▼' + -change : '');
         }
 
@@ -615,6 +724,12 @@
         }
 
         function renderRows() {
+            const body = document.getElementById('rows');
+            if (window.Motion) Motion.flip(body, 'tr', (tr) => tr.dataset.team, buildRows);
+            else buildRows();
+        }
+
+        function buildRows() {
             const view = liveOn && LIVE ? LIVE : byWeek.get(current);
             document.getElementById('lead').textContent = liveOn && LIVE
                 ? 'Live projections for week ' + LIVE.week + '. The record is through the last finished week.'
@@ -624,9 +739,10 @@
             const body = document.getElementById('rows');
             body.textContent = '';
             const prevView = byWeek.get(current - 1);
+            const final = !(liveOn && LIVE) && seedsFinal(current);
             for (const row of view.rows) {
                 const prev = prevView ? prevView.rows.find((r) => r.team === row.team) : null;
-                const tr = el('tr');
+                const tr = el('tr', { 'data-team': row.team });
                 if (row.playoffs_settled === 'out') tr.className = 'out';
                 const place = el('td', { class: 'left place' }, String(row.rank));
                 place.appendChild(arrow(current === 0 ? 0 : row.move));
@@ -640,9 +756,10 @@
                 tr.appendChild(name);
                 for (const [field, settle] of COLUMNS) {
                     const cell = el('td', { class: 'odds' + (field === 'title' ? ' title' : '') },
-                        pct(row[field], settle(row), field === 'playoffs' && row.playoffs_full));
+                        pct(row[field], settle(row), field === 'playoffs' && row.playoffs_full,
+                            final && seedField(field)));
                     const change = prev ? Math.round(row[field]) - Math.round(prev[field]) : 0;
-                    cell.appendChild(arrow(change));
+                    cell.appendChild(arrow(change, field === 'sacko'));
                     tr.appendChild(cell);
                 }
                 tr.addEventListener('click', () => openSheet(row.team));
@@ -765,71 +882,179 @@
             }
         }
 
-        function part(label, values, note) {
-            const [po, ti] = values;
-            const color = tone(po);
-            const box = el('div', { class: 'part' });
-            const top = el('div', { class: 'part-top' });
-            top.appendChild(el('span', { class: 'part-label' }, label));
-            const poText = el('span', { class: 'part-po' }, signedPct(po) + ' playoffs');
-            poText.style.color = color;
-            top.appendChild(poText);
-            const tiText = el('span', { class: 'part-title' }, signedPct(ti) + ' title');
-            tiText.style.color = tone(ti);
-            top.appendChild(tiText);
-            box.appendChild(top);
-            const bar = el('div', { class: 'meter' });
-            bar.appendChild(el('div', { class: 'mid' }));
-            const fill = el('div', { class: 'fill' });
-            const width = Math.min(50, (Math.abs(po) / 20) * 50);
-            fill.style.background = color;
-            fill.style.width = width + '%';
-            fill.style.left = po >= 0 ? '50%' : (50 - width) + '%';
-            bar.appendChild(fill);
-            box.appendChild(bar);
-            if (note) box.appendChild(el('div', { class: 'part-note' }, note));
+        const FIELD_LABELS = { title: 'Title', playoffs: 'Playoffs', bye: 'Bye', top_five: 'Top 5', points_spot: '6th', sacko: 'Sacko' };
+        let whyField = 'title';
+
+        // Each other game on top of his own result, biggest first. The other results also
+        // interact, so whatever the games don't explain one at a time is the last line.
+        function otherGames(row, index, total) {
+            const key = index === 0 ? 'playoffs' : 'title';
+            const list = el('div', { class: 'others' });
+            const games = [...row.others].sort((a, b) => Math.abs(b[key]) - Math.abs(a[key]));
+            let sum = 0;
+            for (const game of games) {
+                sum += game[key];
+                const [home, away] = game.teams;
+                const [homeScore, awayScore] = game.scores;
+                const homeWon = homeScore >= awayScore;
+                const winner = homeWon ? home : away;
+                const loser = homeWon ? away : home;
+                const line = el('div', { class: 'other' });
+                const verb = homeScore === awayScore ? ' tied ' : ' beat ';
+                line.appendChild(el('span', {}, person(current, winner) + verb + person(current, loser) + ' '
+                    + Math.max(homeScore, awayScore).toFixed(1) + '–' + Math.min(homeScore, awayScore).toFixed(1)));
+                const amount = el('span', { class: 'num' }, signed(game[key]));
+                amount.style.color = tone(game[key]);
+                line.appendChild(amount);
+                list.appendChild(line);
+            }
+            const rest = total - sum;
+            if (Math.abs(rest) >= 0.05) {
+                const line = el('div', { class: 'other' });
+                line.appendChild(el('span', {}, 'The results together'));
+                const amount = el('span', { class: 'num' }, signed(rest));
+                amount.style.color = tone(rest);
+                line.appendChild(amount);
+                list.appendChild(line);
+            }
+            return list;
+        }
+
+        function steps(row, prev, weekLabel, prevLabel) {
+            const index = whyField === 'playoffs' ? 0 : 1;
+            const noun = FIELD_LABELS[whyField];
+            const box = el('div', { class: 'steps' });
+            const start = el('div', { class: 'step-end' });
+            start.appendChild(el('span', {}, noun + ' ' + prevLabel));
+            start.appendChild(el('span', { class: 'num' }, prev[whyField].toFixed(1) + '%'));
+            box.appendChild(start);
+            const names = ['His game', 'Everyone else\'s games', 'Strength update'];
+            row.parts.forEach((values, i) => {
+                const value = values[index];
+                const color = tone(value);
+                const step = el('div', { class: 'step' });
+                const top = el('div', { class: 'step-top' });
+                top.appendChild(el('span', {}, names[i]));
+                const amount = el('span', { class: 'num strong' }, signed(value));
+                amount.style.color = color;
+                top.appendChild(amount);
+                step.appendChild(top);
+                const bar = el('div', { class: 'meter' });
+                bar.appendChild(el('div', { class: 'mid' }));
+                const fill = el('div', { class: 'fill' });
+                const width = Math.min(50, (Math.abs(value) / 20) * 50);
+                fill.style.background = color;
+                fill.style.width = width + '%';
+                fill.style.left = value >= 0 ? '50%' : (50 - width) + '%';
+                fill.style.transformOrigin = value >= 0 ? 'left center' : 'right center';
+                bar.appendChild(fill);
+                step.appendChild(bar);
+                if (i === 1 && row.others) step.appendChild(otherGames(row, index, value));
+                box.appendChild(step);
+            });
+            const end = el('div', { class: 'step-end total' });
+            end.appendChild(el('span', {}, noun + ' ' + weekLabel));
+            end.appendChild(el('span', { class: 'num' }, row[whyField].toFixed(1) + '%'));
+            box.appendChild(end);
+            box.appendChild(el('p', { class: 'fine' }, 'Each step is rounded, so they can miss the total by a tenth.'));
             return box;
         }
 
         function openSheet(team) {
-            const view = liveOn && LIVE ? LIVE : byWeek.get(current);
+            const live = liveOn && LIVE;
+            const view = live ? LIVE : byWeek.get(current);
             const row = view.rows.find((r) => r.team === team);
-            const prevView = liveOn && LIVE
-                ? byWeek.get(WEEKS[WEEKS.length - 1].week)
-                : byWeek.get(current - 1);
+            const prevWeek = live ? latest : current - 1;
+            const prevView = byWeek.get(prevWeek);
             const prev = prevView ? prevView.rows.find((r) => r.team === team) : null;
-            document.getElementById('sheet-title').textContent = row.person;
+            const final = !live && seedsFinal(current);
+            const prevFinal = seedsFinal(prevWeek);
+            const nowLabel = live ? 'live' : current === 0 ? 'before week 1' : 'after week ' + current;
+            const prevLabel = prevWeek === 0 ? 'before week 1' : 'after week ' + prevWeek;
+            const title = document.getElementById('sheet-title');
+            title.textContent = row.person;
+            if (row.bye_settled === 'in') title.appendChild(el('span', { class: 'tag bye' }, 'BYE'));
+            else if (row.playoffs_settled === 'in') title.appendChild(el('span', { class: 'tag in' }, 'IN'));
+            else if (row.playoffs_settled === 'out') title.appendChild(el('span', { class: 'tag out' }, 'OUT'));
             const body = document.getElementById('sheet-body');
             body.textContent = '';
-            const moved = current === 0 || row.move === 0 ? '' : row.move > 0 ? ' (▲' + row.move + ')' : ' (▼' + -row.move + ')';
-            body.appendChild(el('p', { class: 'note' }, '#' + row.rank + moved + ' · ' + record(row) + ' · '
-                + Math.round(row.points_for).toLocaleString('en-US') + ' PF · strength '
-                + row.strength.toFixed(1) + ' pts/week'));
-            const facts = el('div', { class: 'facts' });
-            for (const [field, settle] of COLUMNS) {
-                const label = { title: 'Title', playoffs: 'Playoffs', bye: 'Bye', top_five: 'Top 5', points_spot: '6th' }[field];
-                facts.appendChild(el('span', {}, label + ' ' + (prev ? pct(prev[field], settle(prev), field === 'playoffs' && prev.playoffs_full) + ' → ' : '')
-                    + pct(row[field], settle(row), field === 'playoffs' && row.playoffs_full)));
-            }
-            body.appendChild(facts);
-            if (row.game && row.parts) {
+
+            const head = el('div', { class: 'team-head' });
+            const facts = el('div', { class: 'team-facts' });
+            const place = el('div', {}, '#' + row.rank + ' ');
+            if (current !== 0 && !live) place.appendChild(arrow(row.move));
+            facts.appendChild(place);
+            facts.appendChild(el('div', {}, record(row) + ' · ' + Math.round(row.points_for).toLocaleString('en-US') + ' PF'));
+            facts.appendChild(el('div', {}, row.strength.toFixed(1) + ' pts/week'));
+            head.appendChild(facts);
+            const big = el('div', { class: 'team-title' });
+            big.appendChild(el('div', { class: 'big' }, pct(row.title, titleSettled(row), false)));
+            big.appendChild(el('div', { class: 'small' }, 'title'));
+            head.appendChild(big);
+            body.appendChild(head);
+
+            if (row.game) {
                 const game = row.game;
                 const won = game.score > game.opponent_score;
                 const tied = game.score === game.opponent_score;
-                const label = (won ? 'W ' : tied ? 'T ' : 'L ') + game.score.toFixed(1) + '–'
-                    + game.opponent_score.toFixed(1) + ' vs ' + person(current, game.opponent);
+                const box = el('div', { class: 'game-box' });
+                box.appendChild(el('div', { class: 'small' }, 'Week ' + current));
+                box.appendChild(el('div', { class: 'strong' }, (won ? 'W ' : tied ? 'T ' : 'L ') + game.score.toFixed(1) + '–'
+                    + game.opponent_score.toFixed(1) + ' vs ' + person(current, game.opponent)));
                 let note = signed(game.score - game.expected) + ' vs expected';
                 if (game.cut !== null) {
                     note = (game.score >= game.cut ? 'Top-half W' : 'Top-half L') + ' (cut ' + game.cut.toFixed(1) + ') · ' + note;
                 }
-                body.appendChild(part(label, row.parts[0], note));
-                body.appendChild(part('Everyone else\'s games', row.parts[1],
-                    'The other results that week, and how they moved this team.'));
-                body.appendChild(part('Strength ' + row.previous_strength.toFixed(1) + ' → ' + row.strength.toFixed(1),
-                    row.parts[2], 'Points a week the model expects. One week only moves it a little.'));
+                box.appendChild(el('div', { class: 'muted' }, note));
+                if (row.previous_strength !== null) {
+                    box.appendChild(el('div', { class: 'muted' }, 'Strength ' + row.previous_strength.toFixed(1)
+                        + ' → ' + row.strength.toFixed(1) + ' pts/week'));
+                }
+                body.appendChild(box);
             }
+
+            const odds = el('div', { class: 'odds-list' });
+            const oddsHead = el('div', { class: 'section-head' });
+            oddsHead.appendChild(el('span', { class: 'strong' }, 'Odds'));
+            if (prev) oddsHead.appendChild(el('span', { class: 'small' }, (prevWeek === 0 ? 'Pre' : 'Week ' + prevWeek) + ' → ' + (live ? 'Live' : 'Week ' + current)));
+            odds.appendChild(oddsHead);
+            for (const [field, settle] of COLUMNS) {
+                const seed = seedField(field);
+                const line = el('div', { class: 'odds-line' });
+                line.appendChild(el('span', { class: 'label' }, FIELD_LABELS[field]));
+                if (prev) {
+                    line.appendChild(el('span', { class: 'was' }, pct(prev[field], settle(prev), field === 'playoffs' && prev.playoffs_full, seed && prevFinal)));
+                    line.appendChild(el('span', { class: 'was' }, '→'));
+                }
+                line.appendChild(el('span', { class: 'now' }, pct(row[field], settle(row), field === 'playoffs' && row.playoffs_full, seed && final)));
+                const change = el('span', { class: 'chg' });
+                if (prev) change.appendChild(arrow(Math.round(row[field]) - Math.round(prev[field]), field === 'sacko'));
+                line.appendChild(change);
+                odds.appendChild(line);
+            }
+            body.appendChild(odds);
+
+            if (row.game && row.parts && prev) {
+                const why = el('div', { class: 'why' });
+                const whyHead = el('div', { class: 'section-head' });
+                whyHead.appendChild(el('span', { class: 'strong' }, 'Why it moved'));
+                const switcher = el('span', { class: 'why-switch' });
+                for (const field of ['title', 'playoffs']) {
+                    const button = el('button', { type: 'button', class: 'word' + (whyField === field ? ' on' : ''), 'aria-pressed': whyField === field ? 'true' : 'false' }, FIELD_LABELS[field]);
+                    button.addEventListener('click', () => {
+                        whyField = field;
+                        openSheet(team);
+                    });
+                    switcher.appendChild(button);
+                }
+                whyHead.appendChild(switcher);
+                why.appendChild(whyHead);
+                why.appendChild(steps(row, prev, nowLabel, prevLabel));
+                body.appendChild(why);
+            }
+
             if (WEEKS.length > 1) {
-                body.appendChild(el('div', { style: 'font-weight: 600; font-size: 0.9em; margin-top: 12px;' }, row.person + "'s odds by week"));
+                body.appendChild(el('div', { class: 'section-head strong' }, row.person + "'s odds by week"));
                 const chart = el('div', { class: 'chart' });
                 body.appendChild(chart);
                 const categories = WEEKS.map((w) => (w.week === 0 ? 'Pre' : 'W' + w.week));
@@ -848,13 +1073,21 @@
                 }
                 body.appendChild(legend);
             }
-            document.getElementById('sheet-back').hidden = false;
+            const back = document.getElementById('sheet-back');
+            if (window.Motion) Motion.unhide(back);
+            back.hidden = false;
             document.body.style.overflow = 'hidden';
         }
 
         function closeSheet() {
-            document.getElementById('sheet-back').hidden = true;
-            document.body.style.overflow = '';
+            const back = document.getElementById('sheet-back');
+            if (back.hidden) return;
+            const done = () => {
+                back.hidden = true;
+                document.body.style.overflow = '';
+            };
+            if (window.Motion) Motion.hide(back, done);
+            else done();
         }
 
         function renderCalibration() {
@@ -922,6 +1155,7 @@
         });
         renderSelect();
         render();
+        if (window.Motion) Motion.stagger(document.getElementById('rows').children);
         renderCalibration();
     </script>
     {% endif %}

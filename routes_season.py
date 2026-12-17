@@ -9,8 +9,10 @@ from urllib.parse import urlencode
 from flask import Flask, Response, jsonify, render_template, request
 
 from espn_history import read_history
+from league_blunders import BlunderStats, blunder_history, blunder_stats
 from league_history import champion
 from league_marks import Marks, season_marks
+from league_players import FIRST_WEEKLY_YEAR
 from league_recap import (
     Recap,
     RecapRanks,
@@ -49,13 +51,17 @@ from power_rankings import to_json as power_json
 logger = logging.getLogger(__name__)
 
 
+def _regular_weeks(league: Any) -> int:
+    try:
+        return int(league.settings.reg_season_count or 0) or 14
+    except (AttributeError, TypeError, ValueError):
+        return 14
+
+
 def _record_marks(tracker: Any, league: Any) -> Marks | None:
     """This season's records against the saved history. The live league fills the current year."""
     year = int(league.year)
-    try:
-        regular = int(league.settings.reg_season_count or 0) or 14
-    except (AttributeError, TypeError, ValueError):
-        regular = 14
+    regular = _regular_weeks(league)
     live = None
     try:
         _title, live = read_history(league.teams, year, None, regular)
@@ -245,6 +251,15 @@ def warm_ranks(tracker: Any) -> None:
     _recap_ranks(tracker, int(getattr(tracker, "nfl_year", 0) or 0), stored)
 
 
+def _blunders(tracker: Any, year: int, recaps: list[Recap], regular: int) -> BlunderStats | None:
+    """None before 2018: no lineup was saved, so every week would look perfect."""
+    if year < FIRST_WEEKLY_YEAR:
+        return None
+    weeks = [recap.week for recap in recaps]
+    history = blunder_history(getattr(tracker, "espn_moves", {}), year, weeks)
+    return blunder_stats(recaps, rules_for(year).top_half_game, regular, history)
+
+
 def _past_recap(tracker: Any, year: int, years: list[int]) -> str:
     record = tracker.espn_records[year]
     recaps = recaps_from_record(record, tracker.espn_players.get(year))
@@ -278,6 +293,7 @@ def _past_recap(tracker: Any, year: int, years: list[int]) -> str:
         years=years,
         season_on=season_on,
         season=season_counts(recaps),
+        blunders=_blunders(tracker, year, recaps, max(weeks)),
         record_marks=season_marks(dict(tracker.espn_records), year, max(weeks)),
         ranks=_recap_ranks(tracker, year, recaps),
         message="",
@@ -374,6 +390,7 @@ def register_season(app: Flask, tracker: Any) -> None:
             years=years,
             season_on=season_on,
             season=season_counts(recaps),
+            blunders=_blunders(tracker, year, recaps, _regular_weeks(league)),
             record_marks=_record_marks(tracker, league),
             ranks=_recap_ranks(tracker, year, recaps),
             message="" if summary or season_on else "No games that week.",
@@ -487,12 +504,15 @@ def register_season(app: Flask, tracker: Any) -> None:
             message = tracker.power_error or "Crunching the numbers. Check back in a minute."
         year = tracker.power_key[0] if tracker.power_key else tracker.nfl_year
         rules = rules_for(year)
+        season = getattr(tracker, "power_season", None)
         return render_template(
             "power.html",
             weeks=power_json(views),
             year=year,
+            regular=season.regular_weeks if season is not None else None,
             byes=rules.byes > 0,
             spot=rules.points_seed and rules.playoff_teams == 6,
+            sacko=rules.teams - rules.playoff_teams == 6,
             building=tracker.power_building or not views,
             message=message,
             calibration=CALIBRATION,

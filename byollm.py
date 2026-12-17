@@ -14,6 +14,7 @@ from typing import Any
 
 from espn_history import Title
 from league_badges import badges_export
+from league_blunders import blunder_history, blunder_stats
 from league_history import finishes, ring_counts
 from league_marks import season_marks
 from league_moves import SeasonMoves, moves_view
@@ -488,9 +489,12 @@ def _season(src: Sources) -> dict[str, Any]:
         book[src.current.year] = src.current
     lengths = [max((week.week for week in record.weeks), default=0) for record in src.records.values()]
     regular = max(lengths) if lengths else 14
+    history = blunder_history(dict(src.moves), src.nfl_year, [recap.week for recap in finished])
+    blunders = blunder_stats(finished, rules_for(src.nfl_year).top_half_game, regular, history)
     return {
         "year": src.nfl_year,
         "counts": plain(season_counts(finished)),
+        "blunders": plain(blunders),
         "marks": plain(season_marks(book, src.nfl_year, regular)),
     }
 
@@ -757,13 +761,28 @@ SECTIONS: tuple[Section, ...] = (
         "win is how many times they won the closest game. Player of the week counts the "
         "manager, and the player list gives each winning week and score. Blunders are how "
         "many weeks they left points on the bench. Blunder points add up every gap. A week "
-        "saved with only the biggest blunder still counts that one. The page shows one list "
+        "saved with only the biggest blunder still counts that one. blunders reads "
+        "regular-season weeks saved with every manager's score. Per manager: lineup_pct is "
+        "points scored out of the best lineup's points; lost is head-to-head losses the best "
+        "lineup would have won against the opponent's real score; wins and losses are the "
+        "real head-to-head record and best_wins and best_losses the record with the best "
+        "lineup; top_half_lost is weeks the best lineup would have cleared the top-half line "
+        "(the sixth-best of the other scores); perfect is weeks with nothing left on the "
+        "bench; position is where he left the most points. Season-wide: worst is the worst "
+        "week with its moves, swap the biggest single bench-for-starter gap, heroes the bench "
+        "players who scored the most on one manager's bench, sat the starters who cost one "
+        "manager the most, positions the league's points left by position. history reads "
+        "every saved lineup from 2018, regular-season weeks: the worst week, the most blunder "
+        "points in a season, where this season's leader places, the fewest per week in a "
+        "finished season, and the most perfect weeks. The page shows one list "
         "at a time: the highest score each week, highest first; the lowest score each week, "
         "lowest first; or the player of the week. Records compare this season with the saved "
         "history: broken, tied, close, or still open. Each one leads with the milestone "
         "(12 teams, the top-half game, or six playoff teams) and keeps a line back to 2011. "
+        "A tap on a record opens those as short lines: milestone, old mark, who, when, and "
+        "the result (Passed, Tied, or how short). "
         "On the page the number sits beside the record name. Person view leaves that person "
-        "off the line, week view leaves that week off, and the list names both. "
+        "off the line, and week view leaves that week off. "
         "Each record names the person, and the week when it belongs to one week. "
         "A week of 0 is a season-long mark.",
         _season,
@@ -779,7 +798,10 @@ SECTIONS: tuple[Section, ...] = (
     Section(
         "power",
         "power",
-        "Power rankings and simulated playoff/bye/title odds by week.",
+        "Power rankings and simulated playoff/bye/title odds by week. Sacko is the chance of "
+        "losing the six-team losers' bracket. On the latest week, others is each other game's "
+        "effect on that team after his own game; the other results interact, so they need not "
+        "add up exactly to the everyone-else part.",
         _power,
         _team_power,
     ),

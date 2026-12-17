@@ -34,7 +34,7 @@ class Mark:
     week: int = 0
 
     def face(self, view: str, heading: str = "") -> tuple[str, str]:
-        """The number, and the rest of the line for Person, Week, or List."""
+        """The number, and the rest of the line for Person or Week."""
         value, rest = _split_line(self.line)
         if view == "person":
             rest = _without_person(rest, heading)
@@ -43,6 +43,79 @@ class Mark:
         else:
             rest = _tidy(rest)
         return value, rest
+
+    @property
+    def detail(self) -> tuple[tuple[str, str], ...]:
+        """The tap-open lines: (milestone, old mark · who · when · result)."""
+        return _detail(self)
+
+
+_ERA_LABELS = ((TWELVE, "12 teams"), (TOP_HALF, "Top-half game"), (SIX, "6-team playoffs"))
+_SINCE_RE = re.compile(r"^Since (.+?), the \w+ was (.+)\.$")
+_BACK_WAS_RE = re.compile(r"^Back to 2011, the \w+(?: back to 2011)? was (.+?)\.( This passed that too\.)?$")
+_BACK_TIES_RE = re.compile(r"^Back to 2011, this ties (.+)\.$")
+_SHORT_RE = re.compile(r"(\d[\d,]*\.\d short|One win short|One short)")
+_SPAN_RE = re.compile(r"\b(\d{4}) Wk (\d+) – \1 Wk (\d+)\b")
+_OLD_TWIN = "no older twin"
+
+
+def _compact(text: str) -> str:
+    """``106.6, Elisha over Henry, 2023 week 13`` -> ``106.6 · Elisha over Henry · 2023 Wk 13``."""
+    text = _SPAN_RE.sub(r"\1 Wk \2–\3", text)
+    text = re.sub(r"\b(\d{4}) – (\d{4})\b", r"\1–\2", text)
+    text = re.sub(r"\bweek (\d+)\b", r"Wk \1", text)
+    parts = [part.strip() for part in text.split(", ") if part.strip()]
+    if parts:
+        parts[0] = _grouped(parts[0])
+    return " · ".join(parts)
+
+
+def _grouped(number: str) -> str:
+    if re.fullmatch(r"\d{4,}\.\d+", number):
+        return f"{float(number):,.1f}"
+    return number
+
+
+def _lead(text: str) -> float | None:
+    match = re.match(r"[\d,]+(?:\.\d+)?", text)
+    return float(match.group(0).replace(",", "")) if match else None
+
+
+def _detail(mark: Mark) -> tuple[tuple[str, str], ...]:
+    era_label, era_text = "", ""
+    found = _SINCE_RE.match(mark.since.strip())
+    if found:
+        phrase, era_text = found.group(1), _compact(found.group(2))
+        era_label = next((label for words, label in _ERA_LABELS if words == phrase), phrase)
+    back = mark.back.strip()
+    back_text, back_result = "", ""
+    if (was := _BACK_WAS_RE.match(back)) is not None:
+        back_text = _compact(was.group(1))
+        back_result = "Passed" if was.group(2) else ""
+    elif (ties := _BACK_TIES_RE.match(back)) is not None:
+        back_text, back_result = _compact(ties.group(1)), "Tied"
+    elif back == "This passed the best back to 2011.":
+        back_result = "Passed"
+    elif back == "That is also the best back to 2011.":
+        back_text = "this is the best"
+    era_result = ""
+    if mark.group == "broken":
+        era_result = "Passed"
+    elif mark.group == "tied":
+        same_value = back_result != "Tied" or _lead(era_text) == _lead(back_text)
+        era_result = "Tied" if same_value else "Passed"
+    elif mark.group == "close" and (short := _SHORT_RE.search(mark.line)) is not None:
+        era_result = short.group(1)
+    lines: list[tuple[str, str]] = []
+    if era_text:
+        lines.append((era_label, " · ".join(part for part in (era_text, era_result) if part)))
+    if back_text and back_text == era_text:
+        lines.append(("Since 2011", "same"))
+    elif back_text or back_result:
+        lines.append(("Since 2011", " · ".join(part for part in (back_text, back_result) if part)))
+    elif _OLD_TWIN in back:
+        lines.append(("Before 2023", "one game a week, no match"))
+    return tuple(lines)
 
 
 _LINE_VALUE = re.compile(r"^(\d+(?:,\d{3})*(?:\.\d+)?(?:-\d+)?)(?:,\s*(.*))?$")
@@ -134,9 +207,6 @@ class Marks:
 
     def week_bands(self) -> tuple[tuple[str, tuple[RecordGroup, ...]], ...]:
         return tuple((title, week_groups(found)) for title, found in _bands(self.marks))
-
-    def list_bands(self) -> tuple[tuple[str, tuple[Mark, ...]], ...]:
-        return _bands(self.marks)
 
 
 @dataclass(frozen=True)
@@ -454,8 +524,8 @@ def _score_mark(records: list[SeasonRecord], year: int, high: bool) -> list[Mark
         )
     else:
         line = f"{_num(best.value)}, {best.who}, week {best.week}."
-    since = f"Since {TWELVE}, the best was {_phrase(era_best, False)}." if era_best else ""
     word = "best" if high else "lowest"
+    since = f"Since {TWELVE}, the {word} was {_phrase(era_best, False)}." if era_best else ""
     back = _back_line(best, all_best, high, False).replace("the best back to 2011", f"the {word} back to 2011")
     return [_as_mark(group, name, status, line, since, back, best.who, best.week)]
 

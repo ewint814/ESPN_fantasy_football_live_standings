@@ -307,6 +307,30 @@
         .blunder-move { margin-top: 10px; }
         .blunder-move:first-child { margin-top: 4px; }
 
+        .blunder-cards {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        #season-recap .blunder-cards .card { margin-bottom: 0; }
+        .blunder-list {
+            margin: 4px 0 0;
+            padding-left: 18px;
+            font-size: 0.88em;
+            hyphens: none;
+            overflow-wrap: normal;
+            word-break: keep-all;
+        }
+        .blunder-list li { margin-top: 3px; }
+        .blunder-since { color: #777; }
+        .blunder-chips { margin-top: 6px; }
+        .recap-table td.nowrap { white-space: nowrap; }
+
+        @media (max-width: 600px) {
+            .blunder-cards { grid-template-columns: minmax(0, 1fr); }
+        }
+
         .blunder-row {
             display: flex;
             justify-content: space-between;
@@ -450,10 +474,17 @@
             word-break: keep-all;
         }
 
-        .record-detail p {
-            margin-top: 4px;
-            color: #777;
+        .record-detail {
+            margin: 4px 0 0;
+            padding-left: 18px;
+            color: #555;
             font-size: 0.88em;
+        }
+        .record-detail li { margin-top: 3px; }
+        .record-era { font-weight: 600; }
+        @media (prefers-reduced-motion: no-preference) {
+            .record-detail:not([hidden]) { animation: m-drop 250ms var(--m-out); }
+            .record-detail.m-closing { animation: m-fade-out 150ms var(--m-in) forwards; }
         }
 
         .mark-more { margin-top: 6px; }
@@ -614,8 +645,9 @@
                 {% macro record(mark, view, person="") %}
                 {% set value, detail = mark.face(view, person) %}
                 <div class="record-item">
+                    {% set lines = mark.detail %}
                     <div class="record-top">
-                        {% if mark.since or mark.back %}
+                        {% if lines %}
                         <button type="button" class="record-name" aria-expanded="false">{{ mark.name }}</button>
                         {% else %}
                         <div class="record-name">{{ mark.name }}</div>
@@ -623,11 +655,10 @@
                         {% if value %}<div class="record-value">{{ value }}</div>{% endif %}
                     </div>
                     {% if detail %}<div class="record-result">{{ detail }}</div>{% endif %}
-                    {% if mark.since or mark.back %}
-                    <div class="record-detail" hidden>
-                        {% if mark.since %}<p>{{ mark.since }}</p>{% endif %}
-                        {% if mark.back %}<p>{{ mark.back }}</p>{% endif %}
-                    </div>
+                    {% if lines %}
+                    <ul class="record-detail" hidden>
+                        {% for label, text in lines %}<li><span class="record-era">{{ label }}:</span> {{ text }}</li>{% endfor %}
+                    </ul>
                     {% endif %}
                 </div>
                 {% endmacro %}
@@ -644,7 +675,6 @@
                 <div class="record-switch" role="group" aria-label="Records">
                     <button type="button" class="record-view is-on" data-view="person" aria-pressed="true">Person</button>
                     <button type="button" class="record-view" data-view="week" aria-pressed="false">Week</button>
-                    <button type="button" class="record-view" data-view="list" aria-pressed="false">List</button>
                 </div>
                 <div class="record-panel" data-view="person">
                     {% for title, groups in record_marks.person_bands() %}
@@ -659,14 +689,6 @@
                     <div class="record-band">
                         <div class="group">{{ title }}</div>
                         {{ blocks(groups, "week") }}
-                    </div>
-                    {% endfor %}
-                </div>
-                <div class="record-panel" data-view="list" hidden>
-                    {% for title, found in record_marks.list_bands() %}
-                    <div class="record-band">
-                        <div class="group">{{ title }}</div>
-                        {% for mark in found %}{{ record(mark, "list") }}{% endfor %}
                     </div>
                     {% endfor %}
                 </div>
@@ -685,6 +707,12 @@
                                 <th data-type="num"><button type="button">Player of the week</button></th>
                                 <th data-type="num"><button type="button">Blunders</button></th>
                                 <th data-type="num"><button type="button">Blunder points</button></th>
+                                {% if blunders and blunders.rows %}
+                                <th data-type="num"><button type="button">Lineup %</button></th>
+                                <th data-type="num"><button type="button">Losses the bench would have won</button></th>
+                                <th data-type="num"><button type="button">Record with best lineup</button></th>
+                                <th data-type="text"><button type="button">Worst position</button></th>
+                                {% endif %}
                             </tr>
                         </thead>
                         <tbody>
@@ -698,12 +726,118 @@
                                 <td>{{ row.potw }}</td>
                                 <td>{{ row.blunders }}</td>
                                 <td>{{ "%.1f"|format(row.blunder_points) }}</td>
+                                {% if blunders and blunders.rows %}
+                                {% set line = blunders.row(row.person) %}
+                                {% if line %}
+                                <td>{{ "%.1f"|format(line.lineup_pct) }}%</td>
+                                <td>{{ line.lost }}</td>
+                                <td data-value="{{ line.best_wins }}" class="nowrap">{{ line.record }} → {{ line.best_record }}</td>
+                                <td class="nowrap">{% if line.position %}{{ line.position }} {{ "%.1f"|format(line.position_points) }}{% endif %}</td>
+                                {% else %}
+                                <td></td><td></td><td></td><td></td>
+                                {% endif %}
+                                {% endif %}
                             </tr>
                             {% endfor %}
                         </tbody>
                     </table>
                 </div>
+                {% if blunders and blunders.rows %}
+                <p class="note">Lineup % is points scored out of the best lineup's points. The best-lineup columns keep the opponent's real score. Regular-season weeks.</p>
+                {% endif %}
             </div>
+            {% if blunders and blunders.rows %}
+            {% set history = blunders.history %}
+            <div class="blunder-cards">
+                {% if blunders.worst %}
+                <div class="card">
+                    <div class="label">Worst blunder</div>
+                    <div class="big">{{ blunders.worst.person }}, Week {{ blunders.worst.week }}: left {{ "%.1f"|format(blunders.worst.left) }}</div>
+                    <ul class="blunder-list">
+                        {% for move in blunders.worst.moves %}
+                        <li>{{ move.bench }} {{ "%.1f"|format(move.bench_points) }} sat, {{ move.starter }} {{ "%.1f"|format(move.starter_points) }} started</li>
+                        {% endfor %}
+                        {% if history and history.worst_week %}
+                        <li class="blunder-since">Since 2018: {{ history.worst_week.person }}, {{ history.worst_week.year }} Wk {{ history.worst_week.week }}, {{ "%.1f"|format(history.worst_week.left) }}</li>
+                        {% endif %}
+                    </ul>
+                </div>
+                {% endif %}
+                {% if blunders.swap %}
+                <div class="card">
+                    <div class="label">Biggest single swap</div>
+                    <div class="big">{{ blunders.swap.person }}, Week {{ blunders.swap.week }}: {{ "%.1f"|format(blunders.swap.left) }}</div>
+                    <div class="small">{{ blunders.swap.move.bench }} {{ "%.1f"|format(blunders.swap.move.bench_points) }} sat, {{ blunders.swap.move.starter }} {{ "%.1f"|format(blunders.swap.move.starter_points) }} started</div>
+                </div>
+                {% endif %}
+                {% if blunders.heroes %}
+                <div class="card">
+                    <div class="label">Bench hero</div>
+                    <div class="small">Most points scored on a bench</div>
+                    <ul class="blunder-list">
+                        {% for item in blunders.heroes %}
+                        <li>{{ item.player }} · {{ item.person }} · {{ "%.1f"|format(item.points) }} over {{ item.weeks }} week{{ "s" if item.weeks != 1 }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                {% endif %}
+                {% if blunders.sat %}
+                <div class="card">
+                    <div class="label">Should have sat</div>
+                    <div class="small">Starters who cost the most points</div>
+                    <ul class="blunder-list">
+                        {% for item in blunders.sat %}
+                        <li>{{ item.player }} · {{ item.person }} · {{ "%.1f"|format(item.points) }} over {{ item.weeks }} week{{ "s" if item.weeks != 1 }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                {% endif %}
+                {% if blunders.positions %}
+                <div class="card">
+                    <div class="label">Points left by position</div>
+                    <div class="small">The whole league</div>
+                    <div class="blunder-chips">
+                        {% for item in blunders.positions %}<span class="potw-chip">{{ item.position }} {{ "%.1f"|format(item.points) }}</span>{% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+                <div class="card">
+                    <div class="label">Perfect lineups</div>
+                    <div class="small">Weeks with nothing left on the bench</div>
+                    <div class="blunder-chips">
+                        {% for person, count in blunders.perfect %}<span class="potw-chip">{{ person }} {{ count }}</span>{% endfor %}
+                    </div>
+                    {% if history and history.perfect %}
+                    <ul class="blunder-list"><li class="blunder-since">Since 2018: {% for person, count in history.perfect %}{{ person }} {{ count }}{{ ", " if not loop.last }}{% endfor %}</li></ul>
+                    {% endif %}
+                </div>
+                {% if blunders.top_half and blunders.top_half[0][1] %}
+                <div class="card">
+                    <div class="label">Top-half games lost to the bench</div>
+                    <div class="small">Weeks the best lineup would have cleared the top-half line</div>
+                    <div class="blunder-chips">
+                        {% for person, count in blunders.top_half %}<span class="potw-chip">{{ person }} {{ count }}</span>{% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+                {% if history and history.most %}
+                <div class="card">
+                    <div class="label">Season blunder points since 2018</div>
+                    <ul class="blunder-list">
+                        {% for item in history.most %}
+                        <li>{{ item.person }} {{ item.year }} · {{ "%.1f"|format(item.points) }}</li>
+                        {% endfor %}
+                        {% if history.this_season and history.this_place > history.most|length %}
+                        <li>{{ history.this_season.person }} {{ history.this_season.year }} · {{ "%.1f"|format(history.this_season.points) }} is {{ history.this_place }}{{ {1: "st", 2: "nd", 3: "rd"}.get(history.this_place % 10, "th") if history.this_place % 100 not in (11, 12, 13) else "th" }}</li>
+                        {% endif %}
+                        {% if history.fewest_per_week %}
+                        <li class="blunder-since">Fewest per week: {{ history.fewest_per_week.person }} {{ history.fewest_per_week.year }}, {{ "%.1f"|format(history.fewest_per_week.per_week) }}</li>
+                        {% endif %}
+                    </ul>
+                </div>
+                {% endif %}
+            </div>
+            {% endif %}
             {% if season.highs or season.lows or season.players %}
             {% set week_list = "high" if season.highs else ("low" if season.lows else "player") %}
             <div class="card" id="week-lists">
@@ -785,6 +919,14 @@
         {% if message %}<p class="note">{{ message }}</p>{% endif %}
     </div>
     <script>
+        (function () {
+            if (!window.Motion) return;
+            var shown = document.querySelector(".week-recap:not([hidden]), #season-recap:not([hidden])");
+            if (!shown) return;
+            Motion.stagger(Array.prototype.filter.call(shown.querySelectorAll(".card"), function (card) {
+                return !card.parentElement.closest(".card");
+            }));
+        })();
         (function () {
             var form = document.querySelector(".week-pick");
             var select = document.getElementById("recap-week");
@@ -887,7 +1029,14 @@
                     var open = button.getAttribute("aria-expanded") === "true";
                     button.setAttribute("aria-expanded", open ? "false" : "true");
                     button.classList.toggle("is-on", !open);
-                    detail.hidden = open;
+                    if (!window.Motion) {
+                        detail.hidden = open;
+                    } else if (open) {
+                        Motion.hide(detail, function () { detail.hidden = true; });
+                    } else {
+                        Motion.unhide(detail);
+                        detail.hidden = false;
+                    }
                 });
             });
         })();

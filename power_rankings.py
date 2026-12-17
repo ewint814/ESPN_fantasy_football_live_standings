@@ -28,7 +28,7 @@ import random
 import statistics
 import time
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from itertools import combinations
 from typing import Any
 
@@ -909,6 +909,271 @@ def live_view(season: Season, finished: WeekView, runs: int = SIMULATIONS) -> We
             )
         )
     return WeekView(week=week, spread=round(fit.spread, 1), rows=tuple(rows))
+
+
+def rest_key(season: Season) -> tuple[tuple[int, int, int], ...]:
+    """Rest-of-season projections, rounded the same way the rebuild check rounds them."""
+    return tuple(
+        (week, team, round(value))
+        for week, teams in sorted(season.rest.items())
+        for team, value in sorted(teams.items())
+    )
+
+
+def _rest_map(season: Season) -> dict[int, dict[int, int]]:
+    return {
+        week: {team: round(value) for team, value in teams.items()}
+        for week, teams in season.rest.items()
+    }
+
+
+def _round_scores(scores: tuple[dict[int, float], ...]) -> tuple[dict[int, float], ...]:
+    return tuple({team: round(float(score), 2) for team, score in row.items()} for row in scores)
+
+
+@dataclass(frozen=True)
+class PowerSnapshot:
+    """Published views for one season, plus the inputs that decide whether a week is reused.
+
+    A week view uses the scores through that week. The latest week also uses the picks,
+    the rest-of-season projections, and whether the next week has started (``set_weeks``).
+    """
+
+    year: int
+    played: int
+    set_weeks: int
+    picked: frozenset[int]
+    league_average: float
+    rest: dict[int, dict[int, int]]
+    scores: tuple[dict[int, float], ...]
+    views: dict[int, WeekView]
+
+
+def capture_snapshot(season: Season, views: dict[int, WeekView]) -> PowerSnapshot:
+    """The published weeks through the latest finished week."""
+    latest = min(season.played, season.regular_weeks)
+    return PowerSnapshot(
+        year=season.year,
+        played=season.played,
+        set_weeks=season.set_weeks,
+        picked=frozenset(season.picked),
+        league_average=round(float(season.league_average), 4),
+        rest=_rest_map(season),
+        scores=_round_scores(season.scores),
+        views={week: views[week] for week in range(latest + 1) if week in views},
+    )
+
+
+def _scores_agree(saved: dict[int, float], live: dict[int, float]) -> bool:
+    if set(saved) != set(live):
+        return False
+    return all(saved[team] == round(float(live[team]), 2) for team in saved)
+
+
+def _named(view: WeekView, people: dict[int, str]) -> WeekView:
+    """The same odds with this season's names. A rename is not a new simulation."""
+    if all(people.get(row.team, row.person) == row.person for row in view.rows):
+        return view
+    rows = tuple(replace(row, person=people.get(row.team, row.person)) for row in view.rows)
+    return replace(view, rows=rows)
+
+
+def reusable_weeks(snap: PowerSnapshot | None, season: Season) -> dict[int, WeekView]:
+    """Saved weeks that still match this season.
+
+    A corrected score drops that week and every week after it. The latest week is
+    kept only when the week, the picks, the rest-of-season projections, and
+    ``set_weeks`` are the ones it was built with.
+    """
+    if snap is None or snap.year != season.year:
+        return {}
+    if snap.league_average != round(float(season.league_average), 4):
+        return {}
+    matched = 0
+    for index, saved_week in enumerate(snap.scores):
+        if index >= len(season.scores) or not _scores_agree(saved_week, season.scores[index]):
+            break
+        matched += 1
+    latest = min(season.played, season.regular_weeks)
+    latest_same = (
+        snap.played == season.played
+        and snap.set_weeks == season.set_weeks
+        and snap.picked == season.picked
+        and snap.rest == _rest_map(season)
+    )
+    teams = set(season.teams)
+    kept: dict[int, WeekView] = {}
+    for week, view in snap.views.items():
+        if week > matched or week > latest:
+            continue
+        if {row.team for row in view.rows} != teams:
+            continue
+        # The latest week is simulated with picks, rest-of-season projections, and set weeks.
+        # Once a newer week exists, that copy is not the published view for the old week.
+        saved_latest = week == snap.played or week == latest
+        still_latest = week == latest and week == snap.played and latest_same
+        if saved_latest and not still_latest:
+            continue
+        kept[week] = _named(view, season.people)
+    return kept
+
+
+def snapshot_current(snap: PowerSnapshot | None, season: Season) -> bool:
+    """True when every published week, including the latest, can be reused."""
+    if snap is None:
+        return False
+    latest = min(season.played, season.regular_weeks)
+    kept = reusable_weeks(snap, season)
+    return all(week in kept for week in range(latest + 1))
+
+
+def _row_from_json(item: dict[str, Any]) -> Row:
+    game_raw = item.get("game")
+    game = None
+    if isinstance(game_raw, dict):
+        cut = game_raw.get("cut")
+        game = Game(
+            opponent=int(game_raw["opponent"]),
+            score=float(game_raw["score"]),
+            opponent_score=float(game_raw["opponent_score"]),
+            cut=None if cut is None else float(cut),
+            expected=float(game_raw["expected"]),
+        )
+    parts_raw = item.get("parts")
+    parts: tuple[Part, Part, Part] | None = None
+    if isinstance(parts_raw, list):
+        if len(parts_raw) != 3:
+            raise ValueError("parts")
+        parts = (
+            Part(float(parts_raw[0][0]), float(parts_raw[0][1])),
+            Part(float(parts_raw[1][0]), float(parts_raw[1][1])),
+            Part(float(parts_raw[2][0]), float(parts_raw[2][1])),
+        )
+    others_raw = item.get("others")
+    others = None
+    if isinstance(others_raw, list):
+        others = tuple(
+            Effect(
+                home=int(effect["teams"][0]),
+                away=int(effect["teams"][1]),
+                home_score=float(effect["scores"][0]),
+                away_score=float(effect["scores"][1]),
+                playoffs=float(effect["playoffs"]),
+                title=float(effect["title"]),
+            )
+            for effect in others_raw
+        )
+    playoffs_settled = item.get("playoffs_settled")
+    bye_settled = item.get("bye_settled")
+    previous = item.get("previous_strength")
+    return Row(
+        team=int(item["team"]),
+        person=str(item["person"]),
+        rank=int(item["rank"]),
+        move=int(item["move"]),
+        odds=Odds(
+            playoffs=float(item["playoffs"]) / 100,
+            bye=float(item["bye"]) / 100,
+            title=float(item["title"]) / 100,
+            top_five=float(item.get("top_five", 0)) / 100,
+            points_spot=float(item.get("points_spot", 0)) / 100,
+            sacko=float(item.get("sacko", 0)) / 100,
+        ),
+        record=Record(
+            wins=int(item["wins"]),
+            losses=int(item["losses"]),
+            ties=int(item["ties"]),
+            points_for=float(item["points_for"]),
+        ),
+        strength=float(item["strength"]),
+        previous_strength=None if previous is None else float(previous),
+        game=game,
+        parts=parts,
+        others=others,
+        playoffs_settled=playoffs_settled if isinstance(playoffs_settled, str) else None,
+        bye_settled=bye_settled if isinstance(bye_settled, str) else None,
+        playoffs_full=bool(item.get("playoffs_full", False)),
+    )
+
+
+def views_from_json(rows: list[dict[str, Any]]) -> dict[int, WeekView]:
+    """The inverse of ``to_json`` for a published week. Odds come back at the published tenth."""
+    views: dict[int, WeekView] = {}
+    for item in rows:
+        if not isinstance(item, dict):
+            raise ValueError("week")
+        week = int(item["week"])
+        raw_rows = item.get("rows")
+        if not isinstance(raw_rows, list):
+            raise ValueError("rows")
+        views[week] = WeekView(
+            week=week,
+            spread=float(item["spread"]),
+            rows=tuple(_row_from_json(row) for row in raw_rows if isinstance(row, dict)),
+        )
+    return views
+
+
+def dump_power(snap: PowerSnapshot) -> str:
+    """One season of published weeks. A finished week is safe to keep."""
+    payload = {
+        "year": snap.year,
+        "played": snap.played,
+        "set_weeks": snap.set_weeks,
+        "picked": sorted(snap.picked),
+        "league_average": snap.league_average,
+        "rest": {
+            str(week): {str(team): value for team, value in sorted(teams.items())}
+            for week, teams in sorted(snap.rest.items())
+        },
+        "scores": [
+            {str(team): score for team, score in sorted(week.items())} for week in snap.scores
+        ],
+        "views": to_json(snap.views),
+    }
+    return json.dumps(payload, indent=2, sort_keys=True) + "\n"
+
+
+def _int_map(raw: Any) -> dict[int, dict[int, int]]:
+    if not isinstance(raw, dict):
+        raise ValueError("rest")
+    parsed: dict[int, dict[int, int]] = {}
+    for week, teams in raw.items():
+        if not isinstance(teams, dict):
+            raise ValueError("rest")
+        parsed[int(week)] = {int(team): int(value) for team, value in teams.items()}
+    return parsed
+
+
+def load_power(text: str) -> PowerSnapshot:
+    """The file written by ``dump_power``. Raises ``ValueError`` when it is not that file."""
+    raw = json.loads(text)
+    if not isinstance(raw, dict):
+        raise ValueError("power snapshot")
+    scores_raw = raw.get("scores")
+    views_raw = raw.get("views")
+    picked_raw = raw.get("picked")
+    if not isinstance(scores_raw, list) or not isinstance(views_raw, list):
+        raise ValueError("power snapshot")
+    if not isinstance(picked_raw, list):
+        raise ValueError("picked")
+    scores = tuple(
+        {int(team): round(float(score), 2) for team, score in week.items()}
+        for week in scores_raw
+        if isinstance(week, dict)
+    )
+    if len(scores) != len(scores_raw):
+        raise ValueError("scores")
+    return PowerSnapshot(
+        year=int(raw["year"]),
+        played=int(raw["played"]),
+        set_weeks=int(raw["set_weeks"]),
+        picked=frozenset(int(week) for week in picked_raw),
+        league_average=round(float(raw["league_average"]), 4),
+        rest=_int_map(raw.get("rest", {})),
+        scores=scores,
+        views=views_from_json([item for item in views_raw if isinstance(item, dict)]),
+    )
 
 
 def to_json(views: dict[int, WeekView]) -> list[dict[str, Any]]:

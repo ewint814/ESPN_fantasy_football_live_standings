@@ -46,9 +46,11 @@ from jobs import (
     load_espn_history,
     load_espn_moves,
     load_history_then_moves,
+    load_power_snapshot,
     load_recap_snapshot,
     players_loop,
     power_loop,
+    save_power_snapshot,
     save_recap_snapshot,
     slate_date,
     update_scores,
@@ -77,11 +79,15 @@ from power_rankings import (
 )
 from power_rankings import (
     WeekView,
+    capture_snapshot,
     league_average,
     live_view,
     load_placeholders,
     open_pick_weeks,
+    rest_key,
+    reusable_weeks,
     season_from_league,
+    snapshot_current,
 )
 from power_rankings import (
     build as build_power,
@@ -167,9 +173,11 @@ class FantasyTracker:
         self.box_cache: dict[tuple[int, int], tuple[float, list[Any]]] = {}
         self.finished_cache: tuple[tuple[int, int], float, list[int]] | None = None
         self.html_cache: dict[str, tuple[tuple[Any, ...], str]] = {}
-        # Power rankings for each finished week, rebuilt when a week finishes or starts, or when
-        # a pick week's picks show up on ESPN.
+        # Power rankings for each finished week. The snapshot fills these before any rebuild.
+        # A week is simulated again when its score changes, and the latest week also when the
+        # picks, the rest-of-season projections, or a started week change.
         self.power_views: dict[int, WeekView] = {}
+        self.power_snapshot: Any = None
         self.power_live: WeekView | None = None
         self.power_key: tuple[Any, ...] | None = None
         self.power_season: PowerSeason | None = None
@@ -217,6 +225,7 @@ class FantasyTracker:
         self._setup_routes()
 
         load_recap_snapshot(self)
+        load_power_snapshot(self)
 
         # Start aggressive background updates for real-time experience
         self._start_score_updates()
@@ -760,21 +769,21 @@ class FantasyTracker:
             for week in range(season.played + 2, season.regular_weeks + 1)
         }
         season = replace(season, rest=rest)
-        rest_key = tuple(
-            (week, team, round(value)) for week, teams in sorted(rest.items())
-            for team, value in sorted(teams.items())
-        )
-        key = (season.year, season.played, season.set_weeks, season.picked, rest_key)
-        if key == self.power_key:
-            if self.power_season is not None:
-                self.power_season = replace(self.power_season, projected=season.projected)
+        key = (season.year, season.played, season.set_weeks, season.picked, rest_key(season))
+        saved = self.power_snapshot
+        if snapshot_current(saved, season):
+            # This week's projections move. The finished table does not, so only live reruns.
+            self.power_season = season
+            if self.power_key != key:
+                self.power_what_ifs = {}
+            self.power_key = key
+            self.power_views = reusable_weeks(saved, season)
+            self.power_error = ''
             self._refresh_live()
+            logger.info("Power rankings reused through week %s", season.played)
             return
-        old_views: dict[int, WeekView] = {}
-        keep: dict[int, WeekView] = {}
-        if self.power_key is not None and self.power_key[0] == season.year:
-            old_views = self.power_views
-            keep = {week: view for week, view in old_views.items() if week < self.power_key[1]}
+        keep = reusable_weeks(saved, season)
+        old_views = dict(self.power_views)
         self.power_building = True
         self.power_season = season
         self.power_what_ifs = {}
@@ -782,12 +791,23 @@ class FantasyTracker:
         def publish(views: dict[int, WeekView]) -> None:
             self.power_views = {**old_views, **views}
 
-        self.power_views = build_power(season, publish=publish, keep=keep)
+        built = build_power(season, publish=publish, keep=keep)
+        self.power_views = built
         self.power_key = key
         self.power_what_ifs = {}
         self.power_error = ''
+        snap = capture_snapshot(season, built)
+        self.power_snapshot = snap
+        try:
+            save_power_snapshot(snap)
+        except Exception as exc:
+            logger.warning("Power snapshot save failed: %s", exc)
         self._refresh_live()
-        logger.info("Power rankings built through week %s", season.played)
+        logger.info(
+            "Power rankings built through week %s (%s weeks reused)",
+            season.played,
+            len(keep),
+        )
 
     def _refresh_live(self) -> None:
         """One more run with this week's ESPN projections pinned. The finished table stays."""

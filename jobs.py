@@ -36,6 +36,7 @@ from league_moves import load_moves, load_moves_snapshot
 from league_players import load_player_season, load_players_snapshot
 from league_recap import Recap, dump_recaps, load_recaps
 from pick_odds import Settings
+from power_rankings import PowerSnapshot, dump_power, load_power
 
 logger = logging.getLogger(__name__)
 
@@ -45,6 +46,7 @@ MOVES_SNAPSHOT_FILE = "moves_snapshot.json"
 PLAYERS_SNAPSHOT_FILE = "players_snapshot.json"
 DRAFT_SNAPSHOT_FILE = "draft_snapshot.json"
 RECAP_SNAPSHOT_FILE = "recap_snapshot.json"
+POWER_SNAPSHOT_FILE = "power_snapshot.json"
 WARM_SECONDS = 60
 
 
@@ -303,6 +305,35 @@ def load_recap_snapshot(tracker: Any) -> None:
         for key, recap in loaded.items():
             tracker.recaps[key] = recap
             tracker.recap_checked[key] = now
+
+
+def load_power_snapshot(tracker: Any) -> None:
+    """Finished power-ranking weeks saved with the deploy. A fresh process reuses them."""
+    tracker.power_snapshot = None
+    path = os.path.join(ROOT, POWER_SNAPSHOT_FILE)
+    if not os.path.exists(path):
+        return
+    try:
+        with open(path, encoding="utf-8") as handle:
+            snap = load_power(handle.read())
+    except Exception as exc:
+        logger.warning("Power snapshot failed: %s", exc)
+        return
+    if snap.year != tracker.nfl_year:
+        logger.info("Power snapshot is %s; this season is %s", snap.year, tracker.nfl_year)
+        return
+    tracker.power_snapshot = snap
+    if snap.views:
+        tracker.power_views = dict(snap.views)
+        tracker.power_building = False
+
+
+def save_power_snapshot(snap: PowerSnapshot) -> None:
+    path = os.path.join(ROOT, POWER_SNAPSHOT_FILE)
+    temporary = path + ".tmp"
+    with open(temporary, "w", encoding="utf-8") as handle:
+        handle.write(dump_power(snap))
+    os.replace(temporary, path)
 
 
 def save_recap_snapshot(recaps: dict[tuple[int, int], Recap]) -> None:

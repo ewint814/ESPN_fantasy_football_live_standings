@@ -203,6 +203,10 @@ html .career td a { color: #f2f2f2; }
 html .recap-table th,
 html .recap-table td { border-bottom-color: #2a2a2a; color: #f2f2f2; }
 html .recap-table th { color: #9a9a9a; }
+html .table td { color: #f2f2f2; border-bottom-color: #2a2a2a; }
+html .table tbody tr:hover td { background: #2a2a2a; color: #f2f2f2; }
+html .table tr.out td.name { color: #9a9a9a; }
+html button.step-top .open-word { color: #f2f2f2; }
 html .potw-row { border-bottom-color: #2a2a2a; }
 html .potw-chip {
     border-color: #444;

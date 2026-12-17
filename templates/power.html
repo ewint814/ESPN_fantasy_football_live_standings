@@ -220,6 +220,7 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
+            flex-wrap: wrap;
             gap: 10px;
             margin-bottom: 10px;
         }
@@ -228,10 +229,28 @@
             margin: 0;
         }
 
-        .race-switch {
+        .race-switch,
+        .sheet-metrics {
             display: flex;
+            flex-wrap: wrap;
             gap: 6px;
-            flex-shrink: 0;
+        }
+
+        button.step-top {
+            width: 100%;
+            border: none;
+            background: transparent;
+            font: inherit;
+            color: inherit;
+            padding: 0;
+            cursor: pointer;
+            text-align: left;
+        }
+
+        button.step-top .open-word {
+            color: #1565c0;
+            text-decoration: underline;
+            text-underline-offset: 3px;
         }
 
         .toggle-btn {
@@ -574,9 +593,13 @@
         <div class="block">
             <div class="race-head">
                 <h2 id="race-heading">Title odds race, {{ year }}</h2>
-                <div class="race-switch" role="group" aria-label="Odds race">
-                    <button type="button" class="toggle-btn active" id="race-title" aria-pressed="true">Title</button>
-                    <button type="button" class="toggle-btn" id="race-playoffs" aria-pressed="false">Playoffs</button>
+                <div class="race-switch" id="race-switch" role="group" aria-label="Odds race">
+                    <button type="button" class="toggle-btn active" id="race-title" data-field="title" aria-pressed="true">Title</button>
+                    <button type="button" class="toggle-btn" id="race-playoffs" data-field="playoffs" aria-pressed="false">Playoffs</button>
+                    {% if byes %}<button type="button" class="toggle-btn" id="race-bye" data-field="bye" aria-pressed="false">Bye</button>{% endif %}
+                    {% if spot %}<button type="button" class="toggle-btn" id="race-top-five" data-field="top_five" aria-pressed="false">Top 5</button>
+                    <button type="button" class="toggle-btn" id="race-sixth" data-field="points_spot" aria-pressed="false">6th</button>{% endif %}
+                    {% if sacko %}<button type="button" class="toggle-btn" id="race-sacko" data-field="sacko" aria-pressed="false">Sacko</button>{% endif %}
                 </div>
             </div>
             <div class="card pad">
@@ -854,8 +877,7 @@
             const rows = byWeek.get(current).rows;
             const categories = WEEKS.map((w) => (w.week === 0 ? 'Pre' : 'W' + w.week));
             const picked = WEEKS.findIndex((w) => w.week === current);
-            const titleOn = raceField === 'title';
-            const noun = titleOn ? 'Title' : 'Playoff';
+            const noun = raceField === 'playoffs' ? 'Playoff' : (FIELD_LABELS[raceField] || 'Title');
             const series = rows.map((row, i) => ({
                 name: row.person,
                 color: COLORS[i % COLORS.length],
@@ -896,6 +918,7 @@
 
         const FIELD_LABELS = { title: 'Title', playoffs: 'Playoffs', bye: 'Bye', top_five: 'Top 5', points_spot: '6th', sacko: 'Sacko' };
         let whyField = 'title';
+        let sheetField = 'title';
 
         // Each other game on top of his own result, biggest first. The other results also
         // interact, so whatever the games don't explain one at a time is the last line.
@@ -932,6 +955,17 @@
             return list;
         }
 
+        function strengthReason(row) {
+            const from = row.previous_strength;
+            const to = row.strength;
+            let line = 'Strength is the average score with 22 weeks of the league average mixed in, so one week moves it a little.';
+            if (from !== null && from !== undefined) {
+                line = 'It went from ' + Number(from).toFixed(1) + ' to ' + Number(to).toFixed(1) + ' pts/week. ' + line;
+            }
+            if (row.game) line = 'Scored ' + row.game.score.toFixed(1) + '. ' + line;
+            return line;
+        }
+
         function steps(row, prev, weekLabel, prevLabel) {
             const index = whyField === 'playoffs' ? 0 : 1;
             const noun = FIELD_LABELS[whyField];
@@ -945,8 +979,11 @@
                 const value = values[index];
                 const color = tone(value);
                 const step = el('div', { class: 'step' });
-                const top = el('div', { class: 'step-top' });
-                top.appendChild(el('span', {}, names[i]));
+                const opens = (i === 1 && row.others) || i === 2;
+                const top = el(opens ? 'button' : 'div', opens
+                    ? { type: 'button', class: 'step-top', 'aria-expanded': 'false' }
+                    : { class: 'step-top' });
+                top.appendChild(el('span', opens ? { class: 'open-word' } : {}, names[i]));
                 const amount = el('span', { class: 'num strong' }, signed(value));
                 amount.style.color = color;
                 top.appendChild(amount);
@@ -961,7 +998,18 @@
                 fill.style.transformOrigin = value >= 0 ? 'left center' : 'right center';
                 bar.appendChild(fill);
                 step.appendChild(bar);
-                if (i === 1 && row.others) step.appendChild(otherGames(row, index, value));
+                if (opens) {
+                    const detail = el('div');
+                    detail.hidden = true;
+                    if (i === 1) detail.appendChild(otherGames(row, index, value));
+                    else detail.appendChild(el('p', { class: 'fine' }, strengthReason(row)));
+                    top.addEventListener('click', () => {
+                        const open = top.getAttribute('aria-expanded') === 'true';
+                        top.setAttribute('aria-expanded', open ? 'false' : 'true');
+                        detail.hidden = open;
+                    });
+                    step.appendChild(detail);
+                }
                 box.appendChild(step);
             });
             const end = el('div', { class: 'step-end total' });
@@ -1067,23 +1115,59 @@
 
             if (WEEKS.length > 1) {
                 body.appendChild(el('div', { class: 'section-head strong' }, row.person + "'s odds by week"));
+                const metrics = el('div', { class: 'sheet-metrics', role: 'group', 'aria-label': 'Odds by week' });
                 const chart = el('div', { class: 'chart' });
-                body.appendChild(chart);
-                const categories = WEEKS.map((w) => (w.week === 0 ? 'Pre' : 'W' + w.week));
-                lineChart(chart, categories, [
-                    { name: 'Playoffs', color: '#1565c0', data: teamHistory(team, 'playoffs') },
-                    { name: 'Title', color: '#ef6c00', data: teamHistory(team, 'title') },
-                ], { height: 150, label: row.person + ' odds by week' });
                 const legend = el('div', { class: 'legend' });
-                for (const [name, color] of [['Playoffs', '#1565c0'], ['Title', '#ef6c00']]) {
+                const note = el('p', { class: 'fine' });
+                let picked = WEEKS.findIndex((w) => w.week === current);
+                function paintTeamChart() {
+                    const field = COLUMNS.some(([name]) => name === sheetField) ? sheetField : 'title';
+                    const label = FIELD_LABELS[field];
+                    for (const button of metrics.querySelectorAll('button')) {
+                        const on = button.getAttribute('data-field') === field;
+                        button.classList.toggle('active', on);
+                        button.setAttribute('aria-pressed', on ? 'true' : 'false');
+                    }
+                    const categories = WEEKS.map((w) => (w.week === 0 ? 'Pre' : 'W' + w.week));
+                    lineChart(chart, categories, [
+                        { name: label, color: '#1565c0', data: teamHistory(team, field) },
+                    ], {
+                        height: 150,
+                        label: row.person + ' ' + label + ' by week',
+                        picked,
+                        onPick: (index) => {
+                            picked = index;
+                            paintTeamChart();
+                        },
+                    });
+                    const at = teamHistory(team, field)[picked];
+                    const week = WEEKS[picked];
+                    legend.textContent = '';
                     const item = el('span');
                     const swatch = el('i');
-                    swatch.style.background = color;
+                    swatch.style.background = '#1565c0';
                     item.appendChild(swatch);
-                    item.appendChild(document.createTextNode(name));
+                    item.appendChild(document.createTextNode(label + ' ' + racePct(at)));
                     legend.appendChild(item);
+                    note.textContent = label + ' after ' + (week.week === 0 ? 'the preseason' : 'week ' + week.week) + '. Tap a week.';
                 }
+                for (const [field] of COLUMNS) {
+                    const button = el('button', {
+                        type: 'button',
+                        class: 'toggle-btn',
+                        'data-field': field,
+                    }, FIELD_LABELS[field]);
+                    button.addEventListener('click', () => {
+                        sheetField = field;
+                        paintTeamChart();
+                    });
+                    metrics.appendChild(button);
+                }
+                body.appendChild(metrics);
+                body.appendChild(chart);
                 body.appendChild(legend);
+                body.appendChild(note);
+                paintTeamChart();
             }
             const back = document.getElementById('sheet-back');
             if (window.Motion) Motion.unhide(back);
@@ -1147,13 +1231,13 @@
                 renderRows();
             });
         }
-        for (const [id, field] of [['race-title', 'title'], ['race-playoffs', 'playoffs']]) {
-            document.getElementById(id).addEventListener('click', () => {
-                raceField = field;
-                for (const button of document.querySelectorAll('.race-switch .toggle-btn')) {
-                    const on = button.id === id;
-                    button.classList.toggle('active', on);
-                    button.setAttribute('aria-pressed', on ? 'true' : 'false');
+        for (const button of document.querySelectorAll('#race-switch .toggle-btn')) {
+            button.addEventListener('click', () => {
+                raceField = button.getAttribute('data-field');
+                for (const other of document.querySelectorAll('#race-switch .toggle-btn')) {
+                    const on = other === button;
+                    other.classList.toggle('active', on);
+                    other.setAttribute('aria-pressed', on ? 'true' : 'false');
                 }
                 renderRace();
             });

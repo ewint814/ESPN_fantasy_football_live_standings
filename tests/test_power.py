@@ -454,6 +454,8 @@ def test_power_page() -> None:
     page = client.get("/power").get_data(as_text=True)
     assert "Schmacked Power" in page and "const WEEKS" in page and '"person": "P1"' in page
     assert "Title odds race, 2026" in page and "id=\"race-playoffs\"" in page
+    assert "id=\"race-bye\"" in page and "id=\"race-top-five\"" in page and "id=\"race-sacko\"" in page
+    assert "Strength is the average score with 22 weeks" in page
     assert "slice(0, 6)" not in page and "six teams on top" not in page and "Tap a week" in page
     assert "refresh" not in page.split("<body>")[0]
     assert "What if:" not in page

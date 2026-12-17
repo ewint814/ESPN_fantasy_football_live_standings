@@ -52,6 +52,11 @@
             font-size: 0.9em;
         }
 
+        body.is-loading .week-recap,
+        body.is-loading #season-recap {
+            opacity: 0.35;
+        }
+
         .week-pick {
             display: flex;
             align-items: center;
@@ -534,6 +539,7 @@
             <noscript><button type="submit">Go</button></noscript>
             {% endif %}
         </form>
+        <p class="note" id="recap-loading" hidden>Loading…</p>
         {% endif %}
         {% if ranks %}
         <p class="rank-switch" id="rank-switch"{% if season_on %} hidden{% endif %}>
@@ -936,8 +942,16 @@
                 var year = yearSelect ? yearSelect.value : "";
                 return "/recap?" + (year ? "year=" + year + "&" : "") + "week=" + week;
             }
+            function markLoading(then) {
+                document.body.classList.add("is-loading");
+                var note = document.getElementById("recap-loading");
+                if (note) note.hidden = false;
+                requestAnimationFrame(function () { requestAnimationFrame(then); });
+            }
             if (yearSelect && form) {
-                yearSelect.addEventListener("change", function () { form.submit(); });
+                yearSelect.addEventListener("change", function () {
+                    markLoading(function () { form.submit(); });
+                });
             }
             if (!form || !select) return;
             function weekValue() {
@@ -962,7 +976,7 @@
                 var seasonOn = select.value === "season";
                 var next = document.querySelector('.week-recap[data-week="' + select.value + '"]');
                 if (!seasonOn && !next) {
-                    form.submit();
+                    markLoading(function () { form.submit(); });
                     return;
                 }
                 show(select.value);
@@ -971,7 +985,7 @@
             window.addEventListener("popstate", function () {
                 var value = weekValue();
                 if (value !== "season" && !document.querySelector('.week-recap[data-week="' + value + '"]')) {
-                    location.reload();
+                    markLoading(function () { location.reload(); });
                     return;
                 }
                 select.value = value;

@@ -72,6 +72,8 @@ Events, no page reloads. Private league. Phone-first UI.
   A finished week whose schedule total is still 0 uses that week's box score.
   Leave the calibration chart as the record of 2019–2025. Don't retune from it without
   refitting on the historical seasons.
+  A phone that has already shown the table keeps that copy up while a new build computes.
+  The empty crunch line is for a phone with no saved table.
 - Sacko % is losing the six-team losers' bracket (`bracket.losers_six`). Those games draw from
  their own random stream, so adding them left every other number exactly as it was.
 - Playoff odds: above 99% means a simulation missed. 100% means every one of the
@@ -80,9 +82,11 @@ Events, no page reloads. Private league. Phone-first UI.
   decided, so Playoffs, Bye, Top 5, and 6th show a flat 100% or 0%.
 - Only the latest week splits a move into the team's own game, everyone else's games,
   and the strength update. Everyone else's games also lists each other game, measured on top of
- the team's own result. Earlier weeks are the odds, so the title chart can fill in
-  through the last finished week. The chart draws every manager. Tapping a week shows
-  that week. A week still being played waits until it finishes on the published table.
+ the team's own result. That list, and the strength line (the score, then the old strength
+ and the new one), stay closed until they are tapped. Earlier weeks are the odds, so the
+ chart can fill in through the last finished week. The chart draws every manager, and the
+ same chart on a team. Each can show Title, Playoffs, Bye, Top 5, 6th, or Sacko. Tapping a
+ week shows that week. A week still being played waits until it finishes on the published table.
   Live is a separate view on that same 30-minute pass, with this week's ESPN
   projections pinned. The record stays the last finished week. Live does not print IN.
 - `PICK_TEMPERATURE` is fit on the league's real picks. Refit it when a season's pick

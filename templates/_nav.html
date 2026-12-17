@@ -27,8 +27,7 @@
         font-size: 0.75em;
         font-weight: 700;
         line-height: 1.2;
-        min-height: 44px;
-        padding: 0 16px;
+        padding: 5px 12px;
         border: 0;
         background: transparent;
         color: #666;
@@ -99,13 +98,6 @@
         box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
     }
     .bar-sheet[hidden] { display: none; }
-    .nav-dim {
-        position: fixed;
-        inset: 0;
-        z-index: 280;
-        background: rgba(0, 0, 0, 0.35);
-    }
-    .nav-dim[hidden] { display: none; }
     .bar-sheet a {
         display: flex;
         align-items: center;
@@ -172,9 +164,6 @@
     @keyframes m-drop { from { opacity: 0; transform: translateY(-4px); } }
     @keyframes m-rise { from { opacity: 0; transform: translateY(6px); } }
     @keyframes m-grow { from { transform: scaleX(0); } }
-    @keyframes m-pulse { 0% { transform: scale(1); } 45% { transform: scale(1.06); } 100% { transform: scale(1); } }
-    @keyframes m-icon-in { from { filter: blur(3px); opacity: 0.35; } to { filter: none; opacity: 1; } }
-    @keyframes m-wipe { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
     /* Opens take 250ms, closes 150ms. Nothing overshoots. Reduced motion gets none of it. */
     @media (prefers-reduced-motion: no-preference) {
         dialog[open] { animation: m-pop 250ms var(--m-out); }
@@ -183,14 +172,9 @@
         dialog.m-closing::backdrop { animation: m-fade-out 150ms var(--m-in) forwards; }
         .bar-sheet:not([hidden]) { animation: m-pop 250ms var(--m-out); transform-origin: bottom center; }
         .bar-sheet.m-closing { animation: m-pop-out 150ms var(--m-in) forwards; }
-        .nav-dim:not([hidden]) { animation: m-fade 250ms var(--m-out); }
-        .nav-dim.m-closing { animation: m-fade-out 150ms var(--m-in) forwards; }
         details[open] > :not(summary) { animation: m-drop 250ms var(--m-out); }
         details.m-closing > :not(summary) { animation: m-fade-out 150ms var(--m-in) forwards; }
         .m-stagger { animation: m-rise 220ms var(--m-out) both; animation-delay: calc(var(--m-i, 0) * 40ms); }
-        .m-pulse { animation: m-pulse 180ms var(--m-move); }
-        .m-wipe { animation: m-wipe 250ms var(--m-out); }
-        .bar-item.is-on .mark { animation: m-icon-in 200ms var(--m-out); }
     }
 </style>
 <div class="theme-toggle" role="group" aria-label="Color">
@@ -219,7 +203,6 @@
         Export
     </a>
 </nav>
-<div class="nav-dim" id="nav-dim" hidden></div>
 <div class="bar-sheet" id="sheet-rankings" data-group="rankings" hidden>
     <a href="/power"{% if here == '/power' %} aria-current="page"{% endif %}>Rankings</a>
     <a href="/picks#what-if">What-if</a>
@@ -310,36 +293,8 @@
             node.addEventListener("transitionend", function () { node.style.transition = ""; }, { once: true });
         });
     }
-    var lastTap = { x: 0, y: 0 };
-    document.addEventListener("pointerdown", function (event) {
-        lastTap.x = event.clientX;
-        lastTap.y = event.clientY;
-    }, true);
-    function origin(node) {
-        if (!node || reduce()) return;
-        var rect = node.getBoundingClientRect();
-        if (!rect.width && !rect.height) return;
-        node.style.transformOrigin = (lastTap.x - rect.left) + "px " + (lastTap.y - rect.top) + "px";
-    }
-    function wipe(node) {
-        if (!node || reduce()) return;
-        node.classList.remove("m-wipe");
-        void node.offsetWidth;
-        node.classList.add("m-wipe");
-        node.addEventListener("animationend", function () { node.classList.remove("m-wipe"); }, { once: true });
-    }
-    window.Motion = {
-        reduce: reduce, hide: hide, unhide: unhide, stagger: stagger, flip: flip, origin: origin, wipe: wipe,
-    };
+    window.Motion = { reduce: reduce, hide: hide, unhide: unhide, stagger: stagger, flip: flip };
 
-    document.addEventListener("click", function (event) {
-        var button = event.target.closest(".theme-toggle button, .bar-item, .toggle-btn, .density-btn");
-        if (!button || reduce()) return;
-        var host = button.closest(".theme-toggle") || button;
-        host.classList.remove("m-pulse");
-        void host.offsetWidth;
-        host.classList.add("m-pulse");
-    }, true);
     var dialogProto = window.HTMLDialogElement && HTMLDialogElement.prototype;
     if (dialogProto && !dialogProto.mWrapped) {
         var nativeClose = dialogProto.close;
@@ -347,9 +302,7 @@
         dialogProto.mWrapped = true;
         dialogProto.showModal = function () {
             if (unhide(this)) return;
-            var shown = nativeShow.call(this);
-            origin(this);
-            return shown;
+            return nativeShow.call(this);
         };
         dialogProto.close = function (value) {
             var dialog = this;
@@ -417,16 +370,6 @@
     });
 
     var nav = document.getElementById("site-nav");
-    var dim = document.getElementById("nav-dim");
-    function setDim(on) {
-        if (!dim) return;
-        if (on) {
-            unhide(dim);
-            dim.hidden = false;
-            return;
-        }
-        if (!dim.hidden) hide(dim, function () { dim.hidden = true; });
-    }
     if (!nav) return;
     var group = nav.getAttribute("data-group");
     var sheets = document.querySelectorAll(".bar-sheet");
@@ -437,7 +380,6 @@
         nav.querySelectorAll("[aria-expanded]").forEach(function (item) {
             item.setAttribute("aria-expanded", "false");
         });
-        setDim(false);
     }
     function markHash() {
         var hash = location.hash;
@@ -464,12 +406,7 @@
             closeSheets();
             if (open) {
                 unhide(sheet);
-                var itemRect = item.getBoundingClientRect();
                 sheet.hidden = false;
-                var sheetRect = sheet.getBoundingClientRect();
-                sheet.style.transformOrigin = (itemRect.left + itemRect.width / 2 - sheetRect.left)
-                    + "px " + (itemRect.top - sheetRect.top) + "px";
-                setDim(true);
             }
             item.setAttribute("aria-expanded", open ? "true" : "false");
         });

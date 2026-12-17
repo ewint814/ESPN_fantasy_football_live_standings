@@ -518,9 +518,7 @@
             body.append(el('p', { class: 'fine' },
                 `Pick = round.pick (snake). Pts = ${live ? `points so far (${DATA.weeks} weeks)` : 'full-season points'}. vs slot = points per week above replacement, minus what that draft slot usually returns. Day + Market = vs slot. /G = vs slot per game played (4+ games).`));
             document.getElementById('sheet-title').textContent = `${team.person}'s ${year} draft`;
-            const board = document.getElementById('sheet-back');
-            board.hidden = false;
-            if (window.Motion) Motion.origin(board.querySelector('.sheet'));
+            document.getElementById('sheet-back').hidden = false;
         }
 
         function closeSheet() { document.getElementById('sheet-back').hidden = true; }

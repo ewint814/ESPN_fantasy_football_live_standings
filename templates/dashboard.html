@@ -116,8 +116,7 @@
 
         .density-btn {
             position: relative;
-            min-height: 44px;
-            padding: 10px 8px;
+            padding: 2px 2px;
             border: none;
             background: transparent;
             color: #1565c0;
@@ -515,8 +514,6 @@
         function toggleRowMode() {
             rowMode[currentView] = rowMode[currentView] === 'points' ? 'full' : 'points';
             applyRowMode();
-            const shown = document.getElementById(currentView === 'current' ? 'currentStandings' : 'projectedStandings');
-            if (window.Motion) Motion.wipe(shown);
         }
 
         function applyRowMode() {

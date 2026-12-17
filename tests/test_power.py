@@ -448,14 +448,14 @@ def test_power_page() -> None:
     client = tracker.app.test_client()
     waiting = client.get("/power").get_data(as_text=True)
     assert "Crunching the numbers" in waiting and 'http-equiv="refresh"' in waiting
+    assert "schmacked-power" in waiting and "last rankings on this phone" in waiting
     tracker.power_views = build(season(2), runs=100, exact=False)
     tracker.power_key = (2026, 2, 2)
     tracker.power_building = False
     page = client.get("/power").get_data(as_text=True)
     assert "Schmacked Power" in page and "const WEEKS" in page and '"person": "P1"' in page
     assert "Title odds race, 2026" in page and "id=\"race-playoffs\"" in page
-    assert "<th>Title</th>" in page and "<th>Playoffs</th>" not in page and "<th>Sacko</th>" not in page
-    assert "open with the team" in page
+    assert "<th>Playoffs</th>" in page and "<th>Sacko</th>" in page
     assert "slice(0, 6)" not in page and "six teams on top" not in page and "Tap a week" in page
     assert "refresh" not in page.split("<body>")[0]
     assert "What if:" not in page

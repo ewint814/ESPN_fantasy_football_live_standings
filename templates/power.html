@@ -84,10 +84,8 @@
         }
 
         .week-pick select {
-            font: inherit;
             font-size: 1em;
-            min-height: 44px;
-            padding: 0 14px;
+            padding: 4px 8px;
             border: 1px solid #ccc;
             border-radius: 6px;
             background: white;
@@ -240,8 +238,7 @@
             font: inherit;
             font-weight: 600;
             font-size: 0.85em;
-            min-height: 44px;
-            padding: 0 14px;
+            padding: 6px 10px;
             border: 1px solid #ccc;
             border-radius: 6px;
             background: white;
@@ -290,17 +287,13 @@
         }
 
         .sheet-back {
-            position: static;
-            background: transparent;
-            display: block;
-        }
-
-        #rows.is-open tr:not(.is-on):not(.detail) { opacity: 0.35; }
-
-        tr.detail td {
-            text-align: left;
-            white-space: normal;
-            cursor: default;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.35);
+            z-index: 300;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
         }
 
         .sheet-back[hidden] {
@@ -310,12 +303,11 @@
         .sheet {
             background: white;
             width: 100%;
-            max-height: none;
-            overflow: visible;
-            border: 1px solid #e0e0e0;
-            border-radius: 8px;
-            padding: 8px 16px 16px;
-            margin: 4px 0 8px;
+            max-width: 560px;
+            max-height: 90vh;
+            overflow-y: auto;
+            border-radius: 16px 16px 0 0;
+            padding: 8px 16px 22px;
         }
 
         .sheet-grip {
@@ -490,7 +482,7 @@
 
         @media (prefers-reduced-motion: no-preference) {
             .sheet-back:not([hidden]) { animation: m-fade 250ms var(--m-out); }
-            .sheet-back:not([hidden]) .sheet { animation: m-pop 250ms var(--m-out); transform-origin: top center; }
+            .sheet-back:not([hidden]) .sheet { animation: m-pop 250ms var(--m-out); transform-origin: bottom center; }
             .sheet-back.m-closing { animation: m-fade-out 150ms var(--m-in) forwards; }
             .sheet-back.m-closing .sheet { animation: m-pop-out 150ms var(--m-in) forwards; }
             .meter .fill { animation: m-grow 320ms var(--m-move) both; }
@@ -547,7 +539,7 @@
     <h1>Schmacked Power Rankings</h1>
         </div>
 
-        <div class="container">
+    <div class="container">
         <p class="note" id="crunch"{% if weeks %} hidden{% endif %}>{{ message }}</p>
         <p class="note" id="updating" hidden>These are the last rankings on this phone. The new numbers are still computing.</p>
         <div id="power-root"{% if not weeks %} hidden{% endif %}>
@@ -559,18 +551,23 @@
             </div>
             <p class="note" id="lead"></p>
             <div class="card table-wrap">
-                <table class="table">
+                <table class="table{% if sacko %} wide{% endif %}">
                     <thead>
                         <tr>
                             <th class="left">#</th>
                             <th class="left">Team</th>
                             <th>Title</th>
+                            <th>Playoffs</th>
+                            {% if byes %}<th>Bye</th>{% endif %}
+                            {% if spot %}<th>Top 5</th>
+                            <th>6th</th>{% endif %}
+                            {% if sacko %}<th>Sacko</th>{% endif %}
                         </tr>
                     </thead>
                     <tbody id="rows"></tbody>
                 </table>
             </div>
-            <p class="fine">The row is the title chance. Playoffs, bye, top 5, 6th, and Sacko open with the team. Arrows are the change since last week.{% if spot %} Playoffs is the top 5 plus the points spot.{% endif %}{% if sacko %} Sacko is losing the losers' bracket.{% endif %} IN, BYE, and OUT only when it's certain. 100% also shows when every simulation made it and falling out would take more than 165 points in a week.</p>
+            <p class="fine">Arrows are the change since last week.{% if spot %} Playoffs is the top 5 plus the points spot.{% endif %}{% if sacko %} Sacko is losing the losers' bracket.{% endif %} Tap a team for why. IN, BYE, and OUT only when it's certain. 100% also shows when every simulation made it and falling out would take more than 165 points in a week.</p>
             {% if building %}<p class="fine">Still working through earlier weeks. Refresh in a few minutes for the full history.</p>{% endif %}
         </div>
 
@@ -753,13 +750,9 @@
                 ? 'Before week 1. Ranked by title odds.'
                 : 'After week ' + current + '. Ranked by title odds.';
             const body = document.getElementById('rows');
-            const parked = document.getElementById('sheet-back');
-            if (parked && parked.parentElement && parked.parentElement.closest('tbody')) {
-                parked.hidden = true;
-                document.body.appendChild(parked);
-            }
             body.textContent = '';
             const prevView = byWeek.get(current - 1);
+            const final = !(liveOn && LIVE) && seedsFinal(current);
             for (const row of view.rows) {
                 const prev = prevView ? prevView.rows.find((r) => r.team === row.team) : null;
                 const tr = el('tr', { 'data-team': row.team });
@@ -774,17 +767,15 @@
                 name.appendChild(el('span', { class: 'sub' },
                     record(row) + ' · ' + Math.round(row.points_for).toLocaleString('en-US') + ' PF'));
                 tr.appendChild(name);
-                const [field, settle] = COLUMNS[0];
-                const cell = el('td', { class: 'odds title' },
-                    pct(row[field], settle(row), false, false));
-                const change = prev ? Math.round(row[field]) - Math.round(prev[field]) : 0;
-                cell.appendChild(arrow(change, false));
-                tr.appendChild(cell);
-                tr.addEventListener('click', () => {
-                    const open = document.querySelector('#rows tr.is-on');
-                    if (open && open.dataset.team === String(row.team)) closeSheet();
-                    else openSheet(row.team);
-                });
+                for (const [field, settle] of COLUMNS) {
+                    const cell = el('td', { class: 'odds' + (field === 'title' ? ' title' : '') },
+                        pct(row[field], settle(row), field === 'playoffs' && row.playoffs_full,
+                            final && seedField(field)));
+                    const change = prev ? Math.round(row[field]) - Math.round(prev[field]) : 0;
+                    cell.appendChild(arrow(change, field === 'sacko'));
+                    tr.appendChild(cell);
+                }
+                tr.addEventListener('click', () => openSheet(row.team));
                 body.appendChild(tr);
             }
         }
@@ -1096,41 +1087,20 @@
                 body.appendChild(legend);
             }
             const back = document.getElementById('sheet-back');
-            const rows = document.getElementById('rows');
-            rows.querySelectorAll('tr.is-on').forEach((tr) => tr.classList.remove('is-on'));
-            let detail = rows.querySelector('tr.detail');
-            if (!detail) {
-                detail = el('tr', { class: 'detail' });
-                detail.appendChild(el('td', { class: 'left detail-cell', colspan: '3' }));
-            }
-            detail.firstChild.appendChild(back);
-            const anchor = rows.querySelector('tr[data-team="' + team + '"]');
-            if (anchor) {
-                anchor.classList.add('is-on');
-                anchor.after(detail);
-            }
-            rows.classList.add('is-open');
             if (window.Motion) Motion.unhide(back);
             back.hidden = false;
-            if (window.Motion) Motion.origin(back.querySelector('.sheet'));
+            document.body.style.overflow = 'hidden';
         }
 
-        function closeSheet(immediate) {
+        function closeSheet() {
             const back = document.getElementById('sheet-back');
-            const rows = document.getElementById('rows');
-            if (!back || back.hidden) return;
+            if (back.hidden) return;
             const done = () => {
                 back.hidden = true;
-                if (back.parentElement !== document.body) document.body.appendChild(back);
-                if (rows) {
-                    rows.classList.remove('is-open');
-                    rows.querySelectorAll('tr.is-on').forEach((tr) => tr.classList.remove('is-on'));
-                    const detail = rows.querySelector('tr.detail');
-                    if (detail) detail.remove();
-                }
+                document.body.style.overflow = '';
             };
-            if (immediate || !window.Motion) done();
-            else Motion.hide(back, done);
+            if (window.Motion) Motion.hide(back, done);
+            else done();
         }
 
         function renderCalibration() {
@@ -1154,16 +1124,9 @@
             target.appendChild(root);
         }
 
-        let shown = false;
-
         function render() {
-            closeSheet(true);
             renderRows();
             renderRace();
-            if (shown && window.Motion) {
-                Motion.wipe(document.querySelector('.table-wrap'));
-                Motion.wipe(document.getElementById('race'));
-            }
         }
 
         select.addEventListener('change', () => {
@@ -1183,7 +1146,6 @@
                 liveButton.classList.toggle('active', liveOn);
                 liveButton.setAttribute('aria-pressed', liveOn ? 'true' : 'false');
                 renderRows();
-                if (window.Motion) Motion.wipe(document.querySelector('.table-wrap'));
             });
         }
         for (const [id, field] of [['race-title', 'title'], ['race-playoffs', 'playoffs']]) {
@@ -1195,7 +1157,6 @@
                     button.setAttribute('aria-pressed', on ? 'true' : 'false');
                 }
                 renderRace();
-                if (shown && window.Motion) Motion.wipe(document.getElementById('race'));
             });
         }
         document.getElementById('sheet-close').addEventListener('click', closeSheet);
@@ -1209,7 +1170,6 @@
         render();
         if (window.Motion) Motion.stagger(document.getElementById('rows').children);
         renderCalibration();
-        shown = true;
         try {
             if (SERVER_WEEKS && SERVER_WEEKS.length) {
                 localStorage.setItem('schmacked-power', JSON.stringify({

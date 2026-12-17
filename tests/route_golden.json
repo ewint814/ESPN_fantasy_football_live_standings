@@ -513,7 +513,7 @@
       "location": "",
       "method": "GET",
       "path": "/recap",
-      "sha256": "7df3b38ee6dbbb49a42c368c74a5d572a9be6deea8d2863a6a2b0286640a0f93",
+      "sha256": "5efc81af480e2920c401d7e98fcf058dcdbfb1572ad718474d14e826951a784f",
       "status": 200,
       "vary": "",
       "www_authenticate": ""
@@ -528,7 +528,7 @@
       "location": "",
       "method": "GET",
       "path": "/recap?week=1",
-      "sha256": "7df3b38ee6dbbb49a42c368c74a5d572a9be6deea8d2863a6a2b0286640a0f93",
+      "sha256": "5efc81af480e2920c401d7e98fcf058dcdbfb1572ad718474d14e826951a784f",
       "status": 200,
       "vary": "",
       "www_authenticate": ""
@@ -828,7 +828,7 @@
       "location": "",
       "method": "GET",
       "path": "/byollm/league.json",
-      "sha256": "4ed48ce0e90b0d97499001744675880d94a50ec1d3fe30202c49b5d65a2ce2fb",
+      "sha256": "424bda52191c27787db597ba7cdf7c478dae1087ec006d9754e16ba43425e94e",
       "status": 200,
       "vary": "",
       "www_authenticate": ""
@@ -843,7 +843,7 @@
       "location": "",
       "method": "GET",
       "path": "/byollm/team.json?person=Bergel",
-      "sha256": "1b9d8c9366e8352119a4393a0159ffbde76a5bf629bf978ad38366bf9eda8315",
+      "sha256": "b94d720dd07ebf4a9c0b19a9faa962a15fc171fc1b020c7f61549140699da194",
       "status": 200,
       "vary": "",
       "www_authenticate": ""

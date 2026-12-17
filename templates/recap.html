@@ -405,7 +405,8 @@
         }
 
         .record-panel[hidden],
-        .week-list[hidden] { display: none; }
+        .week-list[hidden],
+        .season-place[hidden] { display: none; }
 
         .record-band { margin-top: 18px; }
         .record-band:first-child { margin-top: 2px; }
@@ -645,6 +646,11 @@
         {% endif %}
         {% if season %}
         <div id="season-recap"{% if not season_on %} hidden{% endif %}>
+            <div class="record-switch" id="season-place" role="group" aria-label="Season recap">
+                <button type="button" class="record-view is-on" data-place="records" aria-pressed="true">Records</button>
+                <button type="button" class="record-view" data-place="blunders" aria-pressed="false">Blunders</button>
+            </div>
+            <div class="season-place" data-place="records">
             {% if record_marks and record_marks.marks %}
             <p class="note">Regular-season games. A playoff game would be its own line.</p>
             <div id="records">
@@ -700,9 +706,85 @@
                 </div>
             </div>
             {% endif %}
+            {% if season.highs or season.lows or season.players %}
+            {% set week_list = "high" if season.highs else ("low" if season.lows else "player") %}
+            <div class="card" id="week-lists">
+                <div class="record-switch" role="group" aria-label="Each week">
+                    {% if season.highs %}
+                    <button type="button" class="record-view{% if week_list == 'high' %} is-on{% endif %}" data-list="high" aria-pressed="{{ 'true' if week_list == 'high' else 'false' }}">High score</button>
+                    {% endif %}
+                    {% if season.lows %}
+                    <button type="button" class="record-view{% if week_list == 'low' %} is-on{% endif %}" data-list="low" aria-pressed="{{ 'true' if week_list == 'low' else 'false' }}">Low score</button>
+                    {% endif %}
+                    {% if season.players %}
+                    <button type="button" class="record-view{% if week_list == 'player' %} is-on{% endif %}" data-list="player" aria-pressed="{{ 'true' if week_list == 'player' else 'false' }}">Player of the week</button>
+                    {% endif %}
+                </div>
+                {% if season.players %}
+                <div class="week-list" data-list="player"{% if week_list != "player" %} hidden{% endif %}>
+                    <div class="potw-list">
+                        {% for player in season.players %}
+                        <div class="potw-row">
+                            <div class="who">{{ player.player }}, {{ player.times }}</div>
+                            <div class="potw-chips">
+                                {% for score in player.scores %}
+                                <span class="potw-chip">Week {{ score.week }} · {{ "%.1f"|format(score.points) }}{% if score.manager %} · {{ score.manager }}{% endif %}</span>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+                {% if season.highs %}
+                <div class="week-list" data-list="high"{% if week_list != "high" %} hidden{% endif %}>
+                <table class="recap-table highs">
+                    <thead>
+                        <tr>
+                            <th data-type="num"><button type="button">Week</button></th>
+                            <th data-type="text"><button type="button">Person</button></th>
+                            <th data-type="num" aria-sort="descending"><button type="button">Score</button></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for high in season.highs %}
+                        <tr>
+                            <td data-value="{{ high.week }}">Week {{ high.week }}</td>
+                            <td>{{ high.person }}</td>
+                            <td>{{ "%.1f"|format(high.points) }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                </div>
+                {% endif %}
+                {% if season.lows %}
+                <div class="week-list" data-list="low"{% if week_list != "low" %} hidden{% endif %}>
+                <table class="recap-table lows">
+                    <thead>
+                        <tr>
+                            <th data-type="num"><button type="button">Week</button></th>
+                            <th data-type="text"><button type="button">Person</button></th>
+                            <th data-type="num" aria-sort="ascending"><button type="button">Score</button></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for low in season.lows %}
+                        <tr>
+                            <td data-value="{{ low.week }}">Week {{ low.week }}</td>
+                            <td>{{ low.person }}</td>
+                            <td>{{ "%.1f"|format(low.points) }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                </div>
+                {% endif %}
+            </div>
+            {% endif %}
             <div class="card">
                 <div class="scroll-x">
-                    <table class="recap-table wide">
+                    <table class="recap-table">
                         <thead>
                             <tr>
                                 <th data-type="text"><button type="button">Person</button></th>
@@ -711,6 +793,31 @@
                                 <th data-type="num"><button type="button">Week's biggest blowout</button></th>
                                 <th data-type="num"><button type="button">Week's closest win</button></th>
                                 <th data-type="num"><button type="button">Player of the week</button></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in season.managers %}
+                            <tr>
+                                <td>{{ row.person }}</td>
+                                <td>{{ row.top }}</td>
+                                <td>{{ row.low }}</td>
+                                <td>{{ row.blowout }}</td>
+                                <td>{{ row.closest }}</td>
+                                <td>{{ row.potw }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            </div>
+            <div class="season-place" data-place="blunders" hidden>
+            <div class="card">
+                <div class="scroll-x">
+                    <table class="recap-table">
+                        <thead>
+                            <tr>
+                                <th data-type="text"><button type="button">Person</button></th>
                                 <th data-type="num"><button type="button">Blunders</button></th>
                                 <th data-type="num"><button type="button">Blunder points</button></th>
                                 {% if blunders and blunders.rows %}
@@ -725,11 +832,6 @@
                             {% for row in season.managers %}
                             <tr>
                                 <td>{{ row.person }}</td>
-                                <td>{{ row.top }}</td>
-                                <td>{{ row.low }}</td>
-                                <td>{{ row.blowout }}</td>
-                                <td>{{ row.closest }}</td>
-                                <td>{{ row.potw }}</td>
                                 <td>{{ row.blunders }}</td>
                                 <td>{{ "%.1f"|format(row.blunder_points) }}</td>
                                 {% if blunders and blunders.rows %}
@@ -844,82 +946,7 @@
                 {% endif %}
             </div>
             {% endif %}
-            {% if season.highs or season.lows or season.players %}
-            {% set week_list = "high" if season.highs else ("low" if season.lows else "player") %}
-            <div class="card" id="week-lists">
-                <div class="record-switch" role="group" aria-label="Each week">
-                    {% if season.highs %}
-                    <button type="button" class="record-view{% if week_list == 'high' %} is-on{% endif %}" data-list="high" aria-pressed="{{ 'true' if week_list == 'high' else 'false' }}">High score</button>
-                    {% endif %}
-                    {% if season.lows %}
-                    <button type="button" class="record-view{% if week_list == 'low' %} is-on{% endif %}" data-list="low" aria-pressed="{{ 'true' if week_list == 'low' else 'false' }}">Low score</button>
-                    {% endif %}
-                    {% if season.players %}
-                    <button type="button" class="record-view{% if week_list == 'player' %} is-on{% endif %}" data-list="player" aria-pressed="{{ 'true' if week_list == 'player' else 'false' }}">Player of the week</button>
-                    {% endif %}
-                </div>
-                {% if season.players %}
-                <div class="week-list" data-list="player"{% if week_list != "player" %} hidden{% endif %}>
-                    <div class="potw-list">
-                        {% for player in season.players %}
-                        <div class="potw-row">
-                            <div class="who">{{ player.player }}, {{ player.times }}</div>
-                            <div class="potw-chips">
-                                {% for score in player.scores %}
-                                <span class="potw-chip">Week {{ score.week }} · {{ "%.1f"|format(score.points) }}{% if score.manager %} · {{ score.manager }}{% endif %}</span>
-                                {% endfor %}
-                            </div>
-                        </div>
-                        {% endfor %}
-                    </div>
-                </div>
-                {% endif %}
-                {% if season.highs %}
-                <div class="week-list" data-list="high"{% if week_list != "high" %} hidden{% endif %}>
-                <table class="recap-table highs">
-                    <thead>
-                        <tr>
-                            <th data-type="num"><button type="button">Week</button></th>
-                            <th data-type="text"><button type="button">Person</button></th>
-                            <th data-type="num" aria-sort="descending"><button type="button">Score</button></th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for high in season.highs %}
-                        <tr>
-                            <td data-value="{{ high.week }}">Week {{ high.week }}</td>
-                            <td>{{ high.person }}</td>
-                            <td>{{ "%.1f"|format(high.points) }}</td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-                </div>
-                {% endif %}
-                {% if season.lows %}
-                <div class="week-list" data-list="low"{% if week_list != "low" %} hidden{% endif %}>
-                <table class="recap-table lows">
-                    <thead>
-                        <tr>
-                            <th data-type="num"><button type="button">Week</button></th>
-                            <th data-type="text"><button type="button">Person</button></th>
-                            <th data-type="num" aria-sort="ascending"><button type="button">Score</button></th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for low in season.lows %}
-                        <tr>
-                            <td data-value="{{ low.week }}">Week {{ low.week }}</td>
-                            <td>{{ low.person }}</td>
-                            <td>{{ "%.1f"|format(low.points) }}</td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-                </div>
-                {% endif %}
             </div>
-            {% endif %}
         </div>
         {% endif %}
         {% if message %}<p class="note">{{ message }}</p>{% endif %}
@@ -930,7 +957,7 @@
             var shown = document.querySelector(".week-recap:not([hidden]), #season-recap:not([hidden])");
             if (!shown) return;
             Motion.stagger(Array.prototype.filter.call(shown.querySelectorAll(".card"), function (card) {
-                return !card.parentElement.closest(".card");
+                return !card.parentElement.closest(".card") && !card.closest("[hidden]");
             }));
         })();
         (function () {
@@ -1077,6 +1104,36 @@
             });
             placeRecordLines();
             window.addEventListener("resize", placeRecordLines);
+        })();
+        (function () {
+            var root = document.getElementById("season-place");
+            if (!root) return;
+            var buttons = root.querySelectorAll(".record-view");
+            var panels = document.querySelectorAll(".season-place");
+            var staggered = false;
+            function show(place) {
+                buttons.forEach(function (button) {
+                    var on = button.getAttribute("data-place") === place;
+                    button.classList.toggle("is-on", on);
+                    button.setAttribute("aria-pressed", on ? "true" : "false");
+                });
+                panels.forEach(function (panel) {
+                    panel.hidden = panel.getAttribute("data-place") !== place;
+                });
+                if (place === "blunders" && !staggered && window.Motion) {
+                    staggered = true;
+                    var panel = document.querySelector('.season-place[data-place="blunders"]');
+                    Motion.stagger(Array.prototype.filter.call(panel.querySelectorAll(".card"), function (card) {
+                        return !card.parentElement.closest(".card");
+                    }));
+                }
+                placeRecordLines();
+            }
+            buttons.forEach(function (button) {
+                button.addEventListener("click", function () {
+                    show(button.getAttribute("data-place"));
+                });
+            });
         })();
         (function () {
             var season = document.getElementById("season-recap");

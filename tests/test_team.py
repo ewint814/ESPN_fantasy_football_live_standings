@@ -190,6 +190,7 @@ def test_saved_seasons_match_the_career_board() -> None:
     assert "Against you" in html
     assert "Plus means they score more against you than they usually do." in html
     assert 'href="/team?p=Eli' in html
+    assert 'href="/badges?p=Joe"' in html
     assert "History is still loading" not in html
     opened = team_page(
         records,

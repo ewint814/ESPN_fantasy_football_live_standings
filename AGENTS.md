@@ -24,7 +24,7 @@ Events, no page reloads. Private league. Phone-first UI.
   `python tests/test_rules.py`, `python tests/test_visit_log.py`, `python tests/test_moves.py`,
   `python tests/test_rivals_recap.py`, `python tests/test_picks.py`, `python tests/test_byollm.py`,
   `python tests/test_power.py`, `python tests/test_marks.py`, `python tests/test_players.py`, `python tests/test_drafts.py`,
-  `python tests/test_badges.py`, `python tests/test_routes_golden.py`
+  `python tests/test_badges.py`, `python tests/test_blunders.py`, `python tests/test_routes_golden.py`
 - pytest collects the same tests. Coverage is not configured. Flat layout, no `src/` package. Ever.
 - Ruff: line length 100, target py311 (isort + bugbear on, E501 ignored).
 - mypy: `disallow_untyped_defs` — type your function signatures.
@@ -88,13 +88,16 @@ Events, no page reloads. Private league. Phone-first UI.
   the old mark. Don't title a record "best since 2021". A playoff game is its own
   line. Don't add a "someone could score 200" line; that is true every week.
   A week card still says Record broken, Close, or Record watch. The season list does not.
-  It is Person, Week, or List. The underlined word is the one on. Light mode uses the
+  It is Person or Week. The underlined word is the one on. Light mode uses the
   site link blue (`#1565c0`). Dark mode uses white (`#f2f2f2`), same as the other links.
   Records come first, then Close. A tie sits with the records. A chase that is still open
   sits with Close. Each person, and each week, is its own block, the name on a bar.
-  List is the same two headings without the bars. The bold line is the record. The result
-  sits under it. A one-week mark sits on that week. A season-long mark sits under Season.
-  A tap opens the old mark. Don't put the status cards back.
+  The bold line is the record. The result sits under it. A one-week mark sits on that week.
+  A season-long mark sits under Season. Don't put the status cards back or the List view.
+  A tap opens the old marks as short bullet lines, not sentences: the milestone, then
+  old mark · who · when · result, like `12 teams: 106.6 · Elisha over Henry · 2023 Wk 13 · Passed`
+  and `Since 2011: 119.0 · Eli over Noam · 2015 Wk 7 · Passed`. The result is Passed, Tied,
+  or how short. `Since 2011: same` when the old mark is the same one.
 - Finished recap weeks for this season live in `recap_snapshot.json`. A deploy reads that
   file and asks ESPN only for a week that is not in it. Saved weeks are re-checked in the
   background, one week at a time, about every 6 hours, so a corrected score can replace
@@ -111,7 +114,14 @@ Events, no page reloads. Private league. Phone-first UI.
   The bench blunder card lists every move in that best lineup. The headline is the
   full gap. Season Blunders and Blunder points count every manager who left points
   that week. A saved week that only has the one card still counts that card until
-  it is checked again. A tap on Top score, Low score, Blowout, or Nail-biter loads
+  it is checked again. Commit a `recap_snapshot.json` that has every manager's moves
+  (`blunders`), or the live counts stay short after each deploy.
+  The blunder stats (`league_blunders.py`) read regular-season weeks saved with every
+  manager's score. The season table adds Lineup %, losses the bench would have won, the
+  head-to-head record with the best lineup (the opponent keeps his real score), and the
+  worst position. Cards under it: worst blunder, biggest single swap, bench hero, should
+  have sat, points left by position, perfect lineups, top-half games lost to the bench, and
+  season blunder points since 2018 (every saved lineup, regular-season weeks). A tap on Top score, Low score, Blowout, or Nail-biter loads
   that week's rows. Those rows are saved with the week, so a deploy does not fetch
   them again. A week saved before the rows existed is fetched once, on the tap or
   on the six-hour check.

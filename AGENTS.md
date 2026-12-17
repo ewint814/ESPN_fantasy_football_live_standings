@@ -44,9 +44,12 @@ Events, no page reloads. Private league. Phone-first UI.
   two-button switch back.
 - Phone layout matters: rows stack, no mid-word breaks on player names or kickoffs.
 - Motion lives in `_nav.html` (`Motion` and the `m-*` keyframes). Lists stagger in on the first
- load only, never on live updates. Pop-ups open in 250ms from 0.95 and close in 150ms. Dropdowns
- open in 250ms. Moves (Rankings rows, odds bars, underlines) ease in-out. No bounce. Reduced
- motion turns all of it off. The dashboard's score flashes stay as they are.
+ load only, never on live updates. Pop-ups open in 250ms from 0.95, from the place you tapped,
+ and close in 150ms. The page behind a pop-up dims. Dropdowns open in 250ms. Light, Dark, the
+ bottom tabs, Show, Live, and Title or Playoffs pulse on tap. The selected tab icon blurs in.
+ A new rankings week, the short standings row, and a recap week wipe in. The week control, Show,
+ and rankings rows are 44px targets. Moves (Rankings rows, odds bars, underlines) ease in-out.
+ No bounce. Reduced motion turns all of it off. The dashboard's score flashes stay as they are.
 - "Currently playing" comes from the ESPN NFL scoreboard + Sleeper live flags —
   not ESPN fantasy's `game_played` heuristic. Overtime counts as playing until final.
 - If ESPN credentials fail, the dashboard shows an error banner — check cookies first.
@@ -70,6 +73,9 @@ Events, no page reloads. Private league. Phone-first UI.
   A finished week whose schedule total is still 0 uses that week's box score.
   Leave the calibration chart as the record of 2019–2025. Don't retune from it without
   refitting on the historical seasons.
+  The rankings row is the place, the team, and the title chance. Playoffs, Bye, Top 5, 6th,
+  and Sacko open in that row. A phone that has already shown the table keeps that copy up
+  while a new build computes. The empty crunch line is for a phone with no saved table.
 - Sacko % is losing the six-team losers' bracket (`bracket.losers_six`). Those games draw from
  their own random stream, so adding them left every other number exactly as it was.
 - Playoff odds: above 99% means a simulation missed. 100% means every one of the

@@ -926,6 +926,7 @@
             Motion.stagger(Array.prototype.filter.call(shown.querySelectorAll(".card"), function (card) {
                 return !card.parentElement.closest(".card");
             }));
+            Motion.wipe(shown);
         })();
         (function () {
             var form = document.querySelector(".week-pick");

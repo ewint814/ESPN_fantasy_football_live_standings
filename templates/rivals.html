@@ -697,6 +697,7 @@
                     </div>
                     <div id="boxArea"></div>`;
                 sheet.hidden = false;
+                if (window.Motion) Motion.origin(sheet.querySelector(".sheet"));
                 document.body.classList.add("sheet-open");
                 const area = document.getElementById("boxArea");
                 if (game.year < data.boxFrom) {

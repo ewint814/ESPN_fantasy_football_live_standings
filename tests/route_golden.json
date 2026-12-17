@@ -678,7 +678,7 @@
       "location": "",
       "method": "GET",
       "path": "/power",
-      "sha256": "18b85485f67a701f39559b47bb7738b4c68bbe0dbf045461195015eee3389a09",
+      "sha256": "79cc54bea3273e0e3cd1aa36fb22d8644f6cb74d604bab5e753def41870b2ac5",
       "status": 200,
       "vary": "",
       "www_authenticate": ""

@@ -559,9 +559,9 @@
         </div>
 
     <div class="container">
-        {% if not weeks %}
-        <p class="note">{{ message }}</p>
-        {% else %}
+        <p class="note" id="crunch"{% if weeks %} hidden{% endif %}>{{ message }}</p>
+        <p class="note" id="updating" hidden>These are the last rankings on this phone. The new numbers are still computing.</p>
+        <div id="power-root"{% if not weeks %} hidden{% endif %}>
         <div class="block">
             <div class="week-pick">
                 <label for="week">After week</label>
@@ -625,7 +625,7 @@
                 <p class="fine">{{ "{:,}".format(calibration|sum(attribute=2)) }} predictions, grouped by the model's playoff chance. A dot on the dashed line means that chance came true about as often as the model said. Below 50% they came true a bit more often, and from 60% to 90% a bit less. The gaps are a few points, and several groups are small, so this isn't enough to retune the model on.</p>
             </div>
         </details>
-        {% endif %}
+        </div>
     </div>
 
     <div class="sheet-back" id="sheet-back" hidden>
@@ -640,14 +640,27 @@
     </div>
 
     {% include "_version.html" %}
-    {% if weeks %}
     <script>
-        const WEEKS = {{ weeks|tojson }};
-        const LIVE = {{ live|tojson }};
+        const SERVER_WEEKS = {{ weeks|tojson }};
+        const CACHED = (function () {
+            if (SERVER_WEEKS && SERVER_WEEKS.length) return null;
+            try {
+                const saved = JSON.parse(localStorage.getItem('schmacked-power') || 'null');
+                if (saved && saved.weeks && saved.weeks.length) return saved;
+            } catch (e) {}
+            return null;
+        })();
+        const WEEKS = SERVER_WEEKS && SERVER_WEEKS.length ? SERVER_WEEKS : (CACHED ? CACHED.weeks : []);
+        const LIVE = {{ live|tojson }} || (CACHED && CACHED.live) || null;
         const CALIBRATION = {{ calibration|tojson }};
         const REGULAR = {{ regular|tojson }};
         const COLORS = ['#1565c0', '#c62828', '#2e7d32', '#ef6c00', '#6a1b9a', '#00838f', '#6d4c41', '#ad1457', '#283593', '#f57f17', '#455a64', '#558b2f'];
         const byWeek = new Map(WEEKS.map((w) => [w.week, w]));
+        if (WEEKS.length) {
+        document.getElementById('power-root').hidden = false;
+        const crunch = document.getElementById('crunch');
+        if (crunch) crunch.hidden = true;
+        if (CACHED) document.getElementById('updating').hidden = false;
         const latest = WEEKS[WEEKS.length - 1].week;
         const select = document.getElementById('week');
         let current = latest;
@@ -1253,7 +1266,15 @@
         render();
         if (window.Motion) Motion.stagger(document.getElementById('rows').children);
         renderCalibration();
+        try {
+            if (SERVER_WEEKS && SERVER_WEEKS.length) {
+                localStorage.setItem('schmacked-power', JSON.stringify({
+                    weeks: SERVER_WEEKS,
+                    live: {{ live|tojson }},
+                }));
+            }
+        } catch (e) {}
+        }
     </script>
-    {% endif %}
 </body>
 </html>

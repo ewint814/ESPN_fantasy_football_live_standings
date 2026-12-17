@@ -72,6 +72,8 @@ Events, no page reloads. Private league. Phone-first UI.
   A finished week whose schedule total is still 0 uses that week's box score.
   Leave the calibration chart as the record of 2019–2025. Don't retune from it without
   refitting on the historical seasons.
+  A phone that has already shown the table keeps that copy up while a new build computes.
+  The empty crunch line is for a phone with no saved table.
 - Sacko % is losing the six-team losers' bracket (`bracket.losers_six`). Those games draw from
  their own random stream, so adding them left every other number exactly as it was.
 - Playoff odds: above 99% means a simulation missed. 100% means every one of the

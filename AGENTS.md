@@ -47,6 +47,8 @@ Events, no page reloads. Private league. Phone-first UI.
  load only, never on live updates. Pop-ups open in 250ms from 0.95 and close in 150ms. Dropdowns
  open in 250ms. Moves (Rankings rows, odds bars, underlines) ease in-out. No bounce. Reduced
  motion turns all of it off. The dashboard's score flashes stay as they are.
+ Changed scores on the dashboard and odds on Rankings roll to the new number (`Motion.roll`, 600ms),
+ on top of the flash. The Light / Dark switch spreads the new colors out from the button in 500ms.
 - "Currently playing" comes from the ESPN NFL scoreboard + Sleeper live flags —
   not ESPN fantasy's `game_played` heuristic. Overtime counts as playing until final.
 - If ESPN credentials fail, the dashboard shows an error banner — check cookies first.

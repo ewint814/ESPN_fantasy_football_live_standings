@@ -725,8 +725,20 @@
 
         function renderRows() {
             const body = document.getElementById('rows');
-            if (window.Motion) Motion.flip(body, 'tr', (tr) => tr.dataset.team, buildRows);
-            else buildRows();
+            if (!window.Motion) {
+                buildRows();
+                return;
+            }
+            const cells = (tr) => tr.querySelectorAll('td.odds');
+            const was = new Map();
+            for (const tr of body.children) cells(tr).forEach((td, i) => was.set(tr.dataset.team + ':' + i, td.dataset.v));
+            Motion.flip(body, 'tr', (tr) => tr.dataset.team, buildRows);
+            for (const tr of body.children) {
+                cells(tr).forEach((td, i) => {
+                    const old = was.get(tr.dataset.team + ':' + i);
+                    if (old !== undefined) Motion.roll(td.firstChild, old);
+                });
+            }
         }
 
         function buildRows() {
@@ -755,9 +767,9 @@
                     record(row) + ' · ' + Math.round(row.points_for).toLocaleString('en-US') + ' PF'));
                 tr.appendChild(name);
                 for (const [field, settle] of COLUMNS) {
-                    const cell = el('td', { class: 'odds' + (field === 'title' ? ' title' : '') },
-                        pct(row[field], settle(row), field === 'playoffs' && row.playoffs_full,
-                            final && seedField(field)));
+                    const text = pct(row[field], settle(row), field === 'playoffs' && row.playoffs_full,
+                        final && seedField(field));
+                    const cell = el('td', { class: 'odds' + (field === 'title' ? ' title' : ''), 'data-v': text }, text);
                     const change = prev ? Math.round(row[field]) - Math.round(prev[field]) : 0;
                     cell.appendChild(arrow(change, field === 'sacko'));
                     tr.appendChild(cell);

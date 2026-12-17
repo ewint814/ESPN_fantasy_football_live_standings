@@ -43,6 +43,10 @@ Events, no page reloads. Private league. Phone-first UI.
   Each tab keeps its own choice for the visit. Don't put the tooltip or the
   two-button switch back.
 - Phone layout matters: rows stack, no mid-word breaks on player names or kickoffs.
+- Motion lives in `_nav.html` (`Motion` and the `m-*` keyframes). Lists stagger in on the first
+ load only, never on live updates. Pop-ups open in 250ms from 0.95 and close in 150ms. Dropdowns
+ open in 250ms. Moves (Rankings rows, odds bars, underlines) ease in-out. No bounce. Reduced
+ motion turns all of it off. The dashboard's score flashes stay as they are.
 - "Currently playing" comes from the ESPN NFL scoreboard + Sleeper live flags —
   not ESPN fantasy's `game_played` heuristic. Overtime counts as playing until final.
 - If ESPN credentials fail, the dashboard shows an error banner — check cookies first.

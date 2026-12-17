@@ -482,6 +482,10 @@
         }
         .record-detail li { margin-top: 3px; }
         .record-era { font-weight: 600; }
+        @media (prefers-reduced-motion: no-preference) {
+            .record-detail:not([hidden]) { animation: m-drop 250ms var(--m-out); }
+            .record-detail.m-closing { animation: m-fade-out 150ms var(--m-in) forwards; }
+        }
 
         .mark-more { margin-top: 6px; }
         .mark-more summary {
@@ -916,6 +920,14 @@
     </div>
     <script>
         (function () {
+            if (!window.Motion) return;
+            var shown = document.querySelector(".week-recap:not([hidden]), #season-recap:not([hidden])");
+            if (!shown) return;
+            Motion.stagger(Array.prototype.filter.call(shown.querySelectorAll(".card"), function (card) {
+                return !card.parentElement.closest(".card");
+            }));
+        })();
+        (function () {
             var form = document.querySelector(".week-pick");
             var select = document.getElementById("recap-week");
             var yearSelect = document.getElementById("recap-year");
@@ -1017,7 +1029,14 @@
                     var open = button.getAttribute("aria-expanded") === "true";
                     button.setAttribute("aria-expanded", open ? "false" : "true");
                     button.classList.toggle("is-on", !open);
-                    detail.hidden = open;
+                    if (!window.Motion) {
+                        detail.hidden = open;
+                    } else if (open) {
+                        Motion.hide(detail, function () { detail.hidden = true; });
+                    } else {
+                        Motion.unhide(detail);
+                        detail.hidden = false;
+                    }
                 });
             });
         })();

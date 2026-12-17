@@ -480,6 +480,14 @@
             border-radius: 3px;
         }
 
+        @media (prefers-reduced-motion: no-preference) {
+            .sheet-back:not([hidden]) { animation: m-fade 250ms var(--m-out); }
+            .sheet-back:not([hidden]) .sheet { animation: m-pop 250ms var(--m-out); transform-origin: bottom center; }
+            .sheet-back.m-closing { animation: m-fade-out 150ms var(--m-in) forwards; }
+            .sheet-back.m-closing .sheet { animation: m-pop-out 150ms var(--m-in) forwards; }
+            .meter .fill { animation: m-grow 320ms var(--m-move) both; }
+        }
+
         details.how summary {
             cursor: pointer;
             list-style: none;
@@ -716,6 +724,12 @@
         }
 
         function renderRows() {
+            const body = document.getElementById('rows');
+            if (window.Motion) Motion.flip(body, 'tr', (tr) => tr.dataset.team, buildRows);
+            else buildRows();
+        }
+
+        function buildRows() {
             const view = liveOn && LIVE ? LIVE : byWeek.get(current);
             document.getElementById('lead').textContent = liveOn && LIVE
                 ? 'Live projections for week ' + LIVE.week + '. The record is through the last finished week.'
@@ -728,7 +742,7 @@
             const final = !(liveOn && LIVE) && seedsFinal(current);
             for (const row of view.rows) {
                 const prev = prevView ? prevView.rows.find((r) => r.team === row.team) : null;
-                const tr = el('tr');
+                const tr = el('tr', { 'data-team': row.team });
                 if (row.playoffs_settled === 'out') tr.className = 'out';
                 const place = el('td', { class: 'left place' }, String(row.rank));
                 place.appendChild(arrow(current === 0 ? 0 : row.move));
@@ -932,6 +946,7 @@
                 fill.style.background = color;
                 fill.style.width = width + '%';
                 fill.style.left = value >= 0 ? '50%' : (50 - width) + '%';
+                fill.style.transformOrigin = value >= 0 ? 'left center' : 'right center';
                 bar.appendChild(fill);
                 step.appendChild(bar);
                 if (i === 1 && row.others) step.appendChild(otherGames(row, index, value));
@@ -1058,13 +1073,21 @@
                 }
                 body.appendChild(legend);
             }
-            document.getElementById('sheet-back').hidden = false;
+            const back = document.getElementById('sheet-back');
+            if (window.Motion) Motion.unhide(back);
+            back.hidden = false;
             document.body.style.overflow = 'hidden';
         }
 
         function closeSheet() {
-            document.getElementById('sheet-back').hidden = true;
-            document.body.style.overflow = '';
+            const back = document.getElementById('sheet-back');
+            if (back.hidden) return;
+            const done = () => {
+                back.hidden = true;
+                document.body.style.overflow = '';
+            };
+            if (window.Motion) Motion.hide(back, done);
+            else done();
         }
 
         function renderCalibration() {
@@ -1132,6 +1155,7 @@
         });
         renderSelect();
         render();
+        if (window.Motion) Motion.stagger(document.getElementById('rows').children);
         renderCalibration();
     </script>
     {% endif %}

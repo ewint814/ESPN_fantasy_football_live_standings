@@ -89,6 +89,7 @@
         <p class="note">{{ page.note }}{% if page.place %} · {{ page.place }}{% endif %}</p>
         {% endif %}
         <p class="meta">{{ page.career }} · {{ page.titles }} · {{ page.playoffs }}</p>
+        <p class="meta"><a class="more" href="/badges?p={{ page.person|urlencode }}">Badges</a></p>
         {% if page.finished %}<p class="note">{{ page.finished }}</p>{% endif %}
 
         {% if page.marks %}

@@ -239,6 +239,8 @@ def test_bottom_bar() -> bool:
         assert "nav-chip" not in full
         assert "What-if" in full
         assert "Head to head" in full
+        assert 'id="sheet-history"' in full and 'id="sheet-team"' in full
+        assert full.index("Moves") < full.index('id="sheet-team"')
         assert 'id="theme-dark"' in full
         print("  ✅ Bar, lists, and the Light / Dark switch render")
         return True

@@ -4,12 +4,12 @@
     '/power': 'rankings',
     '/picks': 'rankings',
     '/history': 'history',
-    '/team': 'history',
-    '/badges': 'history',
     '/rivals': 'history',
     '/moves': 'history',
     '/drafts': 'history',
     '/players': 'history',
+    '/team': 'team',
+    '/badges': 'team',
     '/byollm': 'export',
 } %}
 {% set group = pages.get(here, 'top') %}
@@ -66,7 +66,7 @@
         background: transparent;
         color: #8a8a8a;
         font-family: inherit;
-        font-size: 11px;
+        font-size: 10px;
         font-weight: 650;
         line-height: 1.1;
         text-decoration: none;
@@ -213,6 +213,10 @@
         <span class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v5l3 2"/></svg></span>
         History
     </a>
+    <a class="bar-item{% if group == 'team' %} is-on{% endif %}" href="/team" data-group="team" aria-expanded="false" aria-controls="sheet-team">
+        <span class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3"/><path d="M6 19c1.2-2.6 3.3-4 6-4s4.8 1.4 6 4"/></svg></span>
+        Team
+    </a>
     <a class="bar-item{% if group == 'export' %} is-on{% endif %}" href="/byollm"{% if here == '/byollm' %} aria-current="page"{% endif %}>
         <span class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v10M8 10l4 4 4-4"/><path d="M5 18h14"/></svg></span>
         Export
@@ -225,13 +229,15 @@
 </div>
 <div class="bar-sheet" id="sheet-history" data-group="history" hidden>
     <a href="/history"{% if here == '/history' %} aria-current="page"{% endif %}>History</a>
-    <a href="/team"{% if here == '/team' %} aria-current="page"{% endif %}>Team</a>
-    <a href="/badges"{% if here == '/badges' %} aria-current="page"{% endif %}>Badges</a>
     <a href="/history#h2h">Head to head</a>
     <a href="/rivals"{% if here == '/rivals' %} aria-current="page"{% endif %}>Rivals</a>
     <a href="/moves"{% if here == '/moves' %} aria-current="page"{% endif %}>Moves</a>
     <a href="/drafts"{% if here == '/drafts' %} aria-current="page"{% endif %}>Drafts</a>
     <a href="/players"{% if here == '/players' %} aria-current="page"{% endif %}>Players</a>
+</div>
+<div class="bar-sheet" id="sheet-team" data-group="team" hidden>
+    <a href="/team"{% if here == '/team' %} aria-current="page"{% endif %}>Team</a>
+    <a href="/badges"{% if here == '/badges' %} aria-current="page"{% endif %}>Badges</a>
 </div>
 <noscript>
     <div class="nav-fallback">
@@ -241,13 +247,13 @@
         <a href="/picks#what-if">What-if</a>
         <a href="/picks"{% if here == '/picks' %} aria-current="page"{% endif %}>Picks</a>
         <a href="/history"{% if here == '/history' %} aria-current="page"{% endif %}>History</a>
-        <a href="/team"{% if here == '/team' %} aria-current="page"{% endif %}>Team</a>
-        <a href="/badges"{% if here == '/badges' %} aria-current="page"{% endif %}>Badges</a>
         <a href="/history#h2h">Head to head</a>
         <a href="/rivals"{% if here == '/rivals' %} aria-current="page"{% endif %}>Rivals</a>
         <a href="/moves"{% if here == '/moves' %} aria-current="page"{% endif %}>Moves</a>
         <a href="/drafts"{% if here == '/drafts' %} aria-current="page"{% endif %}>Drafts</a>
         <a href="/players"{% if here == '/players' %} aria-current="page"{% endif %}>Players</a>
+        <a href="/team"{% if here == '/team' %} aria-current="page"{% endif %}>Team</a>
+        <a href="/badges"{% if here == '/badges' %} aria-current="page"{% endif %}>Badges</a>
         <a href="/byollm"{% if here == '/byollm' %} aria-current="page"{% endif %}>BYOLLM</a>
     </div>
 </noscript>

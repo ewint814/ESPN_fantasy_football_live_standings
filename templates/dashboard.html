@@ -611,6 +611,12 @@
                 flashes[team.team_name + '_proj'] = directionFlash(
                     team.projected_score, previousProjectedScores[team.team_name]
                 );
+                if (flashes[team.team_name]) {
+                    flashes[team.team_name + '_was'] = Number(previousLiveScores[team.team_name]).toFixed(1);
+                }
+                if (flashes[team.team_name + '_proj']) {
+                    flashes[team.team_name + '_proj_was'] = Number(previousProjectedScores[team.team_name]).toFixed(1);
+                }
                 previousLiveScores[team.team_name] = team.live_score;
                 previousProjectedScores[team.team_name] = team.projected_score;
             });
@@ -621,8 +627,21 @@
             const liveFlash = (flashes && flashes[team.team_name]) || '';
             const projFlash = (flashes && flashes[team.team_name + '_proj']) || '';
             const proj = Number(team.projected_score || 0).toFixed(1);
-            return `<div class="score-now ${liveFlash}">${Number(team.live_score).toFixed(1)}</div>` +
-                `<div class="live-proj ${projFlash}">proj ${proj}</div>`;
+            return `<div class="score-now ${liveFlash}"${wasAttr(flashes, team.team_name + '_was', '')}>${Number(team.live_score).toFixed(1)}</div>` +
+                `<div class="live-proj ${projFlash}"${wasAttr(flashes, team.team_name + '_proj_was', 'proj ')}>proj ${proj}</div>`;
+        }
+
+        function wasAttr(flashes, field, prefix) {
+            const was = flashes && flashes[field];
+            return was ? ` data-was="${prefix}${was}"` : '';
+        }
+
+        function rollScores() {
+            if (!window.Motion) return;
+            document.querySelectorAll('[data-was]').forEach((node) => {
+                Motion.roll(node.firstChild, node.getAttribute('data-was'));
+                node.removeAttribute('data-was');
+            });
         }
 
         function playerEntries(items) {
@@ -657,6 +676,7 @@
             const flashes = scoreFlashes(scores);
             updateCurrentStandings(scores, flashes);
             updateProjectedStandings(scores, flashes);
+            rollScores();
         }
 
         function updateCurrentStandings(scores, flashes) {
@@ -713,8 +733,8 @@
                 row.innerHTML = `
                     <td class="rank-cell">${team.projected_rank}</td>
                     <td class="team-cell">${team.team_name}</td>
-                    <td class="score-cell ${projFlash}">${team.projected_score.toFixed(1)}</td>
-                    <td class="current-score ${liveFlash}">${team.live_score.toFixed(1)}</td>
+                    <td class="score-cell ${projFlash}"${wasAttr(flashes, team.team_name + '_proj_was', '')}>${team.projected_score.toFixed(1)}</td>
+                    <td class="current-score ${liveFlash}"${wasAttr(flashes, team.team_name + '_was', '')}>${team.live_score.toFixed(1)}</td>
                     <td class="points-counts">${formatCounts(team)}</td>
                     <td class="players-cell" data-label="Currently playing">${currentlyPlayingHTML}</td>
                     <td class="players-cell" data-label="Yet to play">${yetToPlayHTML}</td>

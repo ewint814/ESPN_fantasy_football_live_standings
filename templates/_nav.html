@@ -176,6 +176,21 @@
         details.m-closing > :not(summary) { animation: m-fade-out 150ms var(--m-in) forwards; }
         .m-stagger { animation: m-rise 220ms var(--m-out) both; animation-delay: calc(var(--m-i, 0) * 40ms); }
     }
+    ::view-transition-old(root),
+    ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+    .m-digit { position: relative; display: inline-block; clip-path: inset(0); }
+    .m-digit > .m-hold { visibility: hidden; }
+    .m-strip {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 1000%;
+        display: flex;
+        flex-direction: column;
+        transition: transform 600ms var(--m-move);
+    }
+    .m-strip > span { flex: 1 1 0; display: flex; align-items: center; justify-content: center; }
 </style>
 <div class="theme-toggle" role="group" aria-label="Color">
     <button type="button" data-theme-set="light">Light</button>
@@ -293,7 +308,51 @@
             node.addEventListener("transitionend", function () { node.style.transition = ""; }, { once: true });
         });
     }
-    window.Motion = { reduce: reduce, hide: hide, unhide: unhide, stagger: stagger, flip: flip };
+    // Odometer: digits that changed roll from the old number to the new one, lined up from the
+    // right. The plain text comes back when the roll ends.
+    function roll(text, was) {
+        if (reduce() || !text || text.nodeType !== 3) return;
+        var now = text.data;
+        if (now === was || !/\d/.test(now)) return;
+        var old = String(was).slice(-now.length).padStart(now.length, " ");
+        var box = document.createElement("span");
+        var strips = [];
+        for (var i = 0; i < now.length; i++) {
+            var to = now[i];
+            if (!/\d/.test(to) || old[i] === to) {
+                box.appendChild(document.createTextNode(to));
+                continue;
+            }
+            var digit = document.createElement("span");
+            digit.className = "m-digit";
+            var hold = document.createElement("span");
+            hold.className = "m-hold";
+            hold.textContent = to;
+            digit.appendChild(hold);
+            var strip = document.createElement("span");
+            strip.className = "m-strip";
+            for (var n = 0; n < 10; n++) {
+                var cell = document.createElement("span");
+                cell.textContent = String(n);
+                strip.appendChild(cell);
+            }
+            var from = /\d/.test(old[i]) ? Number(old[i]) : 0;
+            strip.style.transition = "none";
+            strip.style.transform = "translateY(" + -from * 10 + "%)";
+            digit.appendChild(strip);
+            box.appendChild(digit);
+            strips.push([strip, Number(to)]);
+        }
+        if (!strips.length) return;
+        text.replaceWith(box);
+        box.getBoundingClientRect();
+        strips.forEach(function (pair) {
+            pair[0].style.transition = "";
+            pair[0].style.transform = "translateY(" + -pair[1] * 10 + "%)";
+        });
+        setTimeout(function () { box.replaceWith(document.createTextNode(now)); }, 650);
+    }
+    window.Motion = { reduce: reduce, hide: hide, unhide: unhide, stagger: stagger, flip: flip, roll: roll };
 
     var dialogProto = window.HTMLDialogElement && HTMLDialogElement.prototype;
     if (dialogProto && !dialogProto.mWrapped) {
@@ -343,9 +402,30 @@
         try { localStorage.setItem(key, theme); } catch (e) {}
         paintToggle();
     }
+    // The new colors spread out from the button in 500ms. Browsers without view transitions swap at once.
+    function wipeTheme(theme, button) {
+        if (reduce() || !document.startViewTransition || root.getAttribute("data-theme") === theme) {
+            applyTheme(theme);
+            return;
+        }
+        var box = button.getBoundingClientRect();
+        var x = box.left + box.width / 2;
+        var y = box.top + box.height / 2;
+        var far = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+        var swap = document.startViewTransition(function () { applyTheme(theme); });
+        swap.ready.then(function () {
+            root.animate({
+                clipPath: ["circle(0px at " + x + "px " + y + "px)", "circle(" + far + "px at " + x + "px " + y + "px)"],
+            }, {
+                duration: 500,
+                easing: "cubic-bezier(0.65, 0, 0.35, 1)",
+                pseudoElement: "::view-transition-new(root)",
+            });
+        }).catch(function () {});
+    }
     document.querySelectorAll("[data-theme-set]").forEach(function (button) {
         button.addEventListener("click", function () {
-            applyTheme(button.getAttribute("data-theme-set"));
+            wipeTheme(button.getAttribute("data-theme-set"), button);
         });
     });
     paintToggle();

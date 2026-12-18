@@ -125,8 +125,9 @@ Events, no page reloads. Private league. Phone-first UI.
   Each week card except the bench blunder has its place in the corner, like 68/204.
   Since 2011 is every regular-season week. Since 2018 is the other total.
   One sentence under the record line says what that place is counting: since 2011
-  or since 2018, the regular season or all time, and each week's winner or every
-  score. The three facts are underlined. A tap changes that fact. A tap on the
+  (the start of the league) or since 2018 (when lineups start), the regular season
+  or all time, and each week's winner or every score. The three facts are underlined.
+  A tap changes that fact, and the year note changes with it. A tap on the
   corner opens the list.
   The bench blunder week card shows the headline, the full gap. A tap opens every
   move in that best lineup. Season Blunders and Blunder points count every manager who left points

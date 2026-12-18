@@ -590,6 +590,7 @@ def test_rank_switches_render_next_to_since() -> None:
         )
     assert 'class="rank-sentence"' in page
     assert "Ranks count" in page and "since 2011" in page
+    assert "(the start of the league)" in page
     assert "the regular season" in page and "each week's winner" in page
     assert "Show since 2018" not in page and ">All time<" not in page
     assert 'data-every-all="1/2"' in page

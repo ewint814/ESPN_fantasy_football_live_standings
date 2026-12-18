@@ -590,7 +590,8 @@
             {% if ranks %}
             <p class="rank-sentence">
                 Ranks count
-                <button type="button" class="rank-fact rank-since">since 2011</button>,
+                <button type="button" class="rank-fact rank-since">since 2011</button>
+                <span class="rank-since-note">(the start of the league)</span>,
                 <button type="button" class="rank-fact rank-scope">the regular season</button>,
                 and
                 <button type="button" class="rank-fact rank-grain">each week's winner</button>.
@@ -1209,11 +1210,12 @@
         (function () {
             var dialog = document.getElementById("rank-list");
             var sinceBtns = document.querySelectorAll(".rank-since");
+            var sinceNotes = document.querySelectorAll(".rank-since-note");
             var scopeBtns = document.querySelectorAll(".rank-scope");
             var grainBtns = document.querySelectorAll(".rank-grain");
             var scroll = document.getElementById("rank-scroll");
             var status = document.getElementById("rank-status");
-            if (!dialog || !sinceBtns.length || !scopeBtns.length || !grainBtns.length || !scroll || !status) return;
+            if (!dialog || !sinceBtns.length || !sinceNotes.length || !scopeBtns.length || !grainBtns.length || !scroll || !status) return;
             var since = false;
             var playoffs = false;
             var every = false;
@@ -1235,6 +1237,7 @@
             }
             function paint() {
                 paintWords(sinceBtns, since ? "since 2018" : "since 2011");
+                paintWords(sinceNotes, since ? "(when lineups start)" : "(the start of the league)");
                 paintWords(scopeBtns, playoffs ? "all time" : "the regular season");
                 paintWords(grainBtns, every ? "every score" : "each week's winner");
                 document.querySelectorAll("button.rank").forEach(function (button) {

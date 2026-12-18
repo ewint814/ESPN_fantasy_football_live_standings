@@ -234,14 +234,26 @@
 
         .rank { font-size: 0.78em; white-space: nowrap; }
 
-        .rank-switch {
-            margin: 0 0 10px;
-            display: flex;
-            flex-wrap: wrap;
-            gap: 4px 16px;
+        .rank-sentence {
+            margin: 8px 0 2px;
+            color: #666;
+            font-size: 0.9em;
+            line-height: 1.35;
         }
 
-        .rank-switch[hidden] { display: none; }
+        .rank-fact {
+            display: inline;
+            border: 0;
+            background: none;
+            padding: 0;
+            color: inherit;
+            font: inherit;
+            line-height: inherit;
+            text-decoration: underline;
+            text-decoration-color: #999;
+            text-underline-offset: 2px;
+            cursor: pointer;
+        }
 
         dialog.rank-dialog {
             border: 1px solid #ddd;
@@ -542,13 +554,6 @@
         </form>
         <p class="note" id="recap-loading" hidden>Loading…</p>
         {% endif %}
-        {% if ranks %}
-        <p class="rank-switch" id="rank-switch"{% if season_on %} hidden{% endif %}>
-            <button type="button" id="rank-pool" class="rank-pool">Show since 2018</button>
-            <button type="button" id="rank-scope" class="rank-pool">All time</button>
-            <button type="button" id="rank-grain" class="rank-pool">Every score</button>
-        </p>
-        {% endif %}
         {% for item in recaps|default([]) %}
         <div class="week-recap" data-week="{{ item.week }}"{% if season_on or item.week != week %} hidden{% endif %}>
             {% if record_marks %}
@@ -558,6 +563,15 @@
                 <div class="big">{{ note.line }}</div>
             </div>
             {% endfor %}
+            {% endif %}
+            {% if ranks %}
+            <p class="rank-sentence">
+                Ranks count
+                <button type="button" class="rank-fact rank-since">since 2011</button>,
+                <button type="button" class="rank-fact rank-scope">the regular season</button>,
+                and
+                <button type="button" class="rank-fact rank-grain">each week's winner</button>.
+            </p>
             {% endif %}
             <div class="cards">
                 {% for card in item.cards %}
@@ -994,8 +1008,6 @@
                 });
                 var season = document.getElementById("season-recap");
                 if (season) season.hidden = !seasonOn;
-                var pool = document.getElementById("rank-switch");
-                if (pool) pool.hidden = seasonOn;
                 if (title) title.textContent = seasonOn ? "Season recap" : "Week " + value + " recap";
                 if (seasonOn) requestAnimationFrame(placeRecordLines);
             }
@@ -1170,12 +1182,12 @@
         })();
         (function () {
             var dialog = document.getElementById("rank-list");
-            var pool = document.getElementById("rank-pool");
-            var scopeBtn = document.getElementById("rank-scope");
-            var grainBtn = document.getElementById("rank-grain");
+            var sinceBtns = document.querySelectorAll(".rank-since");
+            var scopeBtns = document.querySelectorAll(".rank-scope");
+            var grainBtns = document.querySelectorAll(".rank-grain");
             var scroll = document.getElementById("rank-scroll");
             var status = document.getElementById("rank-status");
-            if (!dialog || !pool || !scopeBtn || !grainBtn || !scroll || !status) return;
+            if (!dialog || !sinceBtns.length || !scopeBtns.length || !grainBtns.length || !scroll || !status) return;
             var since = false;
             var playoffs = false;
             var every = false;
@@ -1192,10 +1204,13 @@
                 name += since ? "since" : "all";
                 return button.getAttribute(name) || "";
             }
+            function paintWords(nodes, text) {
+                nodes.forEach(function (el) { el.textContent = text; });
+            }
             function paint() {
-                pool.textContent = since ? "Show since 2011" : "Show since 2018";
-                scopeBtn.textContent = playoffs ? "Regular season" : "All time";
-                grainBtn.textContent = every ? "Each week" : "Every score";
+                paintWords(sinceBtns, since ? "since 2018" : "since 2011");
+                paintWords(scopeBtns, playoffs ? "all time" : "the regular season");
+                paintWords(grainBtns, every ? "every score" : "each week's winner");
                 document.querySelectorAll("button.rank").forEach(function (button) {
                     var text = textFor(button);
                     button.hidden = !text;
@@ -1326,17 +1341,23 @@
                     paintWindow();
                 });
             });
-            pool.addEventListener("click", function () {
-                since = !since;
-                paint();
+            sinceBtns.forEach(function (el) {
+                el.addEventListener("click", function () {
+                    since = !since;
+                    paint();
+                });
             });
-            scopeBtn.addEventListener("click", function () {
-                playoffs = !playoffs;
-                paint();
+            scopeBtns.forEach(function (el) {
+                el.addEventListener("click", function () {
+                    playoffs = !playoffs;
+                    paint();
+                });
             });
-            grainBtn.addEventListener("click", function () {
-                every = !every;
-                paint();
+            grainBtns.forEach(function (el) {
+                el.addEventListener("click", function () {
+                    every = !every;
+                    paint();
+                });
             });
             document.getElementById("rank-close").addEventListener("click", function () {
                 dialog.close();

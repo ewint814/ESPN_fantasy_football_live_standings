@@ -588,9 +588,10 @@ def test_rank_switches_render_next_to_since() -> None:
             ranks=ranks,
             message="",
         )
-    assert 'id="rank-pool"' in page and "Show since 2018" in page
-    assert 'id="rank-scope"' in page and ">All time<" in page
-    assert 'id="rank-grain"' in page and ">Every score<" in page
+    assert 'class="rank-sentence"' in page
+    assert "Ranks count" in page and "since 2011" in page
+    assert "the regular season" in page and "each week's winner" in page
+    assert "Show since 2018" not in page and ">All time<" not in page
     assert 'data-every-all="1/2"' in page
     assert 'data-playoff-all="1/1"' in page
     assert 'id="rank-boards"' not in page

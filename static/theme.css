@@ -127,6 +127,16 @@ html .rank-pool {
     text-decoration: underline;
 }
 
+html .rank-sentence { color: #bdbdbd; }
+
+html .rank-fact {
+    background: transparent;
+    color: inherit;
+    font-weight: 400;
+    text-decoration: underline;
+    text-decoration-color: #8a8a8a;
+}
+
 html .link-btn,
 html a.more,
 html .actions a {

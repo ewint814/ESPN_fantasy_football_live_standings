@@ -124,8 +124,10 @@ Events, no page reloads. Private league. Phone-first UI.
   Week 2 · 42.5 · Yossi. A chip stays on one line.
   Each week card except the bench blunder has its place in the corner, like 68/204.
   Since 2011 is every regular-season week. Since 2018 is the other total.
-  The control says Show since 2018 while Since 2011 is on, and Show since 2011 while
-  Since 2018 is on. A tap on the corner opens the list.
+  One sentence under the record line says what that place is counting: since 2011
+  or since 2018, the regular season or all time, and each week's winner or every
+  score. The three facts are underlined. A tap changes that fact. A tap on the
+  corner opens the list.
   The bench blunder card lists every move in that best lineup. The headline is the
   full gap. Season Blunders and Blunder points count every manager who left points
   that week. A saved week that only has the one card still counts that card until

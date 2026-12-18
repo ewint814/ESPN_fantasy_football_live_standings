@@ -628,6 +628,7 @@ def test_bench_blunder_card_is_two_rows() -> None:
             season_on=False,
             message="",
         )
+    assert '<details class="blunder-fold">' in page and "<details class=\"blunder-fold\" open" not in page
     assert "Tony Pollard" in page and "Derrick Henry" in page
     assert "left 16.2" in page and "left 10.3" in page
     assert "old sentence" not in page

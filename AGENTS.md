@@ -128,8 +128,8 @@ Events, no page reloads. Private league. Phone-first UI.
   or since 2018, the regular season or all time, and each week's winner or every
   score. The three facts are underlined. A tap changes that fact. A tap on the
   corner opens the list.
-  The bench blunder card lists every move in that best lineup. The headline is the
-  full gap. Season Blunders and Blunder points count every manager who left points
+  The bench blunder week card shows the headline, the full gap. A tap opens every
+  move in that best lineup. Season Blunders and Blunder points count every manager who left points
   that week. A saved week that only has the one card still counts that card until
   it is checked again. Commit a `recap_snapshot.json` that has every manager's moves
   (`blunders`), or the live counts stay short after each deploy.

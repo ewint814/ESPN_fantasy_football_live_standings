@@ -321,6 +321,29 @@
             white-space: pre-line;
         }
 
+        .blunder-fold summary {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            cursor: pointer;
+            list-style: none;
+        }
+        .blunder-fold summary::-webkit-details-marker { display: none; }
+        .blunder-fold summary::marker { content: ""; }
+        .blunder-fold .chevron {
+            width: 8px;
+            height: 8px;
+            border-right: 2px solid #888;
+            border-bottom: 2px solid #888;
+            transform: rotate(-45deg);
+            flex: 0 0 auto;
+        }
+        .blunder-fold[open] .chevron { transform: rotate(45deg); }
+        @media (prefers-reduced-motion: no-preference) {
+            .blunder-fold .chevron { transition: transform 250ms var(--m-move); }
+        }
+
         .blunder-move { margin-top: 10px; }
         .blunder-move:first-child { margin-top: 4px; }
 
@@ -585,11 +608,6 @@
                         {% endif %}
                         {% endif %}
                     </div>
-                    {% if card.label in ("Top score", "Low score", "Blowout", "Nail-biter") %}
-                    <button type="button" class="big week-raw" data-kind="{{ card.label }}" data-week="{{ item.week }}">{{ card.big }}</button>
-                    {% else %}
-                    <div class="big">{{ card.big }}</div>
-                    {% endif %}
                     {% set ns = namespace(blunder=none, rows=()) %}
                     {% if card.label == "Bench blunder" %}
                     {% for blunder in item.blunders %}
@@ -604,16 +622,24 @@
                     {% set ns.rows = card.parsed_moves() %}
                     {% endif %}
                     {% if ns.rows %}
-                    <div class="blunder-moves">
-                        {% for move in ns.rows %}
-                        <div class="blunder-move">
-                            <div class="blunder-row"><span>{{ move.bench }}</span><span>{{ "%.1f"|format(move.bench_points) }}</span></div>
-                            <div class="blunder-row sat"><span>{{ move.starter }}</span><span>{{ "%.1f"|format(move.starter_points) }}</span></div>
-                            <div class="blunder-left">left {{ "%.1f"|format(move.bench_points - move.starter_points) }}</div>
+                    <details class="blunder-fold">
+                        <summary class="big"><span>{{ card.big }}</span><span class="chevron" aria-hidden="true"></span></summary>
+                        <div class="blunder-moves">
+                            {% for move in ns.rows %}
+                            <div class="blunder-move">
+                                <div class="blunder-row"><span>{{ move.bench }}</span><span>{{ "%.1f"|format(move.bench_points) }}</span></div>
+                                <div class="blunder-row sat"><span>{{ move.starter }}</span><span>{{ "%.1f"|format(move.starter_points) }}</span></div>
+                                <div class="blunder-left">left {{ "%.1f"|format(move.bench_points - move.starter_points) }}</div>
+                            </div>
+                            {% endfor %}
                         </div>
-                        {% endfor %}
-                    </div>
+                    </details>
                     {% else %}
+                    {% if card.label in ("Top score", "Low score", "Blowout", "Nail-biter") %}
+                    <button type="button" class="big week-raw" data-kind="{{ card.label }}" data-week="{{ item.week }}">{{ card.big }}</button>
+                    {% else %}
+                    <div class="big">{{ card.big }}</div>
+                    {% endif %}
                     <div class="small">{{ card.small }}</div>
                     {% endif %}
                 </div>

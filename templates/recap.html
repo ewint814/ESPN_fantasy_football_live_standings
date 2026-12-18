@@ -234,14 +234,26 @@
 
         .rank { font-size: 0.78em; white-space: nowrap; }
 
-        .rank-switch {
-            margin: 0 0 10px;
-            display: flex;
-            flex-wrap: wrap;
-            gap: 4px 16px;
+        .rank-sentence {
+            margin: 8px 0 2px;
+            color: #666;
+            font-size: 0.9em;
+            line-height: 1.35;
         }
 
-        .rank-switch[hidden] { display: none; }
+        .rank-fact {
+            display: inline;
+            border: 0;
+            background: none;
+            padding: 0;
+            color: inherit;
+            font: inherit;
+            line-height: inherit;
+            text-decoration: underline;
+            text-decoration-color: #999;
+            text-underline-offset: 2px;
+            cursor: pointer;
+        }
 
         dialog.rank-dialog {
             border: 1px solid #ddd;
@@ -309,6 +321,29 @@
             white-space: pre-line;
         }
 
+        .blunder-fold summary {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            cursor: pointer;
+            list-style: none;
+        }
+        .blunder-fold summary::-webkit-details-marker { display: none; }
+        .blunder-fold summary::marker { content: ""; }
+        .blunder-fold .chevron {
+            width: 8px;
+            height: 8px;
+            border-right: 2px solid #888;
+            border-bottom: 2px solid #888;
+            transform: rotate(-45deg);
+            flex: 0 0 auto;
+        }
+        .blunder-fold[open] .chevron { transform: rotate(45deg); }
+        @media (prefers-reduced-motion: no-preference) {
+            .blunder-fold .chevron { transition: transform 250ms var(--m-move); }
+        }
+
         .blunder-move { margin-top: 10px; }
         .blunder-move:first-child { margin-top: 4px; }
 
@@ -365,6 +400,17 @@
         }
 
         .mark { margin-bottom: 8px; }
+
+        .record-menus {
+            display: flex;
+            gap: 8px;
+            margin: 4px 0 12px;
+        }
+
+        .record-menus select {
+            flex: 1 1 0;
+            min-width: 0;
+        }
 
         .record-switch {
             position: relative;
@@ -542,13 +588,6 @@
         </form>
         <p class="note" id="recap-loading" hidden>Loading…</p>
         {% endif %}
-        {% if ranks %}
-        <p class="rank-switch" id="rank-switch"{% if season_on %} hidden{% endif %}>
-            <button type="button" id="rank-pool" class="rank-pool">Show since 2018</button>
-            <button type="button" id="rank-scope" class="rank-pool">All time</button>
-            <button type="button" id="rank-grain" class="rank-pool">Every score</button>
-        </p>
-        {% endif %}
         {% for item in recaps|default([]) %}
         <div class="week-recap" data-week="{{ item.week }}"{% if season_on or item.week != week %} hidden{% endif %}>
             {% if record_marks %}
@@ -558,6 +597,16 @@
                 <div class="big">{{ note.line }}</div>
             </div>
             {% endfor %}
+            {% endif %}
+            {% if ranks %}
+            <p class="rank-sentence">
+                Ranks count
+                <button type="button" class="rank-fact rank-since">since 2011</button>
+                <span class="rank-since-note">(the start of the league)</span>,
+                <button type="button" class="rank-fact rank-scope">the regular season</button>,
+                and
+                <button type="button" class="rank-fact rank-grain">each week's winner</button>.
+            </p>
             {% endif %}
             <div class="cards">
                 {% for card in item.cards %}
@@ -571,11 +620,6 @@
                         {% endif %}
                         {% endif %}
                     </div>
-                    {% if card.label in ("Top score", "Low score", "Blowout", "Nail-biter") %}
-                    <button type="button" class="big week-raw" data-kind="{{ card.label }}" data-week="{{ item.week }}">{{ card.big }}</button>
-                    {% else %}
-                    <div class="big">{{ card.big }}</div>
-                    {% endif %}
                     {% set ns = namespace(blunder=none, rows=()) %}
                     {% if card.label == "Bench blunder" %}
                     {% for blunder in item.blunders %}
@@ -590,16 +634,24 @@
                     {% set ns.rows = card.parsed_moves() %}
                     {% endif %}
                     {% if ns.rows %}
-                    <div class="blunder-moves">
-                        {% for move in ns.rows %}
-                        <div class="blunder-move">
-                            <div class="blunder-row"><span>{{ move.bench }}</span><span>{{ "%.1f"|format(move.bench_points) }}</span></div>
-                            <div class="blunder-row sat"><span>{{ move.starter }}</span><span>{{ "%.1f"|format(move.starter_points) }}</span></div>
-                            <div class="blunder-left">left {{ "%.1f"|format(move.bench_points - move.starter_points) }}</div>
+                    <details class="blunder-fold">
+                        <summary class="big"><span>{{ card.big }}</span><span class="chevron" aria-hidden="true"></span></summary>
+                        <div class="blunder-moves">
+                            {% for move in ns.rows %}
+                            <div class="blunder-move">
+                                <div class="blunder-row"><span>{{ move.bench }}</span><span>{{ "%.1f"|format(move.bench_points) }}</span></div>
+                                <div class="blunder-row sat"><span>{{ move.starter }}</span><span>{{ "%.1f"|format(move.starter_points) }}</span></div>
+                                <div class="blunder-left">left {{ "%.1f"|format(move.bench_points - move.starter_points) }}</div>
+                            </div>
+                            {% endfor %}
                         </div>
-                        {% endfor %}
-                    </div>
+                    </details>
                     {% else %}
+                    {% if card.label in ("Top score", "Low score", "Blowout", "Nail-biter") %}
+                    <button type="button" class="big week-raw" data-kind="{{ card.label }}" data-week="{{ item.week }}">{{ card.big }}</button>
+                    {% else %}
+                    <div class="big">{{ card.big }}</div>
+                    {% endif %}
                     <div class="small">{{ card.small }}</div>
                     {% endif %}
                 </div>
@@ -646,9 +698,17 @@
         {% endif %}
         {% if season %}
         <div id="season-recap"{% if not season_on %} hidden{% endif %}>
-            <div class="record-switch" id="season-place" role="group" aria-label="Season recap">
-                <button type="button" class="record-view is-on" data-place="records" aria-pressed="true">Records</button>
-                <button type="button" class="record-view" data-place="blunders" aria-pressed="false">Blunders</button>
+            <div class="record-menus">
+                <select id="season-place" aria-label="Season recap">
+                    <option value="records" selected>Records</option>
+                    <option value="blunders">Blunders</option>
+                </select>
+                {% if record_marks and record_marks.marks %}
+                <select id="record-group" aria-label="Group records">
+                    <option value="person" selected>By person</option>
+                    <option value="week">By week</option>
+                </select>
+                {% endif %}
             </div>
             <div class="season-place" data-place="records">
             {% if record_marks and record_marks.marks %}
@@ -684,10 +744,6 @@
                 </div>
                 {% endfor %}
                 {% endmacro %}
-                <div class="record-switch" role="group" aria-label="Records">
-                    <button type="button" class="record-view is-on" data-view="person" aria-pressed="true">Person</button>
-                    <button type="button" class="record-view" data-view="week" aria-pressed="false">Week</button>
-                </div>
                 <div class="record-panel" data-view="person">
                     {% for title, groups in record_marks.person_bands() %}
                     <div class="record-band">
@@ -994,8 +1050,6 @@
                 });
                 var season = document.getElementById("season-recap");
                 if (season) season.hidden = !seasonOn;
-                var pool = document.getElementById("rank-switch");
-                if (pool) pool.hidden = seasonOn;
                 if (title) title.textContent = seasonOn ? "Season recap" : "Week " + value + " recap";
                 if (seasonOn) requestAnimationFrame(placeRecordLines);
             }
@@ -1042,26 +1096,15 @@
         }
         (function () {
             var root = document.getElementById("records");
-            if (!root) return;
-            var buttons = root.querySelectorAll(".record-view");
-            var panels = root.querySelectorAll(".record-panel");
+            var group = document.getElementById("record-group");
+            var panels = root ? root.querySelectorAll(".record-panel") : [];
             function show(view) {
-                buttons.forEach(function (button) {
-                    var on = button.getAttribute("data-view") === view;
-                    button.classList.toggle("is-on", on);
-                    button.setAttribute("aria-pressed", on ? "true" : "false");
-                });
                 panels.forEach(function (panel) {
                     panel.hidden = panel.getAttribute("data-view") !== view;
                 });
-                placeRecordLines();
             }
-            buttons.forEach(function (button) {
-                button.addEventListener("click", function () {
-                    show(button.getAttribute("data-view"));
-                });
-            });
-            placeRecordLines();
+            if (group) group.addEventListener("change", function () { show(group.value); });
+            if (!root) return;
             root.querySelectorAll("button.record-name").forEach(function (button) {
                 button.addEventListener("click", function () {
                     var item = button.closest(".record-item");
@@ -1106,17 +1149,13 @@
             window.addEventListener("resize", placeRecordLines);
         })();
         (function () {
-            var root = document.getElementById("season-place");
-            if (!root) return;
-            var buttons = root.querySelectorAll(".record-view");
+            var placeSelect = document.getElementById("season-place");
+            if (!placeSelect) return;
             var panels = document.querySelectorAll(".season-place");
+            var group = document.getElementById("record-group");
             var staggered = false;
             function show(place) {
-                buttons.forEach(function (button) {
-                    var on = button.getAttribute("data-place") === place;
-                    button.classList.toggle("is-on", on);
-                    button.setAttribute("aria-pressed", on ? "true" : "false");
-                });
+                if (group) group.hidden = place !== "records";
                 panels.forEach(function (panel) {
                     panel.hidden = panel.getAttribute("data-place") !== place;
                 });
@@ -1129,11 +1168,7 @@
                 }
                 placeRecordLines();
             }
-            buttons.forEach(function (button) {
-                button.addEventListener("click", function () {
-                    show(button.getAttribute("data-place"));
-                });
-            });
+            placeSelect.addEventListener("change", function () { show(placeSelect.value); });
         })();
         (function () {
             var season = document.getElementById("season-recap");
@@ -1170,12 +1205,13 @@
         })();
         (function () {
             var dialog = document.getElementById("rank-list");
-            var pool = document.getElementById("rank-pool");
-            var scopeBtn = document.getElementById("rank-scope");
-            var grainBtn = document.getElementById("rank-grain");
+            var sinceBtns = document.querySelectorAll(".rank-since");
+            var sinceNotes = document.querySelectorAll(".rank-since-note");
+            var scopeBtns = document.querySelectorAll(".rank-scope");
+            var grainBtns = document.querySelectorAll(".rank-grain");
             var scroll = document.getElementById("rank-scroll");
             var status = document.getElementById("rank-status");
-            if (!dialog || !pool || !scopeBtn || !grainBtn || !scroll || !status) return;
+            if (!dialog || !sinceBtns.length || !sinceNotes.length || !scopeBtns.length || !grainBtns.length || !scroll || !status) return;
             var since = false;
             var playoffs = false;
             var every = false;
@@ -1192,10 +1228,14 @@
                 name += since ? "since" : "all";
                 return button.getAttribute(name) || "";
             }
+            function paintWords(nodes, text) {
+                nodes.forEach(function (el) { el.textContent = text; });
+            }
             function paint() {
-                pool.textContent = since ? "Show since 2011" : "Show since 2018";
-                scopeBtn.textContent = playoffs ? "Regular season" : "All time";
-                grainBtn.textContent = every ? "Each week" : "Every score";
+                paintWords(sinceBtns, since ? "since 2018" : "since 2011");
+                paintWords(sinceNotes, since ? "(when lineups start)" : "(the start of the league)");
+                paintWords(scopeBtns, playoffs ? "all time" : "the regular season");
+                paintWords(grainBtns, every ? "every score" : "each week's winner");
                 document.querySelectorAll("button.rank").forEach(function (button) {
                     var text = textFor(button);
                     button.hidden = !text;
@@ -1326,17 +1366,23 @@
                     paintWindow();
                 });
             });
-            pool.addEventListener("click", function () {
-                since = !since;
-                paint();
+            sinceBtns.forEach(function (el) {
+                el.addEventListener("click", function () {
+                    since = !since;
+                    paint();
+                });
             });
-            scopeBtn.addEventListener("click", function () {
-                playoffs = !playoffs;
-                paint();
+            scopeBtns.forEach(function (el) {
+                el.addEventListener("click", function () {
+                    playoffs = !playoffs;
+                    paint();
+                });
             });
-            grainBtn.addEventListener("click", function () {
-                every = !every;
-                paint();
+            grainBtns.forEach(function (el) {
+                el.addEventListener("click", function () {
+                    every = !every;
+                    paint();
+                });
             });
             document.getElementById("rank-close").addEventListener("click", function () {
                 dialog.close();

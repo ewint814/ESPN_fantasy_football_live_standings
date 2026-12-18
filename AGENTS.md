@@ -74,6 +74,12 @@ Events, no page reloads. Private league. Phone-first UI.
   refitting on the historical seasons.
   A phone that has already shown the table keeps that copy up while a new build computes.
   The empty crunch line is for a phone with no saved table.
+  Finished weeks are saved in `power_snapshot.json` and loaded on boot. A deploy reuses a
+  saved week. The latest finished week is computed again when the week, the picks, the
+  rest-of-season projections, or a started week change. The live table still runs every
+  30 minutes. A corrected score rebuilds that week and every week after it. Commit the
+  file the running site wrote so the next deploy keeps it. The file stores the published
+  tenths of a percent.
 - Sacko % is losing the six-team losers' bracket (`bracket.losers_six`). Those games draw from
  their own random stream, so adding them left every other number exactly as it was.
 - Playoff odds: above 99% means a simulation missed. 100% means every one of the
@@ -98,8 +104,10 @@ Events, no page reloads. Private league. Phone-first UI.
   the old mark. Don't title a record "best since 2021". A playoff game is its own
   line. Don't add a "someone could score 200" line; that is true every week.
   A week card still says Record broken, Close, or Record watch. The season list does not.
-  It is Person or Week. The underlined word is the one on. Light mode uses the
-  site link blue (`#1565c0`). Dark mode uses white (`#f2f2f2`), same as the other links.
+  Two menus share one row. One is Records or Blunders. The other is By person or
+  By week, and it hides on Blunders. High score, Low score, and Player of the week
+  keep the underlined word. Light mode uses the site link blue (`#1565c0`).
+  Dark mode uses white (`#f2f2f2`), same as the other links.
   Records come first, then Close. A tie sits with the records. A chase that is still open
   sits with Close. Each person, and each week, is its own block, the name on a bar.
   The bold line is the record. The result sits under it. A one-week mark sits on that week.
@@ -119,10 +127,13 @@ Events, no page reloads. Private league. Phone-first UI.
   Week 2 · 42.5 · Yossi. A chip stays on one line.
   Each week card except the bench blunder has its place in the corner, like 68/204.
   Since 2011 is every regular-season week. Since 2018 is the other total.
-  The control says Show since 2018 while Since 2011 is on, and Show since 2011 while
-  Since 2018 is on. A tap on the corner opens the list.
-  The bench blunder card lists every move in that best lineup. The headline is the
-  full gap. Season Blunders and Blunder points count every manager who left points
+  One sentence under the record line says what that place is counting: since 2011
+  (the start of the league) or since 2018 (when lineups start), the regular season
+  or all time, and each week's winner or every score. The three facts are underlined.
+  A tap changes that fact, and the year note changes with it. A tap on the
+  corner opens the list.
+  The bench blunder week card shows the headline, the full gap. A tap opens every
+  move in that best lineup. Season Blunders and Blunder points count every manager who left points
   that week. A saved week that only has the one card still counts that card until
   it is checked again. Commit a `recap_snapshot.json` that has every manager's moves
   (`blunders`), or the live counts stay short after each deploy.

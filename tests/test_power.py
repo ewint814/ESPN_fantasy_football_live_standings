@@ -31,15 +31,20 @@ from power_rankings import (
     _sacko,
     best_opponent,
     build,
+    capture_snapshot,
+    dump_power,
     league_average,
     live_view,
     load_placeholders,
+    load_power,
     model,
     open_pick_weeks,
     records,
+    reusable_weeks,
     season_from_league,
     settle,
     simulate,
+    snapshot_current,
     to_json,
     what_if,
 )
@@ -425,6 +430,44 @@ def test_picks_show_up_when_espn_changes_the_placeholder() -> None:
     )
 
 
+def test_power_snapshot_reuses_unchanged_weeks() -> None:
+    state = season(3)
+    views = build(state, runs=40, exact=False)
+    snap = capture_snapshot(state, views)
+    assert snapshot_current(snap, state)
+    text = dump_power(snap)
+    loaded = load_power(text)
+    assert dump_power(loaded) == text
+    assert snapshot_current(loaded, state)
+    assert to_json(loaded.views) == to_json(views)
+    # A corrected score rebuilds that week and every week after it.
+    corrected = replace(
+        state, scores=(state.scores[0], {**state.scores[1], 1: 0.0}, state.scores[2])
+    )
+    assert set(reusable_weeks(loaded, corrected)) == {0, 1}
+    # Picks, rest-of-season projections, and a started week rebuild only the latest week.
+    picked = replace(state, picked=frozenset({14}))
+    rested = replace(state, rest={6: dict.fromkeys(TEAMS, 110.0)})
+    started = replace(state, set_weeks=4)
+    for changed in (picked, rested, started):
+        assert set(reusable_weeks(loaded, changed)) == {0, 1, 2}
+        assert not snapshot_current(loaded, changed)
+    # A new finished week rebuilds the week that used to be the latest.
+    newer = replace(state, scores=state.scores + ({team: 100.0 for team in TEAMS},))
+    assert set(reusable_weeks(loaded, newer)) == {0, 1, 2}
+    renamed = replace(state, people={**state.people, 1: "Renamed"})
+    kept = reusable_weeks(loaded, renamed)
+    assert snapshot_current(loaded, renamed)
+    assert next(row for row in kept[3].rows if row.team == 1).person == "Renamed"
+    assert reusable_weeks(loaded, replace(state, league_average=90.0)) == {}
+    assert reusable_weeks(loaded, replace(state, year=2020)) == {}
+    try:
+        load_power("{")
+    except ValueError:
+        return
+    raise AssertionError("bad snapshot")
+
+
 def test_power_page() -> None:
     from fantasy_tracker_realtime import FantasyTracker
     from visit_log import VisitLog
@@ -520,6 +563,7 @@ def main() -> None:
     test_season_from_espn()
     test_a_blank_schedule_week_uses_the_box_score()
     test_picks_show_up_when_espn_changes_the_placeholder()
+    test_power_snapshot_reuses_unchanged_weeks()
     test_power_page()
     print("power ok")
 

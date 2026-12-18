@@ -376,7 +376,9 @@ def test_season_picker_sits_above_the_latest_week() -> None:
     assert "Top scorer" in records and "Blunder points" not in records
     assert "Blunder points" in blunders and "Top scorer" not in blunders
     assert 'data-place="blunders" hidden' in page
-    assert ">Records</button>" in page and ">Blunders</button>" in page
+    assert '<select id="season-place"' in page
+    assert ">Records</option>" in page and ">Blunders</option>" in page
+    assert ">Records</button>" not in page
     assert "largest margin" not in page
     assert 'data-type="num"' in page
     assert "Week's biggest blowout" in page
@@ -588,9 +590,11 @@ def test_rank_switches_render_next_to_since() -> None:
             ranks=ranks,
             message="",
         )
-    assert 'id="rank-pool"' in page and "Show since 2018" in page
-    assert 'id="rank-scope"' in page and ">All time<" in page
-    assert 'id="rank-grain"' in page and ">Every score<" in page
+    assert 'class="rank-sentence"' in page
+    assert "Ranks count" in page and "since 2011" in page
+    assert "(the start of the league)" in page
+    assert "the regular season" in page and "each week's winner" in page
+    assert "Show since 2018" not in page and ">All time<" not in page
     assert 'data-every-all="1/2"' in page
     assert 'data-playoff-all="1/1"' in page
     assert 'id="rank-boards"' not in page
@@ -627,6 +631,7 @@ def test_bench_blunder_card_is_two_rows() -> None:
             season_on=False,
             message="",
         )
+    assert '<details class="blunder-fold">' in page and "<details class=\"blunder-fold\" open" not in page
     assert "Tony Pollard" in page and "Derrick Henry" in page
     assert "left 16.2" in page and "left 10.3" in page
     assert "old sentence" not in page

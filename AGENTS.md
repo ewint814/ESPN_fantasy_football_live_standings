@@ -78,7 +78,8 @@ Events, no page reloads. Private league. Phone-first UI.
   saved week. The latest finished week is computed again when the week, the picks, the
   rest-of-season projections, or a started week change. The live table still runs every
   30 minutes. A corrected score rebuilds that week and every week after it. Commit the
-  file the running site wrote so the next deploy keeps it.
+  file the running site wrote so the next deploy keeps it. The file stores the published
+  tenths of a percent.
 - Sacko % is losing the six-team losers' bracket (`bracket.losers_six`). Those games draw from
  their own random stream, so adding them left every other number exactly as it was.
 - Playoff odds: above 99% means a simulation missed. 100% means every one of the

@@ -103,8 +103,10 @@ Events, no page reloads. Private league. Phone-first UI.
   the old mark. Don't title a record "best since 2021". A playoff game is its own
   line. Don't add a "someone could score 200" line; that is true every week.
   A week card still says Record broken, Close, or Record watch. The season list does not.
-  It is Person or Week. The underlined word is the one on. Light mode uses the
-  site link blue (`#1565c0`). Dark mode uses white (`#f2f2f2`), same as the other links.
+  Two menus share one row. One is Records or Blunders. The other is By person or
+  By week, and it hides on Blunders. High score, Low score, and Player of the week
+  keep the underlined word. Light mode uses the site link blue (`#1565c0`).
+  Dark mode uses white (`#f2f2f2`), same as the other links.
   Records come first, then Close. A tie sits with the records. A chase that is still open
   sits with Close. Each person, and each week, is its own block, the name on a bar.
   The bold line is the record. The result sits under it. A one-week mark sits on that week.

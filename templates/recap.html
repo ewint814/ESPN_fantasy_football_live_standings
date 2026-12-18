@@ -401,6 +401,17 @@
 
         .mark { margin-bottom: 8px; }
 
+        .record-menus {
+            display: flex;
+            gap: 8px;
+            margin: 4px 0 12px;
+        }
+
+        .record-menus select {
+            flex: 1 1 0;
+            min-width: 0;
+        }
+
         .record-switch {
             position: relative;
             display: flex;
@@ -687,9 +698,17 @@
         {% endif %}
         {% if season %}
         <div id="season-recap"{% if not season_on %} hidden{% endif %}>
-            <div class="record-switch" id="season-place" role="group" aria-label="Season recap">
-                <button type="button" class="record-view is-on" data-place="records" aria-pressed="true">Records</button>
-                <button type="button" class="record-view" data-place="blunders" aria-pressed="false">Blunders</button>
+            <div class="record-menus">
+                <select id="season-place" aria-label="Season recap">
+                    <option value="records" selected>Records</option>
+                    <option value="blunders">Blunders</option>
+                </select>
+                {% if record_marks and record_marks.marks %}
+                <select id="record-group" aria-label="Group records">
+                    <option value="person" selected>By person</option>
+                    <option value="week">By week</option>
+                </select>
+                {% endif %}
             </div>
             <div class="season-place" data-place="records">
             {% if record_marks and record_marks.marks %}
@@ -725,10 +744,6 @@
                 </div>
                 {% endfor %}
                 {% endmacro %}
-                <div class="record-switch" role="group" aria-label="Records">
-                    <button type="button" class="record-view is-on" data-view="person" aria-pressed="true">Person</button>
-                    <button type="button" class="record-view" data-view="week" aria-pressed="false">Week</button>
-                </div>
                 <div class="record-panel" data-view="person">
                     {% for title, groups in record_marks.person_bands() %}
                     <div class="record-band">
@@ -1081,26 +1096,15 @@
         }
         (function () {
             var root = document.getElementById("records");
-            if (!root) return;
-            var buttons = root.querySelectorAll(".record-view");
-            var panels = root.querySelectorAll(".record-panel");
+            var group = document.getElementById("record-group");
+            var panels = root ? root.querySelectorAll(".record-panel") : [];
             function show(view) {
-                buttons.forEach(function (button) {
-                    var on = button.getAttribute("data-view") === view;
-                    button.classList.toggle("is-on", on);
-                    button.setAttribute("aria-pressed", on ? "true" : "false");
-                });
                 panels.forEach(function (panel) {
                     panel.hidden = panel.getAttribute("data-view") !== view;
                 });
-                placeRecordLines();
             }
-            buttons.forEach(function (button) {
-                button.addEventListener("click", function () {
-                    show(button.getAttribute("data-view"));
-                });
-            });
-            placeRecordLines();
+            if (group) group.addEventListener("change", function () { show(group.value); });
+            if (!root) return;
             root.querySelectorAll("button.record-name").forEach(function (button) {
                 button.addEventListener("click", function () {
                     var item = button.closest(".record-item");
@@ -1145,17 +1149,13 @@
             window.addEventListener("resize", placeRecordLines);
         })();
         (function () {
-            var root = document.getElementById("season-place");
-            if (!root) return;
-            var buttons = root.querySelectorAll(".record-view");
+            var placeSelect = document.getElementById("season-place");
+            if (!placeSelect) return;
             var panels = document.querySelectorAll(".season-place");
+            var group = document.getElementById("record-group");
             var staggered = false;
             function show(place) {
-                buttons.forEach(function (button) {
-                    var on = button.getAttribute("data-place") === place;
-                    button.classList.toggle("is-on", on);
-                    button.setAttribute("aria-pressed", on ? "true" : "false");
-                });
+                if (group) group.hidden = place !== "records";
                 panels.forEach(function (panel) {
                     panel.hidden = panel.getAttribute("data-place") !== place;
                 });
@@ -1168,11 +1168,7 @@
                 }
                 placeRecordLines();
             }
-            buttons.forEach(function (button) {
-                button.addEventListener("click", function () {
-                    show(button.getAttribute("data-place"));
-                });
-            });
+            placeSelect.addEventListener("change", function () { show(placeSelect.value); });
         })();
         (function () {
             var season = document.getElementById("season-recap");

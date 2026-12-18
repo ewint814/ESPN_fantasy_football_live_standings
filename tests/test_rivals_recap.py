@@ -376,7 +376,9 @@ def test_season_picker_sits_above_the_latest_week() -> None:
     assert "Top scorer" in records and "Blunder points" not in records
     assert "Blunder points" in blunders and "Top scorer" not in blunders
     assert 'data-place="blunders" hidden' in page
-    assert ">Records</button>" in page and ">Blunders</button>" in page
+    assert '<select id="season-place"' in page
+    assert ">Records</option>" in page and ">Blunders</option>" in page
+    assert ">Records</button>" not in page
     assert "largest margin" not in page
     assert 'data-type="num"' in page
     assert "Week's biggest blowout" in page

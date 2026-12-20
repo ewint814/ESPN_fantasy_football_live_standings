@@ -132,6 +132,15 @@ class Chaos:
 
 
 @dataclass(frozen=True)
+class FirstPick:
+    """Odds if ``team`` picked before anyone else this week."""
+
+    team: int
+    baseline: Odds
+    options: tuple[Option, ...]
+
+
+@dataclass(frozen=True)
 class PickBoard:
     week: int
     order: tuple[int, ...]
@@ -558,6 +567,75 @@ def pick_board(
         chaos=_chaos(state, shape, order, made, picker, draws) if chaos and on_clock else None,
         compare=side_by_side,
     )
+
+
+def first_pick_board(
+    state: PickState,
+    team: int,
+    settings: Settings | None = None,
+    runs: int = SIMULATIONS,
+    seed: int = 12,
+) -> FirstPick:
+    """What each opponent would do to ``team`` if that team picked first.
+
+    The baseline is the week filled in the usual pick order, with nobody's pick locked.
+    Each option locks ``team`` against that opponent, then the real pick order fills the rest.
+    """
+    settings = settings or Settings()
+    picker = settings.picker
+    order = pick_order(state.week, state.standings)
+    shape = curves(state, settings.source)
+    draws = _draws(state, runs, seed)
+    baseline_pairs = _week_pairs(state, shape, order, (), picker, draws)
+    baseline = _league(_simulate(state, shape, baseline_pairs, picker, draws))[team]
+    options: list[Option] = []
+    for opponent in (other.team_id for other in state.teams if other.team_id != team):
+        chosen = ((team, opponent),)
+        pairs = _week_pairs(state, shape, order, chosen, picker, draws)
+        league = _league(_simulate(state, shape, pairs, picker, draws))
+        win = _win_chance(shape.means[state.week], shape.spread, team, opponent)
+        options.append(Option(opponent, win, league[team], alive_count(league)))
+    options.sort(
+        key=lambda option: (
+            -round(option.odds.goal(settings.goal) * 100),
+            -round(option.odds.playoffs * 100),
+            -option.win,
+        )
+    )
+    return FirstPick(team, baseline, tuple(options))
+
+
+def why_pick(
+    opponent: str,
+    opponent_proj: float,
+    my_proj: float,
+    win: float,
+    goal: str,
+    before: float,
+    after: float,
+    easiest: str,
+    easiest_win: float,
+) -> str:
+    """One short reason for a pick, from this week's projected scores."""
+    gap = opponent_proj - my_proj
+    if abs(gap) < 0.05:
+        gap_text = "the same projected score as you"
+    elif gap > 0:
+        gap_text = f"{gap:.1f} above your {my_proj:.1f}"
+    else:
+        gap_text = f"{abs(gap):.1f} below your {my_proj:.1f}"
+    change = (after - before) * 100
+    if abs(change) < 0.5:
+        move = f"{goal} stays about {after * 100:.0f}%."
+    else:
+        move = f"{goal} goes from {before * 100:.0f}% to {after * 100:.0f}%."
+    text = (
+        f"{opponent} is projected for {opponent_proj:.1f}, {gap_text}. "
+        f"That game is a {win * 100:.0f}% chance to win. {move}"
+    )
+    if easiest != opponent:
+        text += f" The easiest win left is {easiest}, at {easiest_win * 100:.0f}%."
+    return text
 
 
 def parse_made(text: str) -> tuple[tuple[int, int], ...]:

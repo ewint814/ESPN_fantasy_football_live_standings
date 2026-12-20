@@ -633,7 +633,7 @@
       "location": "",
       "method": "GET",
       "path": "/picks",
-      "sha256": "ef99e7174830866eb50ff635d431a88d5cb5e0985b9baff97f1c25ff21f9b62d",
+      "sha256": "ec346cfb97434bf5fe0bae581756ce7264bedc327f4984622eb16083cfe3a922",
       "status": 200,
       "vary": "",
       "www_authenticate": ""
@@ -648,7 +648,7 @@
       "location": "",
       "method": "GET",
       "path": "/picks?use=espn",
-      "sha256": "ef99e7174830866eb50ff635d431a88d5cb5e0985b9baff97f1c25ff21f9b62d",
+      "sha256": "ec346cfb97434bf5fe0bae581756ce7264bedc327f4984622eb16083cfe3a922",
       "status": 200,
       "vary": "",
       "www_authenticate": ""
@@ -663,7 +663,7 @@
       "location": "",
       "method": "GET",
       "path": "/picks?made=1-2&src=proj&others=chalk&goal=title&chaos=1&view=compare",
-      "sha256": "ef99e7174830866eb50ff635d431a88d5cb5e0985b9baff97f1c25ff21f9b62d",
+      "sha256": "ec346cfb97434bf5fe0bae581756ce7264bedc327f4984622eb16083cfe3a922",
       "status": 200,
       "vary": "",
       "www_authenticate": ""

@@ -67,6 +67,9 @@ Events, no page reloads. Private league. Phone-first UI.
   week. Don't move the bars without him.
 - Power rankings (`power_rankings.py`): the published table uses `SIMULATIONS` (20,000).
   The what-if button on the picks page (`/picks#what-if`) uses `WHAT_IF_RUNS` (4,000).
+  The picks page opens on who you are and what you are going for. The best pick is the
+  one that helps that goal, with this week's projected score and a short reason. Score
+  sources, chaos, the full odds table, and the what-if sit under More.
   Best opponent uses `BEST_RUNS` (2,000)
   per opponent. More draws steady the tenths of a percent. They do not change the model.
   A finished week whose schedule total is still 0 uses that week's box score.

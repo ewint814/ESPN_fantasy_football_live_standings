@@ -287,6 +287,26 @@
             display: none;
         }
 
+        .why { margin: 8px 0 10px; }
+        .next-pick { display: flex; gap: 8px; align-items: center; margin: 8px 0 4px; }
+        .next-pick select {
+            flex: 1;
+            font: inherit;
+            padding: 8px 10px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            background: white;
+            color: #333;
+        }
+        .next-pick button {
+            font: inherit;
+            font-weight: 600;
+            padding: 8px 14px;
+            border-radius: 6px;
+            border: 1px solid #333;
+            background: #333;
+            color: white;
+        }
         .card.pad { padding: 12px 14px; }
         .fine { color: #777; font-size: 0.82em; margin-top: 8px; }
         .pick-row {
@@ -364,13 +384,21 @@
         {% else %}
 
         <p class="note">
-            {% if board.week == 12 %}Week 12: first place picks first, then down the standings.
-            {% elif board.week == 13 %}Week 13: last place picks first, then up the standings.
-            {% else %}Week 14: middle out, 6th, 7th, 5th, 8th, and so on.{% endif %}
+            {% if board.week == 12 %}Week 12: first place picks first.
+            {% elif board.week == 13 %}Week 13: last place picks first.
+            {% else %}Week 14: middle of the standings picks first.{% endif %}
             Anyone already taken is skipped.
         </p>
 
-        <div class="controls" aria-label="Settings">
+        <div class="controls" aria-label="Who you are">
+            <div class="control">
+                <span class="control-label">Who you are</span>
+                <div class="chips">
+                    {% for team_id in standings %}
+                    <a class="chip" href="{{ link(who=team_id|string, first='') }}"{% if viewing == team_id %} aria-current="true"{% endif %}>{{ teams[team_id].person }}</a>
+                    {% endfor %}
+                </div>
+            </div>
             <div class="control">
                 <span class="control-label">Going for</span>
                 <div class="chips">
@@ -379,117 +407,194 @@
                     {% endfor %}
                 </div>
             </div>
-            <div class="control">
-                <span class="control-label">Scores from</span>
-                <div class="chips">
-                    {% for key, label in sources.items() %}
-                    <a class="chip" href="{{ link(src=key) }}"{% if board.settings.source == key %} aria-current="true"{% endif %}>{{ label }}</a>
-                    {% endfor %}
-                </div>
-            </div>
-            <div class="control">
-                <span class="control-label">Others pick</span>
-                <div class="chips">
-                    {% for key, label in pickers.items() %}
-                    <a class="chip" href="{{ link(others=key) }}"{% if board.settings.picker == key %} aria-current="true"{% endif %}>{{ label }}</a>
-                    {% endfor %}
-                </div>
-            </div>
         </div>
 
         {% set goal_label = goals[board.settings.goal] %}
         {% if board.locked %}
         <p class="note"><strong>Week {{ board.week }} has started</strong>, so these are ESPN's matchups and odds as the games go.</p>
-        {% include "_what_if.html" %}
+        {% elif viewing and viewing in taken and board.on_clock != viewing %}
+        <p class="note"><strong>{{ teams[viewing].person }} is already in a game</strong>, so there is no pick left for {{ teams[viewing].person }}.</p>
+        {% elif viewing and board.on_clock and board.on_clock != viewing %}
+        {% set clock = teams[board.on_clock] %}
+        <section class="block" aria-label="Next pick">
+            <div class="card clock">
+                <div class="clock-label">Next pick · week {{ board.week }}</div>
+                <div class="clock-name">{{ clock.person }}</div>
+                <div class="sub">Enter that pick, then {{ teams[viewing].person }}'s board comes up.</div>
+            </div>
+            <form class="next-pick" method="get" action="/picks">
+                {% if board.made %}<input type="hidden" name="made" value="{{ made_text(board.made) }}">{% endif %}
+                {% if who %}<input type="hidden" name="who" value="{{ who }}">{% endif %}
+                {% if board.settings.source != "espn" %}<input type="hidden" name="src" value="{{ board.settings.source }}">{% endif %}
+                {% if board.settings.picker != "weakest" %}<input type="hidden" name="others" value="{{ board.settings.picker }}">{% endif %}
+                {% if board.settings.goal != "playoffs" %}<input type="hidden" name="goal" value="{{ board.settings.goal }}">{% endif %}
+                <select name="next" aria-label="{{ clock.person }} picked">
+                    {% for team_id in standings %}
+                    {% if team_id != board.on_clock and team_id not in taken %}
+                    <option value="{{ team_id }}">{{ teams[team_id].person }}</option>
+                    {% endif %}
+                    {% endfor %}
+                </select>
+                <button type="submit">Enter pick</button>
+            </form>
+        </section>
         {% elif board.on_clock %}
         {% set clock = teams[board.on_clock] %}
+        {% set now = board.league[board.on_clock].goal(board.settings.goal) %}
         <section class="block" aria-label="On the clock">
             <div class="card clock">
-                <div class="clock-label">On the clock · week {{ board.week }}</div>
+                <div class="clock-label">Your pick · week {{ board.week }}</div>
                 <div class="clock-name">{{ clock.person }}</div>
-                <div class="sub">{{ clock.name }} · {{ record(clock) }} · {{ "{:,.1f}".format(clock.points_for) }} pts</div>
+                <div class="sub">{{ record(clock) }} · {{ "{:,.1f}".format(clock.points_for) }} pts · {{ goal_label }} {{ pct(now) }} · projected {{ "%.1f"|format(means[board.on_clock]) }}</div>
             </div>
+            {% if why %}<p class="note why">{{ why }}</p>{% endif %}
+            <div class="card">
+                <table class="table" id="options">
+                    <thead>
+                        <tr>
+                            <th class="left">Pick</th>
+                            <th>Proj</th>
+                            <th title="Chance of winning the game this week">Win</th>
+                            <th class="goal-col">{{ goal_label }}</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for option in board.options %}
+                        {% set foe = teams[option.opponent] %}
+                        {% set change = (option.odds.goal(board.settings.goal) - now) * 100 %}
+                        <tr{% if loop.first %} class="best"{% endif %}>
+                            <td class="left name">{{ foe.person }}</td>
+                            <td>{{ "%.1f"|format(means[option.opponent]) }}</td>
+                            <td>{{ pct(option.win) }}</td>
+                            <td class="goal-col"><strong>{{ pct(option.odds.goal(board.settings.goal)) }}</strong><span class="sub">{% if change >= 0.5 %}+{% elif change <= -0.5 %}−{% endif %}{% if change >= 0.5 or change <= -0.5 %}{{ "%.0f"|format(change|abs) }}{% else %}0{% endif %}</span></td>
+                            <td><a class="pick-btn" href="{{ link(made=made_text(board.made + ((board.on_clock, option.opponent),)), first='') }}">Pick</a></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <p class="note" style="margin-top:6px">Best {{ goal_label }} first. Proj is this week's projected score. Pick only plays it out here.</p>
+        </section>
+        {% endif %}
+
+        {% if board.made and not board.locked %}
+        <section class="block" aria-label="Picks already made">
+            <h2>Picks already made</h2>
+            <div class="card">
+                <ol class="order">
+                    {% for picker, opponent in board.made %}
+                    <li><span class="who">{{ teams[picker].person }}</span><span class="what">picked {{ teams[opponent].person }}</span></li>
+                    {% endfor %}
+                </ol>
+            </div>
+            <div class="actions">
+                <a href="{{ link(made=made_text(board.made[:-1]), chaos='', first='') }}">Undo last pick</a>
+                <a href="{{ link(made='', chaos='', first='') }}">Start over</a>
+            </div>
+        </section>
+        {% endif %}
+
+        {% if viewing and not board.locked %}
+        <details class="more"{% if first %} open{% endif %}>
+            <summary>If {{ teams[viewing].person }} had the first pick</summary>
+            {% if first %}
+            {% if first_why %}<p class="note why">{{ first_why }}</p>{% endif %}
+            <div class="card">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th class="left">Pick</th>
+                            <th>Proj</th>
+                            <th>Win</th>
+                            <th class="goal-col">{{ goal_label }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for option in first.options %}
+                        <tr{% if loop.first %} class="best"{% endif %}>
+                            <td class="left name">{{ teams[option.opponent].person }}</td>
+                            <td>{{ "%.1f"|format(means[option.opponent]) }}</td>
+                            <td>{{ pct(option.win) }}</td>
+                            <td class="goal-col">{{ pct(option.odds.goal(board.settings.goal)) }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p class="note">This plays the week as if {{ teams[viewing].person }} picked before anyone else.</p>
+            <div class="actions"><a href="{{ link(first='1') }}">Show the first-pick board</a></div>
+            {% endif %}
+        </details>
+        {% endif %}
+
+        <details class="more" id="more"{% if board.compare or board.chaos %} open{% endif %}>
+            <summary>More</summary>
+            <div class="controls" aria-label="Settings">
+                <div class="control">
+                    <span class="control-label">Scores from</span>
+                    <div class="chips">
+                        {% for key, label in sources.items() %}
+                        <a class="chip" href="{{ link(src=key) }}"{% if board.settings.source == key %} aria-current="true"{% endif %}>{{ label }}</a>
+                        {% endfor %}
+                    </div>
+                </div>
+                <div class="control">
+                    <span class="control-label">Others pick</span>
+                    <div class="chips">
+                        {% for key, label in pickers.items() %}
+                        <a class="chip" href="{{ link(others=key) }}"{% if board.settings.picker == key %} aria-current="true"{% endif %}>{{ label }}</a>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            {% if board.on_clock and not board.locked %}
             <div class="chips">
                 <a class="chip" href="{{ link(view='') }}"{% if not board.compare %} aria-current="true"{% endif %}>Odds</a>
                 <a class="chip" href="{{ link(view='compare') }}"{% if board.compare %} aria-current="true"{% endif %}>Compare score sources</a>
             </div>
+            {% if board.compare %}
             <div class="card">
-                {% if board.compare %}
                 <table class="table" id="compare">
                     <thead>
                         <tr>
                             <th class="left">Pick</th>
                             {% for key, label in sources.items() %}<th>{{ label }}</th>{% endfor %}
-                            <th></th>
                         </tr>
                     </thead>
                     <tbody>
                         {% for option in board.options %}
                         {% set foe = teams[option.opponent] %}
                         <tr>
-                            <td class="left name">{{ foe.person }}<span class="sub">{{ record(foe) }}</span></td>
+                            <td class="left name">{{ foe.person }}</td>
                             {% for key in sources %}
                             <td{% if key == board.settings.source %} class="picked-col"{% endif %}>{{ pct(board.compare[option.opponent][key]) }}</td>
                             {% endfor %}
-                            <td><a class="pick-btn" href="{{ link(made=made_text(board.made + ((board.on_clock, option.opponent),))) }}">Pick</a></td>
                         </tr>
                         {% endfor %}
                     </tbody>
                 </table>
-                {% else %}
-                <table class="table" id="options">
-                    <thead>
-                        <tr>
-                            <th class="left">Pick</th>
-                            <th title="Chance of winning the game this week">Win</th>
-                            <th class="goal-col">{{ goal_label }}</th>
-                            {% if board.settings.goal != "playoffs" %}<th title="Chance of any playoff seed">Playoffs</th>{% endif %}
-                            <th title="Teams left with at least a 1% playoff chance">Alive</th>
-                            <th></th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for option in board.options %}
-                        {% set foe = teams[option.opponent] %}
-                        <tr{% if loop.first %} class="best"{% endif %}>
-                            <td class="left name">{{ foe.person }}<span class="sub">{{ record(foe) }}</span></td>
-                            <td>{{ pct(option.win) }}</td>
-                            <td class="goal-col"><strong>{{ pct(option.odds.goal(board.settings.goal)) }}</strong></td>
-                            {% if board.settings.goal != "playoffs" %}<td>{{ pct(option.odds.playoffs) }}</td>{% endif %}
-                            <td>{{ option.alive }}</td>
-                            <td><a class="pick-btn" href="{{ link(made=made_text(board.made + ((board.on_clock, option.opponent),))) }}">Pick</a></td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-                {% endif %}
             </div>
-            <p class="note" style="margin-top:6px">
-                {% if board.compare %}{{ clock.person }}'s {{ goal_label }} odds for each pick under every score source, with others picking "{{ pickers[board.settings.picker] }}".
-                {% else %}Best {{ goal_label }} odds first. Alive is how many teams keep a playoff chance after that pick.{% endif %}
-                Tapping Pick only plays it out here; the commissioner still enters the real picks in ESPN.
-            </p>
-        </section>
-        {% include "_what_if.html" %}
-
-        <section class="block" aria-label="Most chaos">
-            <h2>Most chaos</h2>
-            {% if board.chaos %}
-            <div class="card">
-                <ol class="order">
-                    {% for picker, opponent in board.chaos.picks %}
-                    <li><span class="who">{{ teams[picker].person }}</span><span class="what">picks {{ teams[opponent].person }}</span></li>
-                    {% endfor %}
-                </ol>
-            </div>
-            <p class="note" style="margin-top:6px"><strong>{{ board.chaos.alive }} of {{ teams|length }} teams</strong> keep a playoff chance this way, against {{ board.alive }} with the picks as guessed below.</p>
-            <div class="actions"><a href="{{ link(made=made_text(board.made + board.chaos.picks), chaos='') }}">Play these picks</a></div>
-            {% else %}
-            <p class="note">The rest of this week's picks that leave the most teams with a playoff chance (at least 1%), then the most toss-ups.</p>
-            <div class="actions"><a href="{{ link(chaos='1') }}">Find the most chaotic picks</a></div>
             {% endif %}
-        </section>
-        {% endif %}
+            <section class="block" aria-label="Most chaos">
+                <h2>Most chaos</h2>
+                {% if board.chaos %}
+                <div class="card">
+                    <ol class="order">
+                        {% for picker, opponent in board.chaos.picks %}
+                        <li><span class="who">{{ teams[picker].person }}</span><span class="what">picks {{ teams[opponent].person }}</span></li>
+                        {% endfor %}
+                    </ol>
+                </div>
+                <p class="note" style="margin-top:6px"><strong>{{ board.chaos.alive }} of {{ teams|length }} teams</strong> keep a playoff chance this way, against {{ board.alive }} with the picks as guessed below.</p>
+                <div class="actions"><a href="{{ link(made=made_text(board.made + board.chaos.picks), chaos='') }}">Play these picks</a></div>
+                {% else %}
+                <p class="note">The rest of this week's picks that leave the most teams with a playoff chance (at least 1%), then the most toss-ups.</p>
+                <div class="actions"><a href="{{ link(chaos='1') }}">Find the most chaotic picks</a></div>
+                {% endif %}
+            </section>
+            {% endif %}
 
         <section class="block" aria-label="Pick order">
             <h2>Week {{ board.week }} pick order</h2>
@@ -564,6 +669,7 @@
             <p class="note" style="margin-top:6px">{{ board.alive }} of {{ teams|length }} teams have at least a 1% playoff chance.</p>
         </section>
 
+        {% include "_what_if.html" %}
         <details class="more">
             <summary>How the odds work</summary>
             <ul class="note">
@@ -577,9 +683,7 @@
                 <li>Odds are rounded and can move by about a point between refreshes.</li>
             </ul>
         </details>
-        {% if board and not board.locked and not board.on_clock %}
-        {% include "_what_if.html" %}
-        {% endif %}
+        </details>
         {% endif %}
     </div>
     <div class="working" id="working" hidden>Running the numbers…</div>
@@ -588,6 +692,10 @@
             a.addEventListener("click", () => { document.getElementById("working").hidden = false; });
         });
         window.addEventListener("pageshow", () => { document.getElementById("working").hidden = true; });
+        if (location.hash === "#what-if") {
+            const more = document.getElementById("more");
+            if (more) more.open = true;
+        }
     </script>
     {% if what_if %}
     <script>

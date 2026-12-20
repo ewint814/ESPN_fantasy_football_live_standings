@@ -31,10 +31,15 @@ from pick_odds import (
     SIMULATIONS,
     SOURCES,
     Settings,
+    curves,
+    first_pick_board,
     made_from_pairs,
     made_text,
+    on_the_clock,
     parse_made,
     pick_order,
+    valid_made,
+    why_pick,
 )
 from power_rankings import (
     BEST_RUNS,
@@ -461,6 +466,13 @@ def register_season(app: Flask, tracker: Any) -> None:
             made = made_from_pairs(order, state.espn_pairs)
         else:
             made = parse_made(request.args.get("made", ""))
+        made = valid_made(order, made)
+        nxt = request.args.get("next", "")
+        if nxt.isdigit():
+            clock = on_the_clock(order, made)
+            opponent = int(nxt)
+            if clock is not None and opponent != clock:
+                made = valid_made(order, made + ((clock, opponent),))
         settings = Settings.read(
             request.args.get("src", ""),
             request.args.get("others", ""),
@@ -469,6 +481,16 @@ def register_season(app: Flask, tracker: Any) -> None:
         chaos = request.args.get("chaos") == "1"
         compare = request.args.get("view") == "compare"
         board = tracker._pick_board(state, made, settings, chaos, compare)
+        teams = {team.team_id: team for team in state.teams}
+        who_raw = request.args.get("who", "")
+        who = int(who_raw) if who_raw.isdigit() and int(who_raw) in teams else None
+        viewing = who if who is not None else board.on_clock
+        taken = {team for pair in board.made for team in pair}
+        show_first = request.args.get("first") == "1" and viewing is not None and not board.locked
+        first = (
+            first_pick_board(state, viewing, settings) if show_first and viewing is not None else None
+        )
+        means = curves(state, settings.source).means[state.week]
         current = {
             "made": made_text(board.made),
             "src": settings.source,
@@ -476,16 +498,55 @@ def register_season(app: Flask, tracker: Any) -> None:
             "goal": settings.goal,
             "chaos": "1" if chaos else "",
             "view": "compare" if compare else "",
+            "who": str(who) if who is not None else "",
+            "first": "1" if show_first else "",
         }
 
         def link(**changes: str) -> str:
             query = {key: value for key, value in {**current, **changes}.items() if value}
             return "/picks?" + urlencode(query) if query else "/picks"
 
+        goal_label = GOALS[settings.goal]
+        why = ""
+        first_why = ""
+        if first is not None and first.options and viewing is not None:
+            best_first = first.options[0]
+            easiest_first = max(first.options, key=lambda option: option.win)
+            first_why = why_pick(
+                teams[best_first.opponent].person,
+                means[best_first.opponent],
+                means[viewing],
+                best_first.win,
+                goal_label,
+                first.baseline.goal(settings.goal),
+                best_first.odds.goal(settings.goal),
+                teams[easiest_first.opponent].person,
+                easiest_first.win,
+            )
+        if (
+            viewing is not None
+            and board.on_clock == viewing
+            and board.options
+            and not board.locked
+        ):
+            best = board.options[0]
+            easiest = max(board.options, key=lambda option: option.win)
+            why = why_pick(
+                teams[best.opponent].person,
+                means[best.opponent],
+                means[viewing],
+                best.win,
+                goal_label,
+                board.league[viewing].goal(settings.goal),
+                best.odds.goal(settings.goal),
+                teams[easiest.opponent].person,
+                easiest.win,
+            )
+
         return render_template(
             "picks.html",
             board=board,
-            teams={team.team_id: team for team in state.teams},
+            teams=teams,
             standings=state.standings,
             made_text=made_text,
             link=link,
@@ -494,6 +555,13 @@ def register_season(app: Flask, tracker: Any) -> None:
             goals=GOALS,
             runs=SIMULATIONS,
             what_if=_what_if_payload(tracker),
+            who=who,
+            viewing=viewing,
+            taken=taken,
+            means=means,
+            first=first,
+            why=why,
+            first_why=first_why,
         )
 
     @app.route("/power")

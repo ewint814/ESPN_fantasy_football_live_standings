@@ -15,6 +15,7 @@ from pick_odds import (
     _fill_weakest,
     _play,
     curves,
+    first_pick_board,
     lineup_projection,
     made_from_pairs,
     made_text,
@@ -24,6 +25,7 @@ from pick_odds import (
     pick_order,
     seeds,
     valid_made,
+    why_pick,
 )
 
 STANDINGS = tuple(range(1, 13))
@@ -164,6 +166,18 @@ def test_lineup_projection_skips_byes_and_injuries() -> None:
     assert lineup_projection(players, slots, 12, this_week=False) == 30 + 15 + 12 + 10
 
 
+def test_first_pick_and_why() -> None:
+    state = league()
+    board = first_pick_board(state, 5, runs=40)
+    assert board.team == 5
+    assert len(board.options) == 11
+    assert {option.opponent for option in board.options} == set(range(1, 13)) - {5}
+    text = why_pick("Joe", 127.7, 127.5, 0.499, "Bye", 0.236, 0.358, "Eli", 0.736)
+    assert "Joe is projected for 127.7" in text
+    assert "Bye goes from 24% to 36%" in text
+    assert "easiest win left is Eli" in text
+
+
 def test_every_picker_chaos_and_compare() -> None:
     state = league()
     for picker in ("weakest", "random", "smart"):
@@ -189,6 +203,7 @@ def main() -> None:
     test_started_week_uses_espn_matchups()
     test_settings_and_sources()
     test_lineup_projection_skips_byes_and_injuries()
+    test_first_pick_and_why()
     test_every_picker_chaos_and_compare()
     print("picks ok")
 

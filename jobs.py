@@ -6,6 +6,8 @@ from the class. Each loop still runs on that same object.
 
 from __future__ import annotations
 
+import ctypes
+import gc
 import json
 import logging
 import os
@@ -39,6 +41,21 @@ from pick_odds import Settings
 from power_rankings import PowerSnapshot, dump_power, load_power
 
 logger = logging.getLogger(__name__)
+
+
+def release_memory() -> None:
+    """Give back memory ESPN downloads have finished using.
+
+    Python frees those objects, and the process can keep the empty space.
+    On this Linux host that space is returned to the system.
+    """
+    gc.collect()
+    try:
+        trim = ctypes.CDLL("libc.so.6").malloc_trim
+    except (OSError, AttributeError):
+        return
+    trim(0)
+
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 SNAPSHOT_FILE = "history_snapshot.json"
@@ -136,6 +153,7 @@ def load_history_then_moves(tracker: Any) -> None:
     threading.Thread(target=tracker._power_loop, daemon=True).start()
     fill_history_from_espn(tracker)
     load_espn_moves(tracker)
+    release_memory()
     while True:
         time.sleep(MOVES_REFRESH_SECONDS)
         load_moves_year(tracker, tracker.nfl_year)
@@ -181,6 +199,7 @@ def players_loop(tracker: Any) -> None:
             logger.warning("ESPN players failed: %s", exc)
         finally:
             tracker.players_loading = False
+            release_memory()
         time.sleep(MOVES_REFRESH_SECONDS)
 
 
@@ -208,11 +227,15 @@ def _warm_once(tracker: Any) -> None:
 
 def warm_loop(tracker: Any) -> None:
     """Build the slow views in the background so the first click doesn't wait for them."""
+    booted = False
     while True:
         try:
             _warm_once(tracker)
         except Exception as exc:
             logger.warning("Warm-up failed: %s", exc)
+        if not booted:
+            release_memory()
+            booted = True
         time.sleep(WARM_SECONDS)
 
 

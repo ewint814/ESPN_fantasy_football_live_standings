@@ -16,6 +16,7 @@ from typing import Any
 import pytz
 
 from constants import NON_STARTER_SLOTS
+from league_rules import fifth_place_week
 from league_stats import SeasonRecord
 
 BOX_SCORE_FIRST_YEAR = 2019
@@ -45,6 +46,8 @@ def rivals_json(records: dict[int, SeasonRecord]) -> str:
             for team in record.teams
         }
         for game in record.games:
+            if fifth_place_week(game.label):
+                continue
             games.append(
                 [
                     year,
@@ -215,6 +218,8 @@ def matchup_weeks(
     else:
         regular = int(getattr(settings, "reg_season_count", 0) or 0)
         candidates = [periods[key] for key in sorted(periods, key=int) if int(key) > regular]
+    if "(2 weeks)" in label:
+        return _two_week_boxes(candidates, box_scores, pair, team_a)
     seen = 0
     for weeks in candidates:
         if not weeks:
@@ -232,6 +237,35 @@ def matchup_weeks(
                 out.append(box_week(box, week, team_a))
         return out
     return []
+
+
+def _two_week_boxes(
+    candidates: list[list[int]],
+    box_scores: Callable[[int], list[Any]],
+    pair: set[int],
+    team_a: int,
+) -> list[BoxWeek]:
+    """Both scoring weeks of a two-week game, even when ESPN stores them apart."""
+    if any(len(group) > 1 for group in candidates):
+        for weeks in candidates:
+            if len(weeks) < 2 or _find(box_scores(weeks[0]), pair) is None:
+                continue
+            out: list[BoxWeek] = []
+            for week in weeks:
+                box = _find(box_scores(week), pair)
+                if box is not None:
+                    out.append(box_week(box, week, team_a))
+            return out
+    weeks = sorted({week for group in candidates for week in group})
+    found: list[BoxWeek] = []
+    for week in weeks:
+        box = _find(box_scores(week), pair)
+        if box is None:
+            if found:
+                break
+            continue
+        found.append(box_week(box, week, team_a))
+    return found
 
 
 def weeks_to_dict(weeks: list[BoxWeek]) -> dict[str, Any]:

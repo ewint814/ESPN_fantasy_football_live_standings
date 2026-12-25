@@ -13677,6 +13677,22 @@
      "label": "3rd place"
     },
     {
+     "away": 6,
+     "away_score": 97.76,
+     "home": 3,
+     "home_score": 88.58,
+     "kind": "winners",
+     "label": "5th place week 16"
+    },
+    {
+     "away": 6,
+     "away_score": 79.86,
+     "home": 3,
+     "home_score": 72.66,
+     "kind": "winners",
+     "label": "5th place week 17"
+    },
+    {
      "away": 3,
      "away_score": 161.24,
      "home": 6,
@@ -15463,6 +15479,22 @@
     },
     {
      "away": 11,
+     "away_score": 103.0,
+     "home": 3,
+     "home_score": 95.56,
+     "kind": "winners",
+     "label": "5th place week 16"
+    },
+    {
+     "away": 11,
+     "away_score": 66.5,
+     "home": 3,
+     "home_score": 132.22,
+     "kind": "winners",
+     "label": "5th place week 17"
+    },
+    {
+     "away": 11,
      "away_score": 169.5,
      "home": 3,
      "home_score": 227.78,
@@ -17237,6 +17269,22 @@
      "home_score": 106.94,
      "kind": "winners",
      "label": "3rd place"
+    },
+    {
+     "away": 4,
+     "away_score": 142.3,
+     "home": 2,
+     "home_score": 99.02,
+     "kind": "winners",
+     "label": "5th place week 16"
+    },
+    {
+     "away": 4,
+     "away_score": 96.8,
+     "home": 2,
+     "home_score": 127.6,
+     "kind": "winners",
+     "label": "5th place week 17"
     },
     {
      "away": 2,
@@ -19024,6 +19072,22 @@
      "label": "3rd place"
     },
     {
+     "away": 7,
+     "away_score": 117.18,
+     "home": 5,
+     "home_score": 121.9,
+     "kind": "winners",
+     "label": "5th place week 16"
+    },
+    {
+     "away": 7,
+     "away_score": 148.28,
+     "home": 5,
+     "home_score": 96.6,
+     "kind": "winners",
+     "label": "5th place week 17"
+    },
+    {
      "away": 5,
      "away_score": 218.5,
      "home": 7,
@@ -20807,6 +20871,22 @@
      "home_score": 122.08,
      "kind": "winners",
      "label": "3rd place"
+    },
+    {
+     "away": 12,
+     "away_score": 83.86,
+     "home": 4,
+     "home_score": 89.34,
+     "kind": "winners",
+     "label": "5th place week 16"
+    },
+    {
+     "away": 12,
+     "away_score": 130.38,
+     "home": 4,
+     "home_score": 127.72,
+     "kind": "winners",
+     "label": "5th place week 17"
     },
     {
      "away": 12,

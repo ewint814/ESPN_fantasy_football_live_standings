@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from league_history import SHEET_ORDER, Season, ordinal
-from league_rules import rules_for
+from league_rules import fifth_place_week, rules_for
 from league_stats import SeasonRecord, weekly_extremes
 
 TIER_NAMES: tuple[str, ...] = ("Locked", "Bronze", "Silver", "Gold", "Platinum")
@@ -334,7 +334,7 @@ def badge_board(records: Mapping[int, SeasonRecord], seasons: tuple[Season, ...]
             size.setdefault(year, len(record.teams))
         for game in record.games:
             home, away = people.get(game.home), people.get(game.away)
-            if not home or not away:
+            if not home or not away or fifth_place_week(game.label):
                 continue
             pairs = (
                 (home, away, game.home_score, game.away_score),

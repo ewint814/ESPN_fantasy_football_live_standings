@@ -162,6 +162,8 @@ use it instead of hard-coding years.
 - 2011 playoff rounds are two weeks added together.
 - 2023 on: a second weekly game, the top-half game (top half of scores win). Bracket reseeds
   after the first playoff week.
+- 2021 on: the two first-round playoff losers play a two-week matchup over the last
+  two weeks. The higher total is 5th, the lower is 6th.
 - 2025 on: seeds 1–5 by record (points for breaks ties), 6 seed is the most points among
   the rest (the points spot).
 - 2025 on: weeks 12–14 are pick-your-opponent weeks; see `pick_odds.py` for the pick orders.

@@ -113,6 +113,19 @@ def test_two_week_game_reads_both_weeks_with_team_a_on_the_left() -> None:
     assert out[0].bench[0].b.name == "D"
     assert 13 not in asked
     assert matchup_weeks(settings, boxes, "losers", "Sacko", 7, 8) == []
+    split = SimpleNamespace(
+        reg_season_count=14,
+        matchup_periods={"15": [15], "16": [16], "17": [17]},
+    )
+    split_weeks = {
+        16: [box(5, 6, [player("C", "QB", 30, "QB")], [player("E", "QB", 20, "QB")])],
+        17: [box(5, 6, [player("C", "QB", 10, "QB")], [player("E", "QB", 25, "QB")])],
+    }
+    both = matchup_weeks(
+        split, lambda week: split_weeks.get(week, []), "winners", "5th place (2 weeks)", 5, 6
+    )
+    assert [week.week for week in both] == [16, 17]
+    assert (both[0].a_points, both[1].a_points) == (30, 10)
 
 
 def test_second_meeting_in_one_postseason() -> None:
@@ -480,6 +493,41 @@ def test_saved_week_12_matches_the_corner() -> None:
     assert player_rank is not None and player_rank.all_text == "14/120"
 
 
+def test_fifth_place_weeks_count_in_playoff_ranks() -> None:
+    teams = (
+        TeamRecord(1, "A", "Ann", 1, 0, 0, 100.0),
+        TeamRecord(2, "B", "Bob", 0, 1, 0, 40.0),
+        TeamRecord(3, "C", "Cy", 1, 0, 0, 90.0),
+        TeamRecord(4, "D", "Di", 0, 1, 0, 50.0),
+    )
+    games = (
+        GameRecord("regular", "Week 1", 1, 2, 100.0, 40.0),
+        GameRecord("regular", "Week 1", 3, 4, 90.0, 50.0),
+        GameRecord("winners", "Round 1", 1, 2, 110.0, 95.0),
+        GameRecord("winners", "5th place week 16", 3, 4, 80.0, 60.0),
+        GameRecord("winners", "5th place (2 weeks)", 3, 4, 150.0, 140.0),
+    )
+    weeks = (WeekScores(1, ((1, 100.0), (2, 40.0), (3, 90.0), (4, 50.0))),)
+    players = SimpleNamespace(
+        players=((11, "Ace", "WR"),),
+        weeks=(
+            (1, 1, 11, "WR", 55.0),
+            (15, 1, 11, "WR", 110.0),
+            (15, 2, 11, "WR", 95.0),
+            (16, 3, 11, "WR", 80.0),
+            (16, 4, 11, "WR", 60.0),
+        ),
+        slots=(("WR", 1),),
+    )
+    ranks = build_ranks({2024: SeasonRecord(2024, teams, games, weeks)}, {2024: players}, {})
+    assert ranks is not None
+    lows = ranks.boards["low"]["playoffs"]["week"]["all"]
+    assert {row["key"]: row["who"] for row in lows}["2024-16"] == "Di"
+    listed = ranks.boards["high"]["playoffs"]["every"]["all"]
+    assert {row["value"] for row in listed} >= {80.0, 60.0}
+    assert all(row["value"] not in (150.0, 140.0) for row in listed)
+
+
 def test_two_week_playoff_never_counts_as_one_score() -> None:
     """A combined playoff round stays out. A one-week playoff game counts."""
     combined = GameRecord("winners", "Final (2 weeks)", 1, 2, 300.0, 200.0)
@@ -732,6 +780,7 @@ def main() -> None:
     test_season_counts_add_up_the_weekly_cards()
     test_season_picker_sits_above_the_latest_week()
     test_corner_rank_uses_every_regular_week_and_since_2018()
+    test_fifth_place_weeks_count_in_playoff_ranks()
     test_two_week_playoff_never_counts_as_one_score()
     test_one_week_playoff_uses_the_week_the_lineups_add_up_to()
     test_cards_only_week_keeps_the_other_scores()

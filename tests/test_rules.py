@@ -20,6 +20,7 @@ def test_rule_timeline() -> None:
     )
     twelve = rules_for(2021)
     assert (twelve.teams, twelve.playoff_teams, twelve.byes, twelve.last_nfl_week) == (12, 6, 2, 17)
+    assert not rules_for(2020).fifth_place_two_week and twelve.fifth_place_two_week
     assert not rules_for(2022).top_half_game and not rules_for(2022).reseeds
     assert rules_for(2023).top_half_game and rules_for(2023).reseeds
     assert not rules_for(2024).points_seed and rules_for(2025).points_seed

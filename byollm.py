@@ -7,10 +7,10 @@ tests/test_byollm.py fails while any page has none, so the export keeps up with 
 from __future__ import annotations
 
 import json
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass, field, fields, is_dataclass
 from datetime import date, datetime
-from typing import Any
+from typing import IO, Any
 
 from espn_history import Title
 from league_badges import badges_export
@@ -855,27 +855,39 @@ RAW_WEEK_VIEWS = ("mMatchupScore", "mScoreboard")
 RAW_LINEUPS_FIRST_YEAR = 2018
 
 
-def raw_season(get: Callable[..., Any], year: int) -> dict[str, Any]:
-    """ESPN's own responses for one season, untouched.
+def _raw_readme(year: int) -> str:
+    return (
+        f"ESPN's raw API responses for {year}, untouched. 'season' is the league "
+        f"({', '.join(RAW_SEASON_VIEWS)}). 'weeks' has one response per scoring period "
+        "with every team's lineup (from 2018; ESPN doesn't keep them for older seasons). "
+        "ESPN uses numeric codes: lineupSlotId 0 QB, 2 RB, 4 WR, 6 TE, 16 D/ST, 17 K, "
+        "20 bench, 21 IR, 23 FLEX."
+    )
 
-    ``get`` is espn_api's league_get. From 2018 each scoring period is fetched too,
-    because only those responses carry every team's weekly lineup.
-    """
-    season = get(params={"view": list(RAW_SEASON_VIEWS)})
-    if isinstance(season, list):
-        season = season[0] if season else {}
-    weeks: list[dict[str, Any]] = []
-    if year >= RAW_LINEUPS_FIRST_YEAR:
-        status = season.get("status") or {}
-        last = int(status.get("latestScoringPeriod") or status.get("finalScoringPeriod") or 0)
-        periods = (
-            (season.get("settings") or {}).get("scheduleSettings", {}).get("matchupPeriods", {})
-        )
-        for matchup, scoring in sorted(periods.items(), key=lambda item: int(item[0])):
-            for period in scoring:
-                if int(period) > last:
-                    continue
-                payload = get(
+
+def _raw_payload(data: Any) -> Any:
+    if isinstance(data, list):
+        return data[0] if data else {}
+    return data
+
+
+def _raw_season_response(get: Callable[..., Any]) -> Any:
+    return _raw_payload(get(params={"view": list(RAW_SEASON_VIEWS)}))
+
+
+def _raw_weeks(get: Callable[..., Any], year: int, season: Any) -> Iterator[dict[str, Any]]:
+    """One scoring-period response at a time. The caller drops each one after it is written."""
+    if year < RAW_LINEUPS_FIRST_YEAR:
+        return
+    status = season.get("status") or {}
+    last = int(status.get("latestScoringPeriod") or status.get("finalScoringPeriod") or 0)
+    periods = (season.get("settings") or {}).get("scheduleSettings", {}).get("matchupPeriods", {})
+    for matchup, scoring in sorted(periods.items(), key=lambda item: int(item[0])):
+        for period in scoring:
+            if int(period) > last:
+                continue
+            payload = _raw_payload(
+                get(
                     params={"view": list(RAW_WEEK_VIEWS), "scoringPeriodId": int(period)},
                     headers={
                         "x-fantasy-filter": json.dumps(
@@ -883,27 +895,46 @@ def raw_season(get: Callable[..., Any], year: int) -> dict[str, Any]:
                         )
                     },
                 )
-                if isinstance(payload, list):
-                    payload = payload[0] if payload else {}
-                weeks.append(
-                    {
-                        "scoring_period": int(period),
-                        "matchup_period": int(matchup),
-                        "response": payload,
-                    }
-                )
+            )
+            yield {
+                "scoring_period": int(period),
+                "matchup_period": int(matchup),
+                "response": payload,
+            }
+
+
+def raw_season(get: Callable[..., Any], year: int) -> dict[str, Any]:
+    """ESPN's own responses for one season, untouched.
+
+    ``get`` is espn_api's league_get. From 2018 each scoring period is fetched too,
+    because only those responses carry every team's weekly lineup.
+    """
+    season = _raw_season_response(get)
     return {
-        "readme": (
-            f"ESPN's raw API responses for {year}, untouched. 'season' is the league "
-            f"({', '.join(RAW_SEASON_VIEWS)}). 'weeks' has one response per scoring period "
-            "with every team's lineup (from 2018; ESPN doesn't keep them for older seasons). "
-            "ESPN uses numeric codes: lineupSlotId 0 QB, 2 RB, 4 WR, 6 TE, 16 D/ST, 17 K, "
-            "20 bench, 21 IR, 23 FLEX."
-        ),
+        "readme": _raw_readme(year),
         "year": year,
         "season": season,
-        "weeks": weeks,
+        "weeks": list(_raw_weeks(get, year, season)),
     }
+
+
+def write_raw_season(get: Callable[..., Any], year: int, handle: IO[str]) -> None:
+    """Write the raw season JSON without keeping every week, or a second copy, in memory."""
+    season = _raw_season_response(get)
+    handle.write('{"readme":')
+    json.dump(_raw_readme(year), handle, ensure_ascii=False, separators=(",", ":"))
+    handle.write(',"year":')
+    json.dump(year, handle, ensure_ascii=False, separators=(",", ":"))
+    handle.write(',"season":')
+    json.dump(season, handle, ensure_ascii=False, separators=(",", ":"))
+    handle.write(',"weeks":[')
+    first = True
+    for week in _raw_weeks(get, year, season):
+        if not first:
+            handle.write(",")
+        json.dump(week, handle, ensure_ascii=False, separators=(",", ":"))
+        first = False
+    handle.write("]}")
 
 
 def export(src: Sources, person: str | None, exported: datetime, version: str) -> dict[str, Any]:

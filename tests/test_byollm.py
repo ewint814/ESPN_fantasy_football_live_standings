@@ -14,8 +14,9 @@ from typing import Any
 import pytz
 from flask import Flask
 
-from byollm import SECTIONS, Sources, export, people, raw_season
+from byollm import SECTIONS, Sources, export, people, raw_season, write_raw_season
 from espn_history import load_snapshot
+from jobs import release_memory
 from league_drafts import draft_view, load_draft_snapshot
 from league_history import active_people, finishes
 from league_moves import load_moves_snapshot
@@ -147,6 +148,16 @@ def test_raw_season() -> None:
     calls.clear()
     old = raw_season(get, 2015)
     assert old["weeks"] == [] and len(calls) == 1
+    calls.clear()
+    written = os.path.join(tempfile.mkdtemp(), "raw.json")
+    with open(written, "w", encoding="utf-8") as handle:
+        write_raw_season(get, 2025, handle)
+    with open(written, encoding="utf-8") as handle:
+        text = handle.read()
+    assert text == json.dumps(
+        raw_season(get, 2025), ensure_ascii=False, separators=(",", ":")
+    )
+    release_memory()
 
 
 def test_routes() -> None:

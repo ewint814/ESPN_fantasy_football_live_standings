@@ -3,11 +3,15 @@
 from __future__ import annotations
 
 import logging
+import os
+import tempfile
+from collections.abc import Iterator
 from typing import Any, cast
 
 from flask import Flask, Response, jsonify, redirect, render_template, request
 
-from byollm import raw_season
+from byollm import write_raw_season
+from jobs import release_memory
 from league_history import SEASONS
 
 logger = logging.getLogger(__name__)
@@ -52,6 +56,7 @@ def register_byollm(app: Flask, tracker: Any) -> None:
             or not tracker.config.espn_swid
         ):
             return jsonify({"error": "ESPN isn't connected."}), 503
+        path = ""
         with tracker.raw_lock:
             league = (
                 tracker._past_league(year) if year < tracker.nfl_year else tracker._recap_league()
@@ -61,10 +66,39 @@ def register_byollm(app: Flask, tracker: Any) -> None:
                     {"error": "ESPN isn't answering right now. Try again in a minute."}
                 ), 503
             try:
-                data = raw_season(league.espn_request.league_get, year)
+                handle = tempfile.NamedTemporaryFile(
+                    mode="w", encoding="utf-8", suffix=".json", delete=False
+                )
+                path = handle.name
+                try:
+                    write_raw_season(league.espn_request.league_get, year, handle)
+                finally:
+                    handle.close()
             except Exception as exc:
+                if path:
+                    os.unlink(path)
                 logger.warning("Raw ESPN %s failed: %s", year, exc)
+                release_memory()
                 return jsonify(
                     {"error": "ESPN isn't answering right now. Try again in a minute."}
                 ), 503
-        return tracker._download(data, f"espn_raw_{year}.json")
+
+        def chunks() -> Iterator[bytes]:
+            try:
+                with open(path, "rb") as handle:
+                    while True:
+                        piece = handle.read(64 * 1024)
+                        if not piece:
+                            break
+                        yield piece
+            finally:
+                try:
+                    os.unlink(path)
+                except OSError:
+                    pass
+                release_memory()
+
+        sent = Response(chunks(), mimetype="application/json")
+        sent.headers["Content-Disposition"] = f'attachment; filename="espn_raw_{year}.json"'
+        sent.headers["Cache-Control"] = "no-store"
+        return sent

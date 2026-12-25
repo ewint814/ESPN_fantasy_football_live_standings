@@ -576,10 +576,10 @@
                             <th class="left">#</th>
                             <th class="left">Team</th>
                             <th>Title</th>
-                            <th>Playoffs</th>
-                            {% if byes %}<th>Bye</th>{% endif %}
-                            {% if spot %}<th>Top 5</th>
-                            <th>6th</th>{% endif %}
+                            <th class="seed-col">Playoffs</th>
+                            {% if byes %}<th class="seed-col">Bye</th>{% endif %}
+                            {% if spot %}<th class="seed-col">Top 5</th>
+                            <th class="seed-col">6th</th>{% endif %}
                             {% if sacko %}<th>Sacko</th>{% endif %}
                         </tr>
                     </thead>
@@ -595,10 +595,10 @@
                 <h2 id="race-heading">Title odds race, {{ year }}</h2>
                 <div class="race-switch" id="race-switch" role="group" aria-label="Odds race">
                     <button type="button" class="toggle-btn active" id="race-title" data-field="title" aria-pressed="true">Title</button>
-                    <button type="button" class="toggle-btn" id="race-playoffs" data-field="playoffs" aria-pressed="false">Playoffs</button>
-                    {% if byes %}<button type="button" class="toggle-btn" id="race-bye" data-field="bye" aria-pressed="false">Bye</button>{% endif %}
-                    {% if spot %}<button type="button" class="toggle-btn" id="race-top-five" data-field="top_five" aria-pressed="false">Top 5</button>
-                    <button type="button" class="toggle-btn" id="race-sixth" data-field="points_spot" aria-pressed="false">6th</button>{% endif %}
+                    <button type="button" class="toggle-btn seed-col" id="race-playoffs" data-field="playoffs" aria-pressed="false">Playoffs</button>
+                    {% if byes %}<button type="button" class="toggle-btn seed-col" id="race-bye" data-field="bye" aria-pressed="false">Bye</button>{% endif %}
+                    {% if spot %}<button type="button" class="toggle-btn seed-col" id="race-top-five" data-field="top_five" aria-pressed="false">Top 5</button>
+                    <button type="button" class="toggle-btn seed-col" id="race-sixth" data-field="points_spot" aria-pressed="false">6th</button>{% endif %}
                     {% if sacko %}<button type="button" class="toggle-btn" id="race-sacko" data-field="sacko" aria-pressed="false">Sacko</button>{% endif %}
                 </div>
             </div>
@@ -682,6 +682,28 @@
         // After the last regular-season week every seed is decided, so a seed column is exactly 0 or 100.
         function seedsFinal(week) {
             return REGULAR !== null && week >= REGULAR;
+        }
+
+        function playoffWeek(week) {
+            return REGULAR !== null && week > REGULAR;
+        }
+
+        function shownColumns(week) {
+            if (!playoffWeek(week)) return COLUMNS;
+            return COLUMNS.filter(([field]) => field === 'title' || field === 'sacko');
+        }
+
+        function showSeedColumns(week) {
+            const hide = playoffWeek(week);
+            for (const node of document.querySelectorAll('.seed-col')) node.hidden = hide;
+            if (hide && raceField !== 'title' && raceField !== 'sacko') {
+                raceField = 'title';
+                for (const button of document.querySelectorAll('#race-switch .toggle-btn')) {
+                    const on = button.getAttribute('data-field') === 'title';
+                    button.classList.toggle('active', on);
+                    button.setAttribute('aria-pressed', on ? 'true' : 'false');
+                }
+            }
         }
 
         function pct(value, settled, full, final) {
@@ -779,6 +801,8 @@
 
         function buildRows() {
             const view = liveOn && LIVE ? LIVE : byWeek.get(current);
+            const shownWeek = liveOn && LIVE ? LIVE.week : current;
+            showSeedColumns(shownWeek);
             document.getElementById('lead').textContent = liveOn && LIVE
                 ? 'Live projections for week ' + LIVE.week + '. The record is through the last finished week.'
                 : current === 0
@@ -788,6 +812,7 @@
             body.textContent = '';
             const prevView = byWeek.get(current - 1);
             const final = !(liveOn && LIVE) && seedsFinal(current);
+            const columns = shownColumns(shownWeek);
             for (const row of view.rows) {
                 const prev = prevView ? prevView.rows.find((r) => r.team === row.team) : null;
                 const tr = el('tr', { 'data-team': row.team });
@@ -796,13 +821,15 @@
                 place.appendChild(arrow(current === 0 ? 0 : row.move));
                 tr.appendChild(place);
                 const name = el('td', { class: 'left name' }, row.person);
-                if (row.bye_settled === 'in') name.appendChild(el('span', { class: 'tag bye' }, 'BYE'));
-                else if (row.playoffs_settled === 'in') name.appendChild(el('span', { class: 'tag in' }, 'IN'));
-                else if (row.playoffs_settled === 'out') name.appendChild(el('span', { class: 'tag out' }, 'OUT'));
+                if (!playoffWeek(shownWeek)) {
+                    if (row.bye_settled === 'in') name.appendChild(el('span', { class: 'tag bye' }, 'BYE'));
+                    else if (row.playoffs_settled === 'in') name.appendChild(el('span', { class: 'tag in' }, 'IN'));
+                    else if (row.playoffs_settled === 'out') name.appendChild(el('span', { class: 'tag out' }, 'OUT'));
+                }
                 name.appendChild(el('span', { class: 'sub' },
                     record(row) + ' · ' + Math.round(row.points_for).toLocaleString('en-US') + ' PF'));
                 tr.appendChild(name);
-                for (const [field, settle] of COLUMNS) {
+                for (const [field, settle] of columns) {
                     const text = pct(row[field], settle(row), field === 'playoffs' && row.playoffs_full,
                         final && seedField(field));
                     const cell = el('td', { class: 'odds' + (field === 'title' ? ' title' : ''), 'data-v': text }, text);
@@ -1036,6 +1063,12 @@
         function openSheet(team) {
             const live = liveOn && LIVE;
             const view = live ? LIVE : byWeek.get(current);
+            if (playoffWeek(live ? LIVE.week : current) && sheetField !== 'title' && sheetField !== 'sacko') {
+                sheetField = 'title';
+            }
+            if (playoffWeek(live ? LIVE.week : current) && whyField === 'playoffs') {
+                whyField = 'title';
+            }
             const row = view.rows.find((r) => r.team === team);
             const prevWeek = live ? latest : current - 1;
             const prevView = byWeek.get(prevWeek);
@@ -1046,9 +1079,11 @@
             const prevLabel = prevWeek === 0 ? 'before week 1' : 'after week ' + prevWeek;
             const title = document.getElementById('sheet-title');
             title.textContent = row.person;
-            if (row.bye_settled === 'in') title.appendChild(el('span', { class: 'tag bye' }, 'BYE'));
-            else if (row.playoffs_settled === 'in') title.appendChild(el('span', { class: 'tag in' }, 'IN'));
-            else if (row.playoffs_settled === 'out') title.appendChild(el('span', { class: 'tag out' }, 'OUT'));
+            if (!playoffWeek(live ? LIVE.week : current)) {
+                if (row.bye_settled === 'in') title.appendChild(el('span', { class: 'tag bye' }, 'BYE'));
+                else if (row.playoffs_settled === 'in') title.appendChild(el('span', { class: 'tag in' }, 'IN'));
+                else if (row.playoffs_settled === 'out') title.appendChild(el('span', { class: 'tag out' }, 'OUT'));
+            }
             const body = document.getElementById('sheet-body');
             body.textContent = '';
 
@@ -1066,6 +1101,9 @@
             head.appendChild(big);
             body.appendChild(head);
 
+            if (!row.game && playoffWeek(live ? LIVE.week : current) && row.parts) {
+                body.appendChild(el('p', { class: 'fine' }, 'Bye this week.'));
+            }
             if (row.game) {
                 const game = row.game;
                 const won = game.score > game.opponent_score;
@@ -1091,7 +1129,7 @@
             oddsHead.appendChild(el('span', { class: 'strong' }, 'Odds'));
             if (prev) oddsHead.appendChild(el('span', { class: 'small' }, (prevWeek === 0 ? 'Pre' : 'Week ' + prevWeek) + ' → ' + (live ? 'Live' : 'Week ' + current)));
             odds.appendChild(oddsHead);
-            for (const [field, settle] of COLUMNS) {
+            for (const [field, settle] of shownColumns(live ? LIVE.week : current)) {
                 const seed = seedField(field);
                 const line = el('div', { class: 'odds-line' });
                 line.appendChild(el('span', { class: 'label' }, FIELD_LABELS[field]));
@@ -1107,20 +1145,23 @@
             }
             body.appendChild(odds);
 
-            if (row.game && row.parts && prev) {
+            if (row.parts && prev) {
                 const why = el('div', { class: 'why' });
                 const whyHead = el('div', { class: 'section-head' });
                 whyHead.appendChild(el('span', { class: 'strong' }, 'Why it moved'));
                 const switcher = el('span', { class: 'why-switch' });
-                for (const field of ['title', 'playoffs']) {
-                    const button = el('button', { type: 'button', class: 'word' + (whyField === field ? ' on' : ''), 'aria-pressed': whyField === field ? 'true' : 'false' }, FIELD_LABELS[field]);
-                    button.addEventListener('click', () => {
-                        whyField = field;
-                        openSheet(team);
-                    });
-                    switcher.appendChild(button);
+                const whyFields = playoffWeek(live ? LIVE.week : current) ? ['title'] : ['title', 'playoffs'];
+                if (whyFields.length > 1) {
+                    for (const field of whyFields) {
+                        const button = el('button', { type: 'button', class: 'word' + (whyField === field ? ' on' : ''), 'aria-pressed': whyField === field ? 'true' : 'false' }, FIELD_LABELS[field]);
+                        button.addEventListener('click', () => {
+                            whyField = field;
+                            openSheet(team);
+                        });
+                        switcher.appendChild(button);
+                    }
+                    whyHead.appendChild(switcher);
                 }
-                whyHead.appendChild(switcher);
                 why.appendChild(whyHead);
                 why.appendChild(steps(row, prev, nowLabel, prevLabel));
                 body.appendChild(why);
@@ -1164,7 +1205,7 @@
                     legend.appendChild(item);
                     note.textContent = label + ' after ' + (week.week === 0 ? 'the preseason' : 'week ' + week.week) + '. Tap a week.';
                 }
-                for (const [field] of COLUMNS) {
+                for (const [field] of shownColumns(live ? LIVE.week : current)) {
                     const button = el('button', {
                         type: 'button',
                         class: 'toggle-btn',

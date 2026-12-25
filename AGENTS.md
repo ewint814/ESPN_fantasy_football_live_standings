@@ -88,7 +88,10 @@ Events, no page reloads. Private league. Phone-first UI.
 - Playoff odds: above 99% means a simulation missed. 100% means every one of the
   20,000 made it and falling out would take more than 165 points in a week.
   IN and OUT stay on the 0-to-1000 check. After the last regular-season week every seed is
-  decided, so Playoffs, Bye, Top 5, and 6th show a flat 100% or 0%.
+  decided. Rankings keep going through the last playoff week. A finished playoff game stays
+  as it was played, and only the games still left are simulated. On those weeks the table
+  shows Title and Sacko. Playoffs, Bye, Top 5, and 6th stay hidden. The record stays the
+  regular-season record.
 - Only the latest week splits a move into the team's own game, everyone else's games,
   and the strength update. Everyone else's games also lists each other game, measured on top of
  the team's own result. That list, and the strength line (the score, then the old strength
@@ -96,8 +99,10 @@ Events, no page reloads. Private league. Phone-first UI.
  chart can fill in through the last finished week. The chart draws every manager, and the
  same chart on a team. Each can show Title, Playoffs, Bye, Top 5, 6th, or Sacko. Tapping a
  week shows that week. A week still being played waits until it finishes on the published table.
+  The chart runs through the last finished playoff week.
   Live is a separate view on that same 30-minute pass, with this week's ESPN
-  projections pinned. The record stays the last finished week. Live does not print IN.
+  projections pinned, including a playoff week. The record stays the last finished week.
+  Live does not print IN.
 - `PICK_TEMPERATURE` is fit on the league's real picks. Refit it when a season's pick
   weeks finish. Season rules stay in `league_rules.py`. Don't put the year list back
   on the power page.

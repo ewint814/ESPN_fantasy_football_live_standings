@@ -6,6 +6,8 @@
 - From 2023, every regular-season week has a second game, the top-half game: the top
   half of that week's scores get a win, the rest a loss. Points are not added again.
 - From 2023, the winners' bracket reseeds after the first playoff week.
+- From 2021, the two teams that lose in the first playoff round play a two-week
+  matchup over the last two weeks. The higher total is 5th, the lower is 6th.
 - From 2025, the points spot: seeds 1-5 go by record (points for breaks ties) and the
   6 seed is the most points among everyone else.
 - From 2025, weeks 12-14 are pick-your-opponent weeks (pick orders in pick_odds.py).
@@ -27,6 +29,8 @@ POINTS_SEED_FIRST_YEAR = 2025
 PICK_WEEKS_FIRST_YEAR = 2025
 NFL_18_WEEKS_FIRST_YEAR = 2021
 TWO_WEEK_PLAYOFF_YEARS = (2011,)
+FIFTH_PLACE_TWO_WEEK_FIRST_YEAR = 2021
+FIFTH_PLACE_WEEK_PREFIX = "5th place week "
 
 
 @dataclass(frozen=True)
@@ -43,6 +47,7 @@ class Rules:
     points_seed: bool
     pick_weeks: bool
     last_nfl_week: int
+    fifth_place_two_week: bool
 
 
 def rules_for(year: int) -> Rules:
@@ -65,4 +70,10 @@ def rules_for(year: int) -> Rules:
         points_seed=year >= POINTS_SEED_FIRST_YEAR,
         pick_weeks=year >= PICK_WEEKS_FIRST_YEAR,
         last_nfl_week=17 if year >= NFL_18_WEEKS_FIRST_YEAR else 16,
+        fifth_place_two_week=year >= FIFTH_PLACE_TWO_WEEK_FIRST_YEAR,
     )
+
+
+def fifth_place_week(label: str) -> bool:
+    """One week of the two-week 5th-place game. The total is the game that counts."""
+    return label.startswith(FIFTH_PLACE_WEEK_PREFIX)

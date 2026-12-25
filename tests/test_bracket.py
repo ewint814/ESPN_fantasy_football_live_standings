@@ -6,7 +6,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from bracket import BracketGame, Club, Game, losers_six, owner_matches, winners_seeds
-from espn_history import _clubs, _played_weeks, read_season
+from espn_history import _clubs, _played_weeks, read_history, read_season
 from league_history import sheet_name_for
 
 
@@ -205,6 +205,10 @@ def test_fifth_place_is_the_two_week_total() -> None:
     notes = dict(title.place_notes)
     assert "two-week 5th-place game" in notes[5]
     assert "60.0 to 40.0" in notes[5]
+    _title, record = read_history(teams, 2024, "Eli")
+    assert record is not None
+    labels = [game.label for game in record.games if game.label.startswith("5th place")]
+    assert labels == ["5th place week 3", "5th place week 4", "5th place (2 weeks)"]
 
 
 def test_two_week_rounds_walk_losers_from_single_weeks() -> None:

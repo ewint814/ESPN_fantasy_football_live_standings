@@ -211,6 +211,30 @@ def test_bracket_rounds_keep_play_order() -> None:
     assert not sacko.top_won and not sacko.bottom_won
 
 
+def test_fifth_place_weeks_count_as_one_week_scores() -> None:
+    teams = (
+        TeamRecord(1, "A", "Eli", 0, 0, 0, 100.0),
+        TeamRecord(2, "B", "Joe", 0, 0, 0, 90.0),
+    )
+    record = SeasonRecord(
+        2024,
+        teams,
+        (
+            GameRecord("winners", "5th place week 16", 1, 2, 80.0, 70.0),
+            GameRecord("winners", "5th place week 17", 1, 2, 90.0, 100.0),
+            GameRecord("winners", "5th place (2 weeks)", 1, 2, 170.0, 170.0),
+        ),
+        (),
+    )
+    board = head_to_head({2024: record})
+    assert board["Eli"]["Joe"]["winners"] == [0, 0, 1]
+    winners = {item.label: item for item in records_board({2024: record})["10"]["winners"].records}
+    assert winners["Highest week"].value == "100.0"
+    assert winners["Lowest week"].value == "70.0"
+    labels = [round_.label for round_ in season_bracket(record, "winners")]
+    assert labels == ["5th place (2 weeks)"]
+
+
 def test_espn_season_tags_playoff_sides() -> None:
     title, record = read_history(twelve_team_season(), 2024, "Eli")
     assert title is not None and record is not None
@@ -258,6 +282,7 @@ def main() -> None:
     test_records_views_keep_two_week_games_apart()
     test_kryptonite_compares_with_the_rest_of_their_season()
     test_bracket_rounds_keep_play_order()
+    test_fifth_place_weeks_count_as_one_week_scores()
     test_espn_season_tags_playoff_sides()
     test_snapshot_round_trip()
     test_page_data_is_safe_to_embed()

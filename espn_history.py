@@ -35,7 +35,7 @@ from bracket import (
     winners_six,
 )
 from league_history import champion, sheet_name_for
-from league_rules import rules_for
+from league_rules import FIFTH_PLACE_WEEK_PREFIX, rules_for
 from league_stats import (
     GameRecord,
     SeasonRecord,
@@ -620,13 +620,16 @@ def _champion_twelve(
 ) -> _Walked | None:
     if start is None:
         playoff_all = weeks[-TWELVE_TEAM_PLAYOFF_WEEKS:]
+        playoff_indexes = indexes[-TWELVE_TEAM_PLAYOFF_WEEKS:]
         clubs = _clubs(teams, indexes[-TWELVE_TEAM_PLAYOFF_WEEKS], year)
     else:
         playoff_all = _weeks_from(indexes, weeks, start)
+        playoff_indexes = [index for index in indexes if index >= start]
         clubs = _clubs(teams, start, year)
     if len(playoff_all) < TWELVE_TEAM_PLAYOFF_WEEKS:
         return None
     playoff = playoff_all[:TWELVE_TEAM_PLAYOFF_WEEKS]
+    playoff_indexes = playoff_indexes[:TWELVE_TEAM_PLAYOFF_WEEKS]
     seeds = _twelve_seeds(clubs, year, playoff[0])
     played: list[BracketGame] = []
     result = winners_six(seeds, playoff, _reseeds(year), played)
@@ -670,7 +673,8 @@ def _champion_twelve(
     first_low = game_between(playoff[0], seeds[2].team_id, seeds[5].team_id)
     first_high = game_between(playoff[0], seeds[3].team_id, seeds[4].team_id)
     if (
-        first_low is not None
+        rules_for(year).fifth_place_two_week
+        and first_low is not None
         and first_high is not None
         and loser_id(first_low)
         and loser_id(first_high)
@@ -679,6 +683,11 @@ def _champion_twelve(
             _club(seeds, loser_id(first_low) or 0),
             _club(seeds, loser_id(first_high) or 0),
         )
+        for offset in (1, 2):
+            week_game = game_between(playoff[offset], fifth_pair[0].team_id, fifth_pair[1].team_id)
+            if week_game is not None:
+                week = playoff_indexes[offset] + 1
+                played.append(BracketGame("winners", f"{FIFTH_PLACE_WEEK_PREFIX}{week}", week_game))
         fifth_game = _two_week_game(playoff[1], playoff[2], fifth_pair)
         if fifth_game is not None:
             played.append(BracketGame("winners", "5th place (2 weeks)", fifth_game))

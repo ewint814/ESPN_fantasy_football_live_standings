@@ -14,7 +14,7 @@ from dataclasses import asdict, dataclass
 from typing import Any
 
 from league_history import SEASONS, SHEET_ORDER, Season, active_people
-from league_rules import rules_for
+from league_rules import fifth_place_week, rules_for
 
 KINDS = ("overall", "regular", "winners", "losers")
 
@@ -102,6 +102,8 @@ def head_to_head(records: dict[int, SeasonRecord]) -> dict[str, dict[str, dict[s
     for record in records.values():
         people = _people(record)
         for game in record.games:
+            if fifth_place_week(game.label):
+                continue
             home = people.get(game.home)
             away = people.get(game.away)
             if not home or not away or home == away:
@@ -565,7 +567,7 @@ def season_bracket(record: SeasonRecord, side: str) -> tuple[BracketRound, ...]:
     people = _people(record)
     rounds: dict[str, list[BracketLine]] = {}
     for game in record.games:
-        if game.kind != side:
+        if game.kind != side or fifth_place_week(game.label):
             continue
         rounds.setdefault(game.label, []).append(
             BracketLine(

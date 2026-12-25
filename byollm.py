@@ -19,7 +19,7 @@ from league_history import finishes, ring_counts
 from league_marks import season_marks
 from league_moves import SeasonMoves, moves_view
 from league_recap import Recap, season_counts
-from league_rules import rules_for
+from league_rules import fifth_place_week, rules_for
 from league_stats import SeasonRecord, head_to_head, stats_view
 from league_streaks import streaks_board
 from league_team import LiveTeam, team_export
@@ -243,6 +243,8 @@ def _games(src: Sources) -> list[dict[str, Any]]:
         names = {team.team_id: team.name for team in record.teams}
         who = _people(record)
         for game in record.games:
+            if fifth_place_week(game.label):
+                continue
             winner = None
             if game.home_score != game.away_score:
                 winner = who.get(game.home if game.home_score > game.away_score else game.away)

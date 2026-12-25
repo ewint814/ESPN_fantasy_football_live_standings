@@ -195,6 +195,56 @@ def test_what_if() -> None:
         raise AssertionError((week, pairs))
 
 
+def playoff_season(played: int) -> Season:
+    """Regular season as ``season``, then playoff weeks with the seeds locked."""
+    base = season(14)
+    # Seeds 1-6 are teams 1-6. Week 15: 3 plays 6, 4 plays 5. Seeds 1 and 2 sit.
+    opening = ((3, 6), (4, 5), (7, 12), (8, 11), (9, 10))
+    semis = ((1, 6), (2, 5), (7, 8), (9, 11))
+    final = ((1, 2), (7, 9), (11, 12))
+    games = (opening, semis, final)[: max(0, played - 14)]
+    scores = list(base.scores)
+    for week in range(14, played):
+        row = {team: 100.0 for team in TEAMS}
+        if week == 14:
+            row[6] = 140.0
+            row[3] = 80.0
+            row[5] = 130.0
+            row[4] = 90.0
+        scores.append(row)
+    return replace(base, scores=tuple(scores), playoff_games=games, set_weeks=played)
+
+
+def test_playoff_weeks_lock_finished_games() -> None:
+    after = playoff_season(15)
+    assert records(after, rules_for(2026), 15) == records(after, rules_for(2026), 14)
+    odds = simulate(after, 15, model(after, 15), runs=200)
+    # Team 3 lost the first playoff game, so the title is gone. Team 6 is still alive.
+    assert odds[3].title == 0
+    assert odds[6].title > 0
+    assert odds[1].playoffs == 1 and odds[12].playoffs == 0
+    views = build(after, runs=40, exact=False)
+    assert sorted(views) == list(range(16))
+    bye = next(row for row in views[15].rows if row.team == 1)
+    assert bye.game is None and bye.parts is not None
+    lost = next(row for row in views[15].rows if row.team == 3)
+    assert lost.game is not None and lost.game.opponent == 6
+    assert views[15].rows[0].record == views[14].rows[0].record
+
+
+def test_live_playoff_week_pins_the_projections() -> None:
+    state = playoff_season(14)
+    projected = {15: {team: 150.0 if team == 6 else 90.0 for team in TEAMS}}
+    opening = ((3, 6), (4, 5), (7, 12), (8, 11), (9, 10))
+    state = replace(state, projected=projected, set_weeks=15, playoff_games=(opening,))
+    finished = build(season(14), runs=20, exact=False)[14]
+    live = live_view(state, finished, runs=40)
+    assert live is not None and live.week == 15
+    assert {row.team: row.record for row in live.rows} == {
+        row.team: row.record for row in finished.rows
+    }
+
+
 def test_live_view_keeps_the_finished_record() -> None:
     projected = {12: {team: 200.0 if team == 12 else 80.0 for team in TEAMS}}
     state = replace(season(11, projected=projected), set_weeks=12)
@@ -225,8 +275,13 @@ def test_rest_of_season_only_for_the_latest_week() -> None:
     state = replace(season(11, projected=projected), rest=rest)
     latest = model(state, 11)
     strength = latest.strength[1]
-    assert abs(latest.means[12][1] - (ESPN_NEXT_WEEK * 100 + (1 - ESPN_NEXT_WEEK) * strength)) < 1e-9
-    assert abs(latest.means[13][1] - (ESPN_LATER_WEEKS * 50 + (1 - ESPN_LATER_WEEKS) * strength)) < 1e-9
+    assert (
+        abs(latest.means[12][1] - (ESPN_NEXT_WEEK * 100 + (1 - ESPN_NEXT_WEEK) * strength)) < 1e-9
+    )
+    assert (
+        abs(latest.means[13][1] - (ESPN_LATER_WEEKS * 50 + (1 - ESPN_LATER_WEEKS) * strength))
+        < 1e-9
+    )
     earlier = model(state, 10)
     assert earlier == model(season(11, projected=projected), 10)
 
@@ -497,9 +552,11 @@ def test_power_page() -> None:
     tracker.power_building = False
     page = client.get("/power").get_data(as_text=True)
     assert "Schmacked Power" in page and "const WEEKS" in page and '"person": "P1"' in page
-    assert "Title odds race, 2026" in page and "id=\"race-playoffs\"" in page
-    assert "id=\"race-bye\"" in page and "id=\"race-top-five\"" in page and "id=\"race-sacko\"" in page
-    assert "<th>Playoffs</th>" in page and "<th>Sacko</th>" in page
+    assert "Title odds race, 2026" in page and 'id="race-playoffs"' in page
+    assert 'id="race-bye"' in page and 'id="race-top-five"' in page and 'id="race-sacko"' in page
+    assert '<th class="seed-col">Playoffs</th>' in page and "<th>Sacko</th>" in page
+    assert "playoffWeek" in page
+    assert "whyFields" in page
     assert "Strength is the average score with 22 weeks" in page
     assert "slice(0, 6)" not in page and "six teams on top" not in page and "Tap a week" in page
     assert "refresh" not in page.split("<body>")[0]
@@ -551,6 +608,8 @@ def main() -> None:
     test_pick_weeks_are_simulated_until_set()
     test_picks_vary_toward_weaker_teams()
     test_what_if()
+    test_playoff_weeks_lock_finished_games()
+    test_live_playoff_week_pins_the_projections()
     test_live_view_keeps_the_finished_record()
     test_best_opponent_is_someone_else()
     test_rest_of_season_only_for_the_latest_week()

@@ -97,6 +97,8 @@ class Season:
     picked: frozenset[int] = frozenset()
     # Best-lineup points from ESPN's rest-of-season projections, by week, as of now.
     rest: dict[int, dict[int, float]] = field(default_factory=dict)
+    # ESPN playoff matchups, first playoff week first. A bye is left out.
+    playoff_games: tuple[tuple[tuple[int, int], ...], ...] = ()
 
     @property
     def teams(self) -> tuple[int, ...]:
@@ -109,6 +111,12 @@ class Season:
     @property
     def regular_weeks(self) -> int:
         return len(self.schedule)
+
+    @property
+    def last_week(self) -> int:
+        """The last week rankings publish: the title and the Sacko are decided then."""
+        rounds = 3 if rules_for(self.year).playoff_teams == 6 else 2
+        return self.regular_weeks + rounds
 
 
 @dataclass(frozen=True)
@@ -216,7 +224,8 @@ def records(season: Season, rules: Rules, upto: int) -> dict[int, Record]:
     losses = dict.fromkeys(season.teams, 0)
     ties = dict.fromkeys(season.teams, 0)
     points = dict.fromkeys(season.teams, 0.0)
-    for index in range(upto):
+    # Playoff weeks do not change the regular-season record or the seeds.
+    for index in range(min(upto, season.regular_weeks)):
         scores = season.scores[index]
         for home, away in season.schedule[index]:
             if scores[home] > scores[away]:
@@ -299,6 +308,92 @@ def _bracket(rules: Rules, seeds: list[int], game: Callable[[int, int], int]) ->
         low, high = sorted((first, second), key=seeds.index, reverse=True)
         return game(game(seeds[0], low), game(seeds[1], high))
     return game(game(seeds[0], second), game(seeds[1], first))
+
+
+def _week_score(
+    season: Season,
+    upto: int,
+    week: int,
+    team_id: int,
+    fixed: dict[int, float] | None,
+) -> float | None:
+    """A finished playoff score, or a pinned score for the week being played."""
+    if week <= upto and week - 1 < len(season.scores) and team_id in season.scores[week - 1]:
+        return float(season.scores[week - 1][team_id])
+    if fixed and week == upto + 1 and team_id in fixed:
+        return float(fixed[team_id])
+    return None
+
+
+def _decide(
+    first: int,
+    second: int,
+    week: int,
+    season: Season,
+    upto: int,
+    teams: list[int],
+    fixed: dict[int, float] | None,
+    game: Callable[[int, int], int],
+) -> int:
+    """The winner of one playoff game. A finished game uses the real scores."""
+    one = _week_score(season, upto, week, teams[first], fixed)
+    two = _week_score(season, upto, week, teams[second], fixed)
+    if one is not None and two is not None and one != two:
+        return first if one > two else second
+    return game(first, second)
+
+
+def _title_left(
+    rules: Rules,
+    seeds: list[int],
+    season: Season,
+    upto: int,
+    teams: list[int],
+    fixed: dict[int, float] | None,
+    game: Callable[[int, int], int],
+) -> int:
+    """The champion after locking every playoff game that already has a score."""
+    start = season.regular_weeks
+
+    def winner(first: int, second: int, week: int) -> int:
+        return _decide(first, second, week, season, upto, teams, fixed, game)
+
+    if len(seeds) == 4:
+        high = winner(seeds[0], seeds[3], start + 1)
+        low = winner(seeds[1], seeds[2], start + 1)
+        return winner(high, low, start + 2)
+    low = winner(seeds[2], seeds[5], start + 1)
+    high = winner(seeds[3], seeds[4], start + 1)
+    if rules.reseeds:
+        worst, other = sorted((low, high), key=seeds.index, reverse=True)
+        one = winner(seeds[0], worst, start + 2)
+        two = winner(seeds[1], other, start + 2)
+    else:
+        one = winner(seeds[0], high, start + 2)
+        two = winner(seeds[1], low, start + 2)
+    return winner(one, two, start + 3)
+
+
+def _sacko_left(
+    rest: list[int],
+    season: Season,
+    upto: int,
+    teams: list[int],
+    fixed: dict[int, float] | None,
+    game: Callable[[int, int], int],
+) -> int:
+    """The Sacko after locking every losers'-bracket game that already has a score."""
+    start = season.regular_weeks
+
+    def winner(first: int, second: int, week: int) -> int:
+        return _decide(first, second, week, season, upto, teams, fixed, game)
+
+    pairs = ((rest[0], rest[5]), (rest[1], rest[4]), (rest[2], rest[3]))
+    lost = [low if winner(high, low, start + 1) == high else high for high, low in pairs]
+    waits = max(lost, key=rest.index)
+    first, second = (team for team in lost if team != waits)
+    dropped = second if winner(first, second, start + 2) == first else first
+    return waits if winner(waits, dropped, start + 3) == dropped else dropped
 
 
 def _sacko(rest: list[int], game: Callable[[int, int], int]) -> int:
@@ -417,10 +512,20 @@ def simulate(
                     top_five[team] += 1
                 else:
                     points_spot[team] += 1
-        titles[_bracket(rules, seeds, game)] += 1
+        # Regular-season weeks keep the old playoff draws. After that, a finished
+        # playoff game stays as it was played, and only the games still left are drawn.
+        lock = upto > season.regular_weeks or (upto == season.regular_weeks and bool(fixed))
+        if lock:
+            titles[_title_left(rules, seeds, season, upto, teams, fixed, game)] += 1
+        else:
+            titles[_bracket(rules, seeds, game)] += 1
         if sacko_six:
             seeded = set(seeds)
-            sackos[_sacko([team for team in order if team not in seeded], losers_game)] += 1
+            rest = [team for team in order if team not in seeded]
+            if lock:
+                sackos[_sacko_left(rest, season, upto, teams, fixed, losers_game)] += 1
+            else:
+                sackos[_sacko(rest, losers_game)] += 1
     return {
         team: Odds(
             made[i] / runs,
@@ -477,6 +582,16 @@ def _picks(
         left.remove(opponent)
         pairs.append((picker, opponent))
     return pairs
+
+
+def week_pairs(season: Season, week: int) -> tuple[tuple[int, int], ...]:
+    """That week's matchups. A playoff bye is not a matchup."""
+    if week <= season.regular_weeks:
+        return season.schedule[week - 1]
+    index = week - season.regular_weeks - 1
+    if 0 <= index < len(season.playoff_games):
+        return season.playoff_games[index]
+    return ()
 
 
 def _known_through(season: Season, upto: int) -> int:
@@ -643,9 +758,7 @@ def week_view(
     settled = settle(season, upto, point.odds, seconds) if exact else {}
     full: set[int] = set()
     if exact:
-        record_spots = (
-            5 if rules.points_seed and rules.playoff_teams == 6 else rules.playoff_teams
-        )
+        record_spots = 5 if rules.points_seed and rules.playoff_teams == 6 else rules.playoff_teams
         points_spot = record_spots != rules.playoff_teams
         race = _race(season, upto)
         if race.weeks:
@@ -662,10 +775,12 @@ def week_view(
     others: dict[int, tuple[Effect, ...]] = {}
     if explain and before is not None and upto >= 1:
         scores = season.scores[upto - 1]
-        cut = top_half_cut(list(scores.values())) if rules.top_half_game else None
+        regular = upto <= season.regular_weeks
+        cut = top_half_cut(list(scores.values())) if rules.top_half_game and regular else None
+        expected = before.fit.means.get(upto) or before.fit.strength
         league = simulate(season, upto, before.fit, runs, known_through=known)
         by_game: dict[tuple[int, int], dict[int, Odds]] = {}
-        for home, away in season.schedule[upto - 1]:
+        for home, away in week_pairs(season, upto):
             own = simulate(
                 season,
                 upto - 1,
@@ -680,7 +795,7 @@ def week_view(
                     score=scores[team],
                     opponent_score=scores[opponent],
                     cut=cut,
-                    expected=round(before.fit.means[upto][team], 1),
+                    expected=round(expected[team], 1),
                 )
                 was, now = before.odds[team], point.odds[team]
                 parts[team] = (
@@ -720,6 +835,33 @@ def week_view(
                             title=_points(both[team].title - by_game[mine][team].title),
                         )
                     )
+        # A bye has no game of its own. Its move is everyone else's games, then strength.
+        for team in season.teams:
+            if team in games or team not in scores:
+                continue
+            was, now = before.odds[team], point.odds[team]
+            parts[team] = (
+                Part(0.0, 0.0),
+                Part(
+                    _points(league[team].playoffs - was.playoffs),
+                    _points(league[team].title - was.title),
+                ),
+                Part(
+                    _points(now.playoffs - league[team].playoffs),
+                    _points(now.title - league[team].title),
+                ),
+            )
+            effects[team] = [
+                Effect(
+                    home=home,
+                    away=away,
+                    home_score=scores[home],
+                    away_score=scores[away],
+                    playoffs=_points(by_game[(home, away)][team].playoffs - was.playoffs),
+                    title=_points(by_game[(home, away)][team].title - was.title),
+                )
+                for home, away in by_game
+            ]
         others = {team: tuple(found) for team, found in effects.items()}
     rows = []
     for place, team in enumerate(order, start=1):
@@ -767,7 +909,7 @@ def build(
         before = point(upto - 1) if upto >= 1 else None
         return week_view(season, upto, point(upto), before, runs, exact, explain=explain)
 
-    latest = min(season.played, season.regular_weeks)
+    latest = min(season.played, season.last_week)
     views = {latest: view(latest, explain=True)}
     if publish:
         publish(dict(views))
@@ -806,8 +948,11 @@ def season_from_league(
     A week in ``placeholders`` whose ESPN matchups differ from it has its picks entered."""
     regular = int(league.settings.reg_season_count)
     teams = list(league.teams)
+    rounds = 3 if rules_for(int(league.year)).playoff_teams == 6 else 2
+    last = regular + rounds
     schedule = []
-    for index in range(regular):
+    playoff_games = []
+    for index in range(last):
         pairs: set[tuple[int, int]] = set()
         for team in teams:
             opponent = team.schedule[index] if index < len(team.schedule) else None
@@ -815,11 +960,14 @@ def season_from_league(
             if other is not None and other != team.team_id:
                 low, high = sorted((int(team.team_id), int(other)))
                 pairs.add((low, high))
-        schedule.append(tuple(sorted(pairs)))
-    played = min(finished, regular)
+        if index < regular:
+            schedule.append(tuple(sorted(pairs)))
+        else:
+            playoff_games.append(tuple(sorted(pairs)))
+    played = min(finished, last)
     projected: dict[int, dict[int, float]] = {}
     score_rows: list[dict[int, float]] = []
-    for week in range(1, min(played + 1, regular) + 1):
+    for week in range(1, min(played + 1, last) + 1):
         week_scores = (
             {int(team.team_id): float(team.scores[week - 1] or 0) for team in teams}
             if week <= played
@@ -851,7 +999,7 @@ def season_from_league(
         schedule=tuple(schedule),
         scores=scores,
         projected=projected,
-        set_weeks=played + 1 if started and played < regular else played,
+        set_weeks=played + 1 if started and played < last else played,
         league_average=league_average,
         picked=frozenset(
             week
@@ -860,6 +1008,7 @@ def season_from_league(
             and len(schedule[week - 1]) == len(pairs)
             and schedule[week - 1] != tuple(sorted(pairs))
         ),
+        playoff_games=tuple(playoff_games),
     )
 
 
@@ -884,12 +1033,16 @@ def live_view(season: Season, finished: WeekView, runs: int = SIMULATIONS) -> We
     The record stays the last finished week. Projected points are not added to it.
     """
     week = season.played + 1
-    if week > season.regular_weeks or season.set_weeks < week:
+    if week > season.last_week or season.set_weeks < week:
         return None
-    projections = season.projected.get(week) or {}
-    if any(team not in projections for team in season.teams):
+    projections = dict(season.projected.get(week) or {})
+    playing = {team for pair in week_pairs(season, week) for team in pair}
+    if not playing or any(team not in projections for team in playing):
         return None
     fit = model(season, season.played)
+    # A bye team may have no ESPN projection. Its score does not decide a game.
+    for team in season.teams:
+        projections.setdefault(team, fit.strength[team])
     odds = simulate(season, season.played, fit, runs, fixed=projections)
     order = _order(odds)
     previous = [row.team for row in finished.rows]
@@ -951,7 +1104,7 @@ class PowerSnapshot:
 
 def capture_snapshot(season: Season, views: dict[int, WeekView]) -> PowerSnapshot:
     """The published weeks through the latest finished week."""
-    latest = min(season.played, season.regular_weeks)
+    latest = min(season.played, season.last_week)
     return PowerSnapshot(
         year=season.year,
         played=season.played,
@@ -994,7 +1147,7 @@ def reusable_weeks(snap: PowerSnapshot | None, season: Season) -> dict[int, Week
         if index >= len(season.scores) or not _scores_agree(saved_week, season.scores[index]):
             break
         matched += 1
-    latest = min(season.played, season.regular_weeks)
+    latest = min(season.played, season.last_week)
     latest_same = (
         snap.played == season.played
         and snap.set_weeks == season.set_weeks
@@ -1022,7 +1175,7 @@ def snapshot_current(snap: PowerSnapshot | None, season: Season) -> bool:
     """True when every published week, including the latest, can be reused."""
     if snap is None:
         return False
-    latest = min(season.played, season.regular_weeks)
+    latest = min(season.played, season.last_week)
     kept = reusable_weeks(snap, season)
     return all(week in kept for week in range(latest + 1))
 

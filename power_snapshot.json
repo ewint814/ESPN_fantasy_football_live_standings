@@ -4,7 +4,7 @@
     13,
     14
   ],
-  "played": 14,
+  "played": 15,
   "rest": {},
   "scores": [
     {
@@ -202,9 +202,23 @@
       "7": 104.86,
       "8": 126.68,
       "9": 132.06
+    },
+    {
+      "1": 106.42,
+      "10": 103.46,
+      "11": 91.14,
+      "12": 87.18,
+      "2": 114.6,
+      "3": 12.2,
+      "4": 104.74,
+      "5": 127.1,
+      "6": 154.6,
+      "7": 136.04,
+      "8": 113.98,
+      "9": 106.88
     }
   ],
-  "set_weeks": 14,
+  "set_weeks": 16,
   "views": [
     {
       "rows": [
@@ -3823,91 +3837,8 @@
         {
           "bye": 100.0,
           "bye_settled": "in",
-          "game": {
-            "cut": 126.68,
-            "expected": 136.6,
-            "opponent": 5,
-            "opponent_score": 92.14,
-            "score": 142.84
-          },
           "losses": 4,
           "move": 0,
-          "others": [
-            {
-              "playoffs": 0.0,
-              "scores": [
-                96.1,
-                106.44
-              ],
-              "teams": [
-                1,
-                6
-              ],
-              "title": 0.0
-            },
-            {
-              "playoffs": 0.0,
-              "scores": [
-                141.38,
-                132.06
-              ],
-              "teams": [
-                2,
-                9
-              ],
-              "title": 0.4
-            },
-            {
-              "playoffs": 0.0,
-              "scores": [
-                145.06,
-                158.72
-              ],
-              "teams": [
-                3,
-                10
-              ],
-              "title": 0.0
-            },
-            {
-              "playoffs": 0.0,
-              "scores": [
-                104.86,
-                104.18
-              ],
-              "teams": [
-                7,
-                12
-              ],
-              "title": 0.1
-            },
-            {
-              "playoffs": 0.0,
-              "scores": [
-                126.68,
-                90.4
-              ],
-              "teams": [
-                8,
-                11
-              ],
-              "title": -0.0
-            }
-          ],
-          "parts": [
-            [
-              0.0,
-              0.2
-            ],
-            [
-              0.0,
-              1.0
-            ],
-            [
-              0.0,
-              -6.4
-            ]
-          ],
           "person": "Yoni",
           "playoffs": 100.0,
           "playoffs_full": false,
@@ -3927,91 +3858,8 @@
         {
           "bye": 100.0,
           "bye_settled": "in",
-          "game": {
-            "cut": 126.68,
-            "expected": 126.5,
-            "opponent": 10,
-            "opponent_score": 158.72,
-            "score": 145.06
-          },
           "losses": 11,
           "move": 0,
-          "others": [
-            {
-              "playoffs": 0.0,
-              "scores": [
-                96.1,
-                106.44
-              ],
-              "teams": [
-                1,
-                6
-              ],
-              "title": 0.5
-            },
-            {
-              "playoffs": 0.0,
-              "scores": [
-                141.38,
-                132.06
-              ],
-              "teams": [
-                2,
-                9
-              ],
-              "title": 0.8
-            },
-            {
-              "playoffs": 0.0,
-              "scores": [
-                142.84,
-                92.14
-              ],
-              "teams": [
-                4,
-                5
-              ],
-              "title": 0.9
-            },
-            {
-              "playoffs": 0.0,
-              "scores": [
-                104.86,
-                104.18
-              ],
-              "teams": [
-                7,
-                12
-              ],
-              "title": -0.1
-            },
-            {
-              "playoffs": 0.0,
-              "scores": [
-                126.68,
-                90.4
-              ],
-              "teams": [
-                8,
-                11
-              ],
-              "title": 0.0
-            }
-          ],
-          "parts": [
-            [
-              0.0,
-              3.8
-            ],
-            [
-              0.0,
-              1.4
-            ],
-            [
-              0.0,
-              -1.6
-            ]
-          ],
           "person": "Joe",
           "playoffs": 100.0,
           "playoffs_full": false,
@@ -4031,91 +3879,8 @@
         {
           "bye": 0.0,
           "bye_settled": "out",
-          "game": {
-            "cut": 126.68,
-            "expected": 126.4,
-            "opponent": 9,
-            "opponent_score": 132.06,
-            "score": 141.38
-          },
           "losses": 11,
           "move": 0,
-          "others": [
-            {
-              "playoffs": 0.0,
-              "scores": [
-                96.1,
-                106.44
-              ],
-              "teams": [
-                1,
-                6
-              ],
-              "title": 0.6
-            },
-            {
-              "playoffs": 0.0,
-              "scores": [
-                145.06,
-                158.72
-              ],
-              "teams": [
-                3,
-                10
-              ],
-              "title": -4.6
-            },
-            {
-              "playoffs": 0.0,
-              "scores": [
-                142.84,
-                92.14
-              ],
-              "teams": [
-                4,
-                5
-              ],
-              "title": 0.1
-            },
-            {
-              "playoffs": 0.0,
-              "scores": [
-                104.86,
-                104.18
-              ],
-              "teams": [
-                7,
-                12
-              ],
-              "title": -0.2
-            },
-            {
-              "playoffs": 0.0,
-              "scores": [
-                126.68,
-                90.4
-              ],
-              "teams": [
-                8,
-                11
-              ],
-              "title": 0.1
-            }
-          ],
-          "parts": [
-            [
-              0.0,
-              1.4
-            ],
-            [
-              0.0,
-              -5.3
-            ],
-            [
-              0.0,
-              -0.1
-            ]
-          ],
           "person": "Noam",
           "playoffs": 100.0,
           "playoffs_full": false,
@@ -4135,91 +3900,8 @@
         {
           "bye": 0.0,
           "bye_settled": "out",
-          "game": {
-            "cut": 126.68,
-            "expected": 118.8,
-            "opponent": 1,
-            "opponent_score": 96.1,
-            "score": 106.44
-          },
           "losses": 12,
           "move": 0,
-          "others": [
-            {
-              "playoffs": 0.0,
-              "scores": [
-                141.38,
-                132.06
-              ],
-              "teams": [
-                2,
-                9
-              ],
-              "title": 0.1
-            },
-            {
-              "playoffs": 0.0,
-              "scores": [
-                145.06,
-                158.72
-              ],
-              "teams": [
-                3,
-                10
-              ],
-              "title": -0.1
-            },
-            {
-              "playoffs": 0.0,
-              "scores": [
-                142.84,
-                92.14
-              ],
-              "teams": [
-                4,
-                5
-              ],
-              "title": 0.2
-            },
-            {
-              "playoffs": 0.0,
-              "scores": [
-                104.86,
-                104.18
-              ],
-              "teams": [
-                7,
-                12
-              ],
-              "title": 0.4
-            },
-            {
-              "playoffs": 0.0,
-              "scores": [
-                126.68,
-                90.4
-              ],
-              "teams": [
-                8,
-                11
-              ],
-              "title": 0.1
-            }
-          ],
-          "parts": [
-            [
-              0.0,
-              -1.2
-            ],
-            [
-              0.0,
-              0.6
-            ],
-            [
-              0.0,
-              1.9
-            ]
-          ],
           "person": "Noach",
           "playoffs": 100.0,
           "playoffs_full": false,
@@ -4239,91 +3921,8 @@
         {
           "bye": 0.0,
           "bye_settled": "out",
-          "game": {
-            "cut": 126.68,
-            "expected": 124.4,
-            "opponent": 3,
-            "opponent_score": 145.06,
-            "score": 158.72
-          },
           "losses": 14,
           "move": 0,
-          "others": [
-            {
-              "playoffs": 0.0,
-              "scores": [
-                96.1,
-                106.44
-              ],
-              "teams": [
-                1,
-                6
-              ],
-              "title": -0.1
-            },
-            {
-              "playoffs": 0.0,
-              "scores": [
-                141.38,
-                132.06
-              ],
-              "teams": [
-                2,
-                9
-              ],
-              "title": -0.3
-            },
-            {
-              "playoffs": 1.2,
-              "scores": [
-                142.84,
-                92.14
-              ],
-              "teams": [
-                4,
-                5
-              ],
-              "title": 0.1
-            },
-            {
-              "playoffs": 0.0,
-              "scores": [
-                104.86,
-                104.18
-              ],
-              "teams": [
-                7,
-                12
-              ],
-              "title": -0.2
-            },
-            {
-              "playoffs": 0.0,
-              "scores": [
-                126.68,
-                90.4
-              ],
-              "teams": [
-                8,
-                11
-              ],
-              "title": 0.0
-            }
-          ],
-          "parts": [
-            [
-              22.3,
-              2.1
-            ],
-            [
-              1.2,
-              -1.0
-            ],
-            [
-              0.0,
-              0.3
-            ]
-          ],
           "person": "Wechs",
           "playoffs": 100.0,
           "playoffs_full": false,
@@ -4343,91 +3942,8 @@
         {
           "bye": 0.0,
           "bye_settled": "out",
-          "game": {
-            "cut": 126.68,
-            "expected": 108.2,
-            "opponent": 7,
-            "opponent_score": 104.86,
-            "score": 104.18
-          },
           "losses": 13,
           "move": 0,
-          "others": [
-            {
-              "playoffs": 0.0,
-              "scores": [
-                96.1,
-                106.44
-              ],
-              "teams": [
-                1,
-                6
-              ],
-              "title": 0.1
-            },
-            {
-              "playoffs": 0.0,
-              "scores": [
-                141.38,
-                132.06
-              ],
-              "teams": [
-                2,
-                9
-              ],
-              "title": 0.0
-            },
-            {
-              "playoffs": 0.0,
-              "scores": [
-                145.06,
-                158.72
-              ],
-              "teams": [
-                3,
-                10
-              ],
-              "title": 0.0
-            },
-            {
-              "playoffs": 0.0,
-              "scores": [
-                142.84,
-                92.14
-              ],
-              "teams": [
-                4,
-                5
-              ],
-              "title": -0.0
-            },
-            {
-              "playoffs": 0.0,
-              "scores": [
-                126.68,
-                90.4
-              ],
-              "teams": [
-                8,
-                11
-              ],
-              "title": 0.0
-            }
-          ],
-          "parts": [
-            [
-              0.1,
-              -0.3
-            ],
-            [
-              0.0,
-              0.3
-            ],
-            [
-              0.0,
-              5.8
-            ]
-          ],
           "person": "Elisha",
           "playoffs": 100.0,
           "playoffs_full": false,
@@ -4447,91 +3963,8 @@
         {
           "bye": 0.0,
           "bye_settled": "out",
-          "game": {
-            "cut": 126.68,
-            "expected": 101.6,
-            "opponent": 6,
-            "opponent_score": 106.44,
-            "score": 96.1
-          },
           "losses": 19,
           "move": 2,
-          "others": [
-            {
-              "playoffs": 0.0,
-              "scores": [
-                141.38,
-                132.06
-              ],
-              "teams": [
-                2,
-                9
-              ],
-              "title": 0.0
-            },
-            {
-              "playoffs": 0.0,
-              "scores": [
-                145.06,
-                158.72
-              ],
-              "teams": [
-                3,
-                10
-              ],
-              "title": 0.0
-            },
-            {
-              "playoffs": 0.0,
-              "scores": [
-                142.84,
-                92.14
-              ],
-              "teams": [
-                4,
-                5
-              ],
-              "title": 0.0
-            },
-            {
-              "playoffs": 0.0,
-              "scores": [
-                104.86,
-                104.18
-              ],
-              "teams": [
-                7,
-                12
-              ],
-              "title": 0.0
-            },
-            {
-              "playoffs": 0.0,
-              "scores": [
-                126.68,
-                90.4
-              ],
-              "teams": [
-                8,
-                11
-              ],
-              "title": 0.0
-            }
-          ],
-          "parts": [
-            [
-              -0.0,
-              0.0
-            ],
-            [
-              0.0,
-              0.0
-            ],
-            [
-              0.0,
-              0.0
-            ]
-          ],
           "person": "Eli",
           "playoffs": 0.0,
           "playoffs_full": false,
@@ -4551,91 +3984,8 @@
         {
           "bye": 0.0,
           "bye_settled": "out",
-          "game": {
-            "cut": 126.68,
-            "expected": 127.8,
-            "opponent": 4,
-            "opponent_score": 142.84,
-            "score": 92.14
-          },
           "losses": 18,
           "move": -1,
-          "others": [
-            {
-              "playoffs": 0.0,
-              "scores": [
-                96.1,
-                106.44
-              ],
-              "teams": [
-                1,
-                6
-              ],
-              "title": 0.0
-            },
-            {
-              "playoffs": 0.0,
-              "scores": [
-                141.38,
-                132.06
-              ],
-              "teams": [
-                2,
-                9
-              ],
-              "title": -0.0
-            },
-            {
-              "playoffs": -1.1,
-              "scores": [
-                145.06,
-                158.72
-              ],
-              "teams": [
-                3,
-                10
-              ],
-              "title": -0.1
-            },
-            {
-              "playoffs": 0.0,
-              "scores": [
-                104.86,
-                104.18
-              ],
-              "teams": [
-                7,
-                12
-              ],
-              "title": -0.0
-            },
-            {
-              "playoffs": 0.0,
-              "scores": [
-                126.68,
-                90.4
-              ],
-              "teams": [
-                8,
-                11
-              ],
-              "title": 0.0
-            }
-          ],
-          "parts": [
-            [
-              -22.4,
-              -2.9
-            ],
-            [
-              -1.1,
-              -0.1
-            ],
-            [
-              0.0,
-              0.0
-            ]
-          ],
           "person": "Yossi",
           "playoffs": 0.0,
           "playoffs_full": false,
@@ -4655,60 +4005,107 @@
         {
           "bye": 0.0,
           "bye_settled": "out",
-          "game": {
-            "cut": 126.68,
-            "expected": 111.2,
-            "opponent": 12,
-            "opponent_score": 104.18,
-            "score": 104.86
-          },
           "losses": 19,
           "move": 2,
+          "person": "Henry",
+          "playoffs": 0.0,
+          "playoffs_full": false,
+          "playoffs_settled": "out",
+          "points_for": 1499.88,
+          "points_spot": 0.0,
+          "previous_strength": 113.7,
+          "rank": 9,
+          "sacko": 26.3,
+          "strength": 113.6,
+          "team": 7,
+          "ties": 0,
+          "title": 0.0,
+          "top_five": 0.0,
+          "wins": 9
+        },
+        {
+          "bye": 0.0,
+          "bye_settled": "out",
+          "losses": 14,
+          "move": 2,
+          "person": "Bergel",
+          "playoffs": 0.0,
+          "playoffs_full": false,
+          "playoffs_settled": "out",
+          "points_for": 1519.06,
+          "points_spot": 0.0,
+          "previous_strength": 113.6,
+          "rank": 10,
+          "sacko": 12.8,
+          "strength": 114.1,
+          "team": 8,
+          "ties": 0,
+          "title": 0.0,
+          "top_five": 0.0,
+          "wins": 14
+        },
+        {
+          "bye": 0.0,
+          "bye_settled": "out",
+          "losses": 14,
+          "move": -3,
+          "person": "Harry",
+          "playoffs": 0.0,
+          "playoffs_full": false,
+          "playoffs_settled": "out",
+          "points_for": 1529.82,
+          "points_spot": 0.0,
+          "previous_strength": 113.8,
+          "rank": 11,
+          "sacko": 12.2,
+          "strength": 114.4,
+          "team": 9,
+          "ties": 0,
+          "title": 0.0,
+          "top_five": 0.0,
+          "wins": 14
+        },
+        {
+          "bye": 0.0,
+          "bye_settled": "out",
+          "losses": 19,
+          "move": -2,
+          "person": "Josh",
+          "playoffs": 0.0,
+          "playoffs_full": false,
+          "playoffs_settled": "out",
+          "points_for": 1501.56,
+          "points_spot": 0.0,
+          "previous_strength": 114.2,
+          "rank": 12,
+          "sacko": 19.3,
+          "strength": 113.6,
+          "team": 11,
+          "ties": 0,
+          "title": 0.0,
+          "top_five": 0.0,
+          "wins": 9
+        }
+      ],
+      "spread": 27.5,
+      "week": 14
+    },
+    {
+      "rows": [
+        {
+          "bye": 100.0,
+          "bye_settled": "in",
+          "losses": 4,
+          "move": 0,
           "others": [
             {
               "playoffs": 0.0,
               "scores": [
-                96.1,
-                106.44
+                106.42,
+                127.1
               ],
               "teams": [
                 1,
-                6
-              ],
-              "title": 0.0
-            },
-            {
-              "playoffs": 0.0,
-              "scores": [
-                141.38,
-                132.06
-              ],
-              "teams": [
-                2,
-                9
-              ],
-              "title": 0.0
-            },
-            {
-              "playoffs": 0.0,
-              "scores": [
-                145.06,
-                158.72
-              ],
-              "teams": [
-                3,
-                10
-              ],
-              "title": 0.0
-            },
-            {
-              "playoffs": 0.0,
-              "scores": [
-                142.84,
-                92.14
-              ],
-              "teams": [
-                4,
                 5
               ],
               "title": 0.0
@@ -4716,8 +4113,785 @@
             {
               "playoffs": 0.0,
               "scores": [
-                126.68,
-                90.4
+                114.6,
+                103.46
+              ],
+              "teams": [
+                2,
+                10
+              ],
+              "title": -0.5
+            },
+            {
+              "playoffs": 0.0,
+              "scores": [
+                154.6,
+                87.18
+              ],
+              "teams": [
+                6,
+                12
+              ],
+              "title": -0.6
+            },
+            {
+              "playoffs": 0.0,
+              "scores": [
+                136.04,
+                106.88
+              ],
+              "teams": [
+                7,
+                9
+              ],
+              "title": 0.0
+            },
+            {
+              "playoffs": 0.0,
+              "scores": [
+                113.98,
+                91.14
+              ],
+              "teams": [
+                8,
+                11
+              ],
+              "title": 0.0
+            }
+          ],
+          "parts": [
+            [
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              -0.6
+            ],
+            [
+              0.0,
+              -0.7
+            ]
+          ],
+          "person": "Yoni",
+          "playoffs": 100.0,
+          "playoffs_full": false,
+          "playoffs_settled": "in",
+          "points_for": 2034.3,
+          "points_spot": 0.0,
+          "previous_strength": 128.4,
+          "rank": 1,
+          "sacko": 0.0,
+          "strength": 127.3,
+          "team": 4,
+          "ties": 0,
+          "title": 33.5,
+          "top_five": 100.0,
+          "wins": 24
+        },
+        {
+          "bye": 0.0,
+          "bye_settled": "out",
+          "game": {
+            "cut": null,
+            "expected": 120.5,
+            "opponent": 10,
+            "opponent_score": 103.46,
+            "score": 114.6
+          },
+          "losses": 11,
+          "move": 1,
+          "others": [
+            {
+              "playoffs": 0.0,
+              "scores": [
+                106.42,
+                127.1
+              ],
+              "teams": [
+                1,
+                5
+              ],
+              "title": 0.0
+            },
+            {
+              "playoffs": 0.0,
+              "scores": [
+                154.6,
+                87.18
+              ],
+              "teams": [
+                6,
+                12
+              ],
+              "title": -0.3
+            },
+            {
+              "playoffs": 0.0,
+              "scores": [
+                136.04,
+                106.88
+              ],
+              "teams": [
+                7,
+                9
+              ],
+              "title": 0.0
+            },
+            {
+              "playoffs": 0.0,
+              "scores": [
+                113.98,
+                91.14
+              ],
+              "teams": [
+                8,
+                11
+              ],
+              "title": 0.0
+            }
+          ],
+          "parts": [
+            [
+              0.0,
+              11.3
+            ],
+            [
+              0.0,
+              -0.3
+            ],
+            [
+              0.0,
+              1.3
+            ]
+          ],
+          "person": "Noam",
+          "playoffs": 100.0,
+          "playoffs_full": false,
+          "playoffs_settled": "in",
+          "points_for": 1747.52,
+          "points_spot": 0.0,
+          "previous_strength": 120.5,
+          "rank": 2,
+          "sacko": 0.0,
+          "strength": 119.8,
+          "team": 2,
+          "ties": 0,
+          "title": 24.2,
+          "top_five": 100.0,
+          "wins": 17
+        },
+        {
+          "bye": 0.0,
+          "bye_settled": "out",
+          "game": {
+            "cut": null,
+            "expected": 119.4,
+            "opponent": 12,
+            "opponent_score": 87.18,
+            "score": 154.6
+          },
+          "losses": 12,
+          "move": 1,
+          "others": [
+            {
+              "playoffs": 0.0,
+              "scores": [
+                106.42,
+                127.1
+              ],
+              "teams": [
+                1,
+                5
+              ],
+              "title": 0.0
+            },
+            {
+              "playoffs": 0.0,
+              "scores": [
+                114.6,
+                103.46
+              ],
+              "teams": [
+                2,
+                10
+              ],
+              "title": -1.0
+            },
+            {
+              "playoffs": 0.0,
+              "scores": [
+                136.04,
+                106.88
+              ],
+              "teams": [
+                7,
+                9
+              ],
+              "title": 0.0
+            },
+            {
+              "playoffs": 0.0,
+              "scores": [
+                113.98,
+                91.14
+              ],
+              "teams": [
+                8,
+                11
+              ],
+              "title": 0.0
+            }
+          ],
+          "parts": [
+            [
+              0.0,
+              10.2
+            ],
+            [
+              0.0,
+              -1.0
+            ],
+            [
+              0.0,
+              1.9
+            ]
+          ],
+          "person": "Noach",
+          "playoffs": 100.0,
+          "playoffs_full": false,
+          "playoffs_settled": "in",
+          "points_for": 1710.48,
+          "points_spot": 0.0,
+          "previous_strength": 119.4,
+          "rank": 3,
+          "sacko": 0.0,
+          "strength": 119.9,
+          "team": 6,
+          "ties": 0,
+          "title": 22.0,
+          "top_five": 100.0,
+          "wins": 16
+        },
+        {
+          "bye": 100.0,
+          "bye_settled": "in",
+          "losses": 11,
+          "move": -2,
+          "others": [
+            {
+              "playoffs": 0.0,
+              "scores": [
+                106.42,
+                127.1
+              ],
+              "teams": [
+                1,
+                5
+              ],
+              "title": 0.0
+            },
+            {
+              "playoffs": 0.0,
+              "scores": [
+                114.6,
+                103.46
+              ],
+              "teams": [
+                2,
+                10
+              ],
+              "title": -0.7
+            },
+            {
+              "playoffs": 0.0,
+              "scores": [
+                154.6,
+                87.18
+              ],
+              "teams": [
+                6,
+                12
+              ],
+              "title": -0.5
+            },
+            {
+              "playoffs": 0.0,
+              "scores": [
+                136.04,
+                106.88
+              ],
+              "teams": [
+                7,
+                9
+              ],
+              "title": 0.0
+            },
+            {
+              "playoffs": 0.0,
+              "scores": [
+                113.98,
+                91.14
+              ],
+              "teams": [
+                8,
+                11
+              ],
+              "title": 0.0
+            }
+          ],
+          "parts": [
+            [
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              -1.1
+            ],
+            [
+              0.0,
+              -2.5
+            ]
+          ],
+          "person": "Joe",
+          "playoffs": 100.0,
+          "playoffs_full": false,
+          "playoffs_settled": "in",
+          "points_for": 1755.58,
+          "points_spot": 0.0,
+          "previous_strength": 120.7,
+          "rank": 4,
+          "sacko": 0.0,
+          "strength": 117.2,
+          "team": 3,
+          "ties": 0,
+          "title": 20.4,
+          "top_five": 100.0,
+          "wins": 17
+        },
+        {
+          "bye": 0.0,
+          "bye_settled": "out",
+          "game": {
+            "cut": null,
+            "expected": 118.9,
+            "opponent": 2,
+            "opponent_score": 114.6,
+            "score": 103.46
+          },
+          "losses": 14,
+          "move": 0,
+          "others": [
+            {
+              "playoffs": 0.0,
+              "scores": [
+                106.42,
+                127.1
+              ],
+              "teams": [
+                1,
+                5
+              ],
+              "title": 0.0
+            },
+            {
+              "playoffs": 0.0,
+              "scores": [
+                154.6,
+                87.18
+              ],
+              "teams": [
+                6,
+                12
+              ],
+              "title": 0.0
+            },
+            {
+              "playoffs": 0.0,
+              "scores": [
+                136.04,
+                106.88
+              ],
+              "teams": [
+                7,
+                9
+              ],
+              "title": 0.0
+            },
+            {
+              "playoffs": 0.0,
+              "scores": [
+                113.98,
+                91.14
+              ],
+              "teams": [
+                8,
+                11
+              ],
+              "title": 0.0
+            }
+          ],
+          "parts": [
+            [
+              0.0,
+              -9.3
+            ],
+            [
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0
+            ]
+          ],
+          "person": "Wechs",
+          "playoffs": 100.0,
+          "playoffs_full": false,
+          "playoffs_settled": "in",
+          "points_for": 1693.26,
+          "points_spot": 100.0,
+          "previous_strength": 118.9,
+          "rank": 5,
+          "sacko": 0.0,
+          "strength": 118.0,
+          "team": 10,
+          "ties": 0,
+          "title": 0.0,
+          "top_five": 0.0,
+          "wins": 14
+        },
+        {
+          "bye": 0.0,
+          "bye_settled": "out",
+          "game": {
+            "cut": null,
+            "expected": 117.5,
+            "opponent": 6,
+            "opponent_score": 154.6,
+            "score": 87.18
+          },
+          "losses": 13,
+          "move": 0,
+          "others": [
+            {
+              "playoffs": 0.0,
+              "scores": [
+                106.42,
+                127.1
+              ],
+              "teams": [
+                1,
+                5
+              ],
+              "title": 0.0
+            },
+            {
+              "playoffs": 0.0,
+              "scores": [
+                114.6,
+                103.46
+              ],
+              "teams": [
+                2,
+                10
+              ],
+              "title": 0.0
+            },
+            {
+              "playoffs": 0.0,
+              "scores": [
+                136.04,
+                106.88
+              ],
+              "teams": [
+                7,
+                9
+              ],
+              "title": 0.0
+            },
+            {
+              "playoffs": 0.0,
+              "scores": [
+                113.98,
+                91.14
+              ],
+              "teams": [
+                8,
+                11
+              ],
+              "title": 0.0
+            }
+          ],
+          "parts": [
+            [
+              0.0,
+              -9.1
+            ],
+            [
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0
+            ]
+          ],
+          "person": "Elisha",
+          "playoffs": 100.0,
+          "playoffs_full": false,
+          "playoffs_settled": "in",
+          "points_for": 1642.88,
+          "points_spot": 0.0,
+          "previous_strength": 117.5,
+          "rank": 6,
+          "sacko": 0.0,
+          "strength": 116.2,
+          "team": 12,
+          "ties": 0,
+          "title": 0.0,
+          "top_five": 100.0,
+          "wins": 15
+        },
+        {
+          "bye": 0.0,
+          "bye_settled": "out",
+          "game": {
+            "cut": null,
+            "expected": 114.7,
+            "opponent": 5,
+            "opponent_score": 127.1,
+            "score": 106.42
+          },
+          "losses": 19,
+          "move": 0,
+          "others": [
+            {
+              "playoffs": 0.0,
+              "scores": [
+                114.6,
+                103.46
+              ],
+              "teams": [
+                2,
+                10
+              ],
+              "title": 0.0
+            },
+            {
+              "playoffs": 0.0,
+              "scores": [
+                154.6,
+                87.18
+              ],
+              "teams": [
+                6,
+                12
+              ],
+              "title": 0.0
+            },
+            {
+              "playoffs": 0.0,
+              "scores": [
+                136.04,
+                106.88
+              ],
+              "teams": [
+                7,
+                9
+              ],
+              "title": 0.0
+            },
+            {
+              "playoffs": 0.0,
+              "scores": [
+                113.98,
+                91.14
+              ],
+              "teams": [
+                8,
+                11
+              ],
+              "title": 0.0
+            }
+          ],
+          "parts": [
+            [
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0
+            ]
+          ],
+          "person": "Eli",
+          "playoffs": 0.0,
+          "playoffs_full": false,
+          "playoffs_settled": "out",
+          "points_for": 1539.86,
+          "points_spot": 0.0,
+          "previous_strength": 114.7,
+          "rank": 7,
+          "sacko": 24.4,
+          "strength": 114.0,
+          "team": 1,
+          "ties": 0,
+          "title": 0.0,
+          "top_five": 0.0,
+          "wins": 9
+        },
+        {
+          "bye": 0.0,
+          "bye_settled": "out",
+          "game": {
+            "cut": null,
+            "expected": 116.2,
+            "opponent": 1,
+            "opponent_score": 106.42,
+            "score": 127.1
+          },
+          "losses": 18,
+          "move": 0,
+          "others": [
+            {
+              "playoffs": 0.0,
+              "scores": [
+                114.6,
+                103.46
+              ],
+              "teams": [
+                2,
+                10
+              ],
+              "title": 0.0
+            },
+            {
+              "playoffs": 0.0,
+              "scores": [
+                154.6,
+                87.18
+              ],
+              "teams": [
+                6,
+                12
+              ],
+              "title": 0.0
+            },
+            {
+              "playoffs": 0.0,
+              "scores": [
+                136.04,
+                106.88
+              ],
+              "teams": [
+                7,
+                9
+              ],
+              "title": 0.0
+            },
+            {
+              "playoffs": 0.0,
+              "scores": [
+                113.98,
+                91.14
+              ],
+              "teams": [
+                8,
+                11
+              ],
+              "title": 0.0
+            }
+          ],
+          "parts": [
+            [
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0
+            ]
+          ],
+          "person": "Yossi",
+          "playoffs": 0.0,
+          "playoffs_full": false,
+          "playoffs_settled": "out",
+          "points_for": 1595.38,
+          "points_spot": 0.0,
+          "previous_strength": 116.2,
+          "rank": 8,
+          "sacko": 0.0,
+          "strength": 116.0,
+          "team": 5,
+          "ties": 0,
+          "title": 0.0,
+          "top_five": 0.0,
+          "wins": 10
+        },
+        {
+          "bye": 0.0,
+          "bye_settled": "out",
+          "game": {
+            "cut": null,
+            "expected": 113.6,
+            "opponent": 9,
+            "opponent_score": 106.88,
+            "score": 136.04
+          },
+          "losses": 19,
+          "move": 0,
+          "others": [
+            {
+              "playoffs": 0.0,
+              "scores": [
+                106.42,
+                127.1
+              ],
+              "teams": [
+                1,
+                5
+              ],
+              "title": 0.0
+            },
+            {
+              "playoffs": 0.0,
+              "scores": [
+                114.6,
+                103.46
+              ],
+              "teams": [
+                2,
+                10
+              ],
+              "title": 0.0
+            },
+            {
+              "playoffs": 0.0,
+              "scores": [
+                154.6,
+                87.18
+              ],
+              "teams": [
+                6,
+                12
+              ],
+              "title": 0.0
+            },
+            {
+              "playoffs": 0.0,
+              "scores": [
+                113.98,
+                91.14
               ],
               "teams": [
                 8,
@@ -4746,10 +4920,10 @@
           "playoffs_settled": "out",
           "points_for": 1499.88,
           "points_spot": 0.0,
-          "previous_strength": 113.7,
+          "previous_strength": 113.6,
           "rank": 9,
-          "sacko": 26.3,
-          "strength": 113.6,
+          "sacko": 0.0,
+          "strength": 113.7,
           "team": 7,
           "ties": 0,
           "title": 0.0,
@@ -4760,59 +4934,23 @@
           "bye": 0.0,
           "bye_settled": "out",
           "game": {
-            "cut": 126.68,
-            "expected": 111.9,
+            "cut": null,
+            "expected": 114.1,
             "opponent": 11,
-            "opponent_score": 90.4,
-            "score": 126.68
+            "opponent_score": 91.14,
+            "score": 113.98
           },
           "losses": 14,
-          "move": 2,
+          "move": 0,
           "others": [
             {
               "playoffs": 0.0,
               "scores": [
-                96.1,
-                106.44
+                106.42,
+                127.1
               ],
               "teams": [
                 1,
-                6
-              ],
-              "title": 0.0
-            },
-            {
-              "playoffs": 0.0,
-              "scores": [
-                141.38,
-                132.06
-              ],
-              "teams": [
-                2,
-                9
-              ],
-              "title": 0.0
-            },
-            {
-              "playoffs": 0.0,
-              "scores": [
-                145.06,
-                158.72
-              ],
-              "teams": [
-                3,
-                10
-              ],
-              "title": 0.0
-            },
-            {
-              "playoffs": 0.0,
-              "scores": [
-                142.84,
-                92.14
-              ],
-              "teams": [
-                4,
                 5
               ],
               "title": 0.0
@@ -4820,12 +4958,36 @@
             {
               "playoffs": 0.0,
               "scores": [
-                104.86,
-                104.18
+                114.6,
+                103.46
+              ],
+              "teams": [
+                2,
+                10
+              ],
+              "title": 0.0
+            },
+            {
+              "playoffs": 0.0,
+              "scores": [
+                154.6,
+                87.18
+              ],
+              "teams": [
+                6,
+                12
+              ],
+              "title": 0.0
+            },
+            {
+              "playoffs": 0.0,
+              "scores": [
+                136.04,
+                106.88
               ],
               "teams": [
                 7,
-                12
+                9
               ],
               "title": 0.0
             }
@@ -4850,10 +5012,10 @@
           "playoffs_settled": "out",
           "points_for": 1519.06,
           "points_spot": 0.0,
-          "previous_strength": 113.6,
+          "previous_strength": 114.1,
           "rank": 10,
-          "sacko": 12.8,
-          "strength": 114.1,
+          "sacko": 0.0,
+          "strength": 113.6,
           "team": 8,
           "ties": 0,
           "title": 0.0,
@@ -4864,47 +5026,23 @@
           "bye": 0.0,
           "bye_settled": "out",
           "game": {
-            "cut": 126.68,
-            "expected": 120.3,
-            "opponent": 2,
-            "opponent_score": 141.38,
-            "score": 132.06
+            "cut": null,
+            "expected": 114.4,
+            "opponent": 7,
+            "opponent_score": 136.04,
+            "score": 106.88
           },
           "losses": 14,
-          "move": -3,
+          "move": 0,
           "others": [
             {
               "playoffs": 0.0,
               "scores": [
-                96.1,
-                106.44
+                106.42,
+                127.1
               ],
               "teams": [
                 1,
-                6
-              ],
-              "title": 0.0
-            },
-            {
-              "playoffs": 0.0,
-              "scores": [
-                145.06,
-                158.72
-              ],
-              "teams": [
-                3,
-                10
-              ],
-              "title": 0.0
-            },
-            {
-              "playoffs": 0.0,
-              "scores": [
-                142.84,
-                92.14
-              ],
-              "teams": [
-                4,
                 5
               ],
               "title": 0.0
@@ -4912,11 +5050,23 @@
             {
               "playoffs": 0.0,
               "scores": [
-                104.86,
-                104.18
+                114.6,
+                103.46
               ],
               "teams": [
-                7,
+                2,
+                10
+              ],
+              "title": 0.0
+            },
+            {
+              "playoffs": 0.0,
+              "scores": [
+                154.6,
+                87.18
+              ],
+              "teams": [
+                6,
                 12
               ],
               "title": 0.0
@@ -4924,8 +5074,8 @@
             {
               "playoffs": 0.0,
               "scores": [
-                126.68,
-                90.4
+                113.98,
+                91.14
               ],
               "teams": [
                 8,
@@ -4936,8 +5086,8 @@
           ],
           "parts": [
             [
-              -0.1,
-              -0.0
+              0.0,
+              0.0
             ],
             [
               0.0,
@@ -4954,10 +5104,10 @@
           "playoffs_settled": "out",
           "points_for": 1529.82,
           "points_spot": 0.0,
-          "previous_strength": 113.8,
+          "previous_strength": 114.4,
           "rank": 11,
-          "sacko": 12.2,
-          "strength": 114.4,
+          "sacko": 24.4,
+          "strength": 113.7,
           "team": 9,
           "ties": 0,
           "title": 0.0,
@@ -4968,59 +5118,23 @@
           "bye": 0.0,
           "bye_settled": "out",
           "game": {
-            "cut": 126.68,
-            "expected": 109.4,
+            "cut": null,
+            "expected": 113.6,
             "opponent": 8,
-            "opponent_score": 126.68,
-            "score": 90.4
+            "opponent_score": 113.98,
+            "score": 91.14
           },
           "losses": 19,
-          "move": -2,
+          "move": 0,
           "others": [
             {
               "playoffs": 0.0,
               "scores": [
-                96.1,
-                106.44
+                106.42,
+                127.1
               ],
               "teams": [
                 1,
-                6
-              ],
-              "title": 0.0
-            },
-            {
-              "playoffs": 0.0,
-              "scores": [
-                141.38,
-                132.06
-              ],
-              "teams": [
-                2,
-                9
-              ],
-              "title": 0.0
-            },
-            {
-              "playoffs": 0.0,
-              "scores": [
-                145.06,
-                158.72
-              ],
-              "teams": [
-                3,
-                10
-              ],
-              "title": 0.0
-            },
-            {
-              "playoffs": 0.0,
-              "scores": [
-                142.84,
-                92.14
-              ],
-              "teams": [
-                4,
                 5
               ],
               "title": 0.0
@@ -5028,19 +5142,43 @@
             {
               "playoffs": 0.0,
               "scores": [
-                104.86,
-                104.18
+                114.6,
+                103.46
+              ],
+              "teams": [
+                2,
+                10
+              ],
+              "title": 0.0
+            },
+            {
+              "playoffs": 0.0,
+              "scores": [
+                154.6,
+                87.18
+              ],
+              "teams": [
+                6,
+                12
+              ],
+              "title": 0.0
+            },
+            {
+              "playoffs": 0.0,
+              "scores": [
+                136.04,
+                106.88
               ],
               "teams": [
                 7,
-                12
+                9
               ],
               "title": 0.0
             }
           ],
           "parts": [
             [
-              -0.0,
+              0.0,
               0.0
             ],
             [
@@ -5058,10 +5196,10 @@
           "playoffs_settled": "out",
           "points_for": 1501.56,
           "points_spot": 0.0,
-          "previous_strength": 114.2,
+          "previous_strength": 113.6,
           "rank": 12,
-          "sacko": 19.3,
-          "strength": 113.6,
+          "sacko": 51.2,
+          "strength": 112.5,
           "team": 11,
           "ties": 0,
           "title": 0.0,
@@ -5069,8 +5207,8 @@
           "wins": 9
         }
       ],
-      "spread": 27.5,
-      "week": 14
+      "spread": 28.7,
+      "week": 15
     }
   ],
   "year": 2026

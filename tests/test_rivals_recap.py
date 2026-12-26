@@ -409,6 +409,33 @@ def test_season_picker_sits_above_the_latest_week() -> None:
     assert 'data-kind="Low score"' in page
 
 
+def test_playoff_weeks_are_recaps_and_stay_out_of_season_counts() -> None:
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    with open(os.path.join(root, "history_snapshot.json"), encoding="utf-8") as handle:
+        _titles, records = load_snapshot(handle.read())
+    with open(os.path.join(root, "players_snapshot.json"), encoding="utf-8") as handle:
+        players = load_players_snapshot(handle.read())
+    early = recaps_from_record(records[2017], players.get(2017))
+    assert [recap.week for recap in early] == list(range(1, 13))
+    recaps = recaps_from_record(records[2025], players.get(2025))
+    assert [recap.week for recap in recaps] == list(range(1, 18))
+    first = next(recap for recap in recaps if recap.week == 15)
+    assert first.summary.startswith("This was the first round of the playoffs.")
+    assert any(card.label == "Player of the week" for card in first.cards)
+    counted = season_counts(recaps, 14)
+    assert counted.highs and all(row.week <= 14 for row in counted.highs)
+    assert counted.lows and all(row.week <= 14 for row in counted.lows)
+    assert all(score.week <= 14 for player in counted.players for score in player.scores)
+    ranks = build_ranks(records, players, {(2025, 15): first})
+    assert ranks is not None
+    spot = ranks.spot(2025, 15, "Top score")
+    assert spot is not None and spot.post_text and not spot.all_text
+    regular = ranks.boards["high"]["regular"]["week"]["all"]
+    assert all(row["key"] != "2025-15" for row in regular)
+    listed = rank_list(ranks, "high", "postseason", "week", False)
+    assert listed is not None and any(row["key"] == "2025-15" for row in listed["rows"])
+
+
 def test_old_seasons_rebuild_from_scores_and_2018_lineups() -> None:
     teams = (
         TeamRecord(1, "A", "Ann", 1, 0, 0, 100.0),
@@ -788,6 +815,7 @@ def main() -> None:
     test_bench_blunder_card_is_two_rows()
     test_rank_list_route_reuses_the_built_lists()
     test_saved_week_12_matches_the_corner()
+    test_playoff_weeks_are_recaps_and_stay_out_of_season_counts()
     test_old_seasons_rebuild_from_scores_and_2018_lineups()
     test_two_week_recap_scores_the_week_alone_and_old_years_skip_top_half()
     test_recap_snapshot_round_trip()

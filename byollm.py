@@ -19,7 +19,7 @@ from league_history import finishes, ring_counts
 from league_marks import season_marks
 from league_moves import SeasonMoves, moves_view
 from league_recap import Recap, season_counts
-from league_rules import fifth_place_week, rules_for
+from league_rules import fifth_place_week, regular_weeks_for, rules_for
 from league_stats import SeasonRecord, head_to_head, stats_view
 from league_streaks import streaks_board
 from league_team import LiveTeam, team_export
@@ -80,6 +80,7 @@ class Sources:
     week: int
     drafts: Mapping[str, Any] = field(default_factory=dict)  # league_drafts.draft_view
     players: Mapping[str, Any] = field(default_factory=dict)  # league_players.players_view
+    lineups: Mapping[int, Any] = field(default_factory=dict)  # saved weekly lineups by year
 
 
 @dataclass(frozen=True)
@@ -489,15 +490,14 @@ def _season(src: Sources) -> dict[str, Any]:
     book = dict(src.records)
     if src.current is not None:
         book[src.current.year] = src.current
-    lengths = [max((week.week for week in record.weeks), default=0) for record in src.records.values()]
-    regular = max(lengths) if lengths else 14
+    regular = regular_weeks_for(src.nfl_year)
     history = blunder_history(dict(src.moves), src.nfl_year, [recap.week for recap in finished])
     blunders = blunder_stats(finished, rules_for(src.nfl_year).top_half_game, regular, history)
     return {
         "year": src.nfl_year,
-        "counts": plain(season_counts(finished)),
+        "counts": plain(season_counts(finished, regular)),
         "blunders": plain(blunders),
-        "marks": plain(season_marks(book, src.nfl_year, regular)),
+        "marks": plain(season_marks(book, src.nfl_year, regular, dict(src.lineups))),
     }
 
 
@@ -757,7 +757,7 @@ SECTIONS: tuple[Section, ...] = (
     Section(
         "season",
         "recap",
-        "Season recap counts from this season's finished weeks. Top scorer and low scorer "
+        "Season recap counts from this season's regular-season weeks. Top scorer and low scorer "
         "are how many weeks that person had the highest or lowest score. Week's biggest "
         "blowout is how many times they won the game with the largest margin. Week's closest "
         "win is how many times they won the closest game. Player of the week counts the "

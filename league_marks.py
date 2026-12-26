@@ -11,7 +11,9 @@ from __future__ import annotations
 import re
 from collections.abc import Callable
 from dataclasses import dataclass
+from typing import Any
 
+from league_recap import playoff_results
 from league_rules import rules_for
 from league_stats import GameRecord, SeasonRecord, TeamRecord, WeekScores
 from league_streaks import Streak, _game_steps, _runs, _season_steps, _top_half, _week_steps
@@ -217,7 +219,12 @@ class _Hit:
     week: int
 
 
-def season_marks(records: dict[int, SeasonRecord], year: int, regular_weeks: int) -> Marks:
+def season_marks(
+    records: dict[int, SeasonRecord],
+    year: int,
+    regular_weeks: int,
+    players: dict[int, Any] | None = None,
+) -> Marks:
     """Records this season broke, tied, came close to, or can still catch."""
     current = records.get(year)
     if current is None:
@@ -263,6 +270,7 @@ def season_marks(records: dict[int, SeasonRecord], year: int, regular_weeks: int
     marks += _playoff_misses(ordered, year, finished)
     marks += _points_mark(ordered, year, played, weeks_left)
     notes += _week_notes(ordered, year, live)
+    notes += _playoff_week_notes(ordered, year, players or {})
     order = {"broken": 0, "tied": 1, "close": 2, "open": 3}
     marks.sort(key=lambda mark: order[mark.group])
     notes.sort(key=lambda note: note.week)
@@ -1150,3 +1158,89 @@ def _streak_end_notes(
                 f"{run.person}'s {run.length} top-half weeks ended. One short of {mark}.",
             ))
     return notes
+
+
+def _playoff_week_notes(
+    records: list[SeasonRecord], year: int, players: dict[int, Any]
+) -> list[WeekNote]:
+    """Record broken or Close on a playoff week, against earlier playoff weeks."""
+    notes: list[WeekNote] = []
+    highs: list[_Hit] = []
+    lows: list[_Hit] = []
+    margins: list[_Hit] = []
+    era_name = "six" if rules_for(year).playoff_teams >= 6 else "all"
+    era_word = SIX if era_name == "six" else "2011"
+    for record in records:
+        weeks = playoff_results(record, players.get(record.year))
+        for week in sorted(weeks):
+            scores, games = weeks[week]
+            if record.year == year and scores:
+                best = max(scores, key=lambda item: item[1])
+                worst = min(scores, key=lambda item: item[1])
+                prior_high = _best([hit for hit in highs if _era_year(hit.year, era_name)], True)
+                prior_low = _best([hit for hit in lows if _era_year(hit.year, era_name)], False)
+                if prior_high is not None and best[1] > prior_high.value:
+                    notes.append(WeekNote(
+                        week,
+                        "Record broken",
+                        f"{_num(best[1])}, {best[0]}. Since {era_word}, the best playoff "
+                        f"week had been {_phrase(prior_high, False)}.",
+                    ))
+                elif prior_high is not None and 0 < prior_high.value - best[1] <= CLOSE_POINTS:
+                    notes.append(WeekNote(
+                        week,
+                        "Close",
+                        f"{_num(best[1])}, {best[0]}, {prior_high.value - best[1]:.1f} short of "
+                        f"{_phrase(prior_high, False)}, the best playoff week since {era_word}.",
+                    ))
+                if prior_low is not None and worst[1] < prior_low.value:
+                    notes.append(WeekNote(
+                        week,
+                        "Record broken",
+                        f"{_num(worst[1])}, {worst[0]}. Since {era_word}, the lowest playoff "
+                        f"week had been {_phrase(prior_low, False)}.",
+                    ))
+                blown: tuple[float, str] | None = None
+                for home, away, home_score, away_score in games:
+                    margin = abs(home_score - away_score)
+                    winner, loser = (home, away) if home_score >= away_score else (away, home)
+                    if blown is None or margin > blown[0]:
+                        blown = (margin, f"{winner} over {loser}")
+                prior_margin = _best(
+                    [hit for hit in margins if _era_year(hit.year, era_name)], True
+                )
+                if blown is not None and prior_margin is not None and blown[0] > prior_margin.value:
+                    notes.append(WeekNote(
+                        week,
+                        "Record broken",
+                        f"{_num(blown[0])}, {blown[1]}. Since {era_word}, the best playoff "
+                        f"win had been {_phrase(prior_margin, True)}.",
+                    ))
+                elif (
+                    blown is not None
+                    and prior_margin is not None
+                    and 0 < prior_margin.value - blown[0] <= CLOSE_POINTS
+                ):
+                    notes.append(WeekNote(
+                        week,
+                        "Close",
+                        f"{_num(blown[0])}, {blown[1]}, {prior_margin.value - blown[0]:.1f} "
+                        f"short of {_phrase(prior_margin, True)}.",
+                    ))
+            for person, score in scores:
+                hit = _Hit(round(score, 2), person, record.year, week)
+                highs.append(hit)
+                lows.append(hit)
+            for home, away, home_score, away_score in games:
+                margin = round(abs(home_score - away_score), 2)
+                if margin == 0:
+                    continue
+                winner, loser = (home, away) if home_score >= away_score else (away, home)
+                margins.append(_Hit(margin, f"{winner} over {loser}", record.year, week))
+    return notes
+
+
+def _era_year(season: int, era: str) -> bool:
+    if era == "six":
+        return rules_for(season).playoff_teams >= 6
+    return True

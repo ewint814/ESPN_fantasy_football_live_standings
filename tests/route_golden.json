@@ -513,7 +513,7 @@
       "location": "",
       "method": "GET",
       "path": "/recap",
-      "sha256": "dcb643eb8393829fc323284adeab2d2cdfbe44ced8ebb8bf0ebf1c3b584091c3",
+      "sha256": "153dbad272f26d9fa66f938aa6c227601aee00eba3abc3d3103fc8b366794247",
       "status": 200,
       "vary": "",
       "www_authenticate": ""
@@ -528,7 +528,7 @@
       "location": "",
       "method": "GET",
       "path": "/recap?week=1",
-      "sha256": "dcb643eb8393829fc323284adeab2d2cdfbe44ced8ebb8bf0ebf1c3b584091c3",
+      "sha256": "153dbad272f26d9fa66f938aa6c227601aee00eba3abc3d3103fc8b366794247",
       "status": 200,
       "vary": "",
       "www_authenticate": ""
@@ -669,7 +669,7 @@
       "www_authenticate": ""
     },
     {
-      "cache_control": "no-store",
+      "cache_control": "private, max-age=30",
       "content_disposition": "",
       "content_type": "text/html; charset=utf-8",
       "gzip_encoding": "gzip",
@@ -678,7 +678,7 @@
       "location": "",
       "method": "GET",
       "path": "/power",
-      "sha256": "839c082c18dfd612ad77cf9d5a774c9dbc2daa73d46fb866c1dc0205bc4d8e1a",
+      "sha256": "636e8e3e1ef7d989ae9e785182214e07d3a26a25774a755c6aa2a18bac01e724",
       "status": 200,
       "vary": "",
       "www_authenticate": ""
@@ -828,7 +828,7 @@
       "location": "",
       "method": "GET",
       "path": "/byollm/league.json",
-      "sha256": "294cff08b325561e1c6a2b10d73d90ef530bb078818fdcb9dc22d99e025bb2fa",
+      "sha256": "a729f84b6037fa46802bc8a5e3dafb6b6dfd0f7bbc863e66dde029326e70a929",
       "status": 200,
       "vary": "",
       "www_authenticate": ""
@@ -843,7 +843,7 @@
       "location": "",
       "method": "GET",
       "path": "/byollm/team.json?person=Bergel",
-      "sha256": "79ae9e1fb4a99820d778caa70cd679d16cbcd249b20a55749a5e0ca5175c080c",
+      "sha256": "ff0ea53096167733c38d18b41a0224f4f712ae3eeaf32bd4979d31ea79444235",
       "status": 200,
       "vary": "",
       "www_authenticate": ""

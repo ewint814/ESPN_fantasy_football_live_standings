@@ -23,7 +23,7 @@ from league_recap import (
     season_counts,
     week_table_from_record,
 )
-from league_rules import rules_for
+from league_rules import playoff_round_name, regular_weeks_for, rules_for
 from league_stats import GameRecord, SeasonRecord
 from pick_odds import (
     GOALS,
@@ -77,7 +77,7 @@ def _record_marks(tracker: Any, league: Any) -> Marks | None:
         book[year] = live
     if year not in book:
         return None
-    return season_marks(book, year, regular)
+    return season_marks(book, year, regular, getattr(tracker, "espn_players", {}))
 
 
 def _what_if_payload(tracker: Any) -> dict[str, Any] | None:
@@ -297,10 +297,16 @@ def _past_recap(tracker: Any, year: int, years: list[int]) -> str:
         year=year,
         years=years,
         season_on=season_on,
-        season=season_counts(recaps),
-        blunders=_blunders(tracker, year, recaps, max(weeks)),
-        record_marks=season_marks(dict(tracker.espn_records), year, max(weeks)),
+        season=season_counts(recaps, regular_weeks_for(year)),
+        blunders=_blunders(tracker, year, recaps, regular_weeks_for(year)),
+        record_marks=season_marks(
+            dict(tracker.espn_records),
+            year,
+            regular_weeks_for(year),
+            tracker.espn_players,
+        ),
         ranks=_recap_ranks(tracker, year, recaps),
+        rounds={number: playoff_round_name(year, number) for number in weeks},
         message="",
     )
 
@@ -328,7 +334,7 @@ def _week_payload(tracker: Any, year: int, week: int) -> dict[str, Any]:
     record = tracker.espn_records.get(year)
     if record is None:
         return {"ready": False, "week": week}
-    return week_table_from_record(record, week)
+    return week_table_from_record(record, week, tracker.espn_players.get(year))
 
 
 def register_season(app: Flask, tracker: Any) -> None:
@@ -394,10 +400,11 @@ def register_season(app: Flask, tracker: Any) -> None:
             year=year,
             years=years,
             season_on=season_on,
-            season=season_counts(recaps),
+            season=season_counts(recaps, _regular_weeks(league)),
             blunders=_blunders(tracker, year, recaps, _regular_weeks(league)),
             record_marks=_record_marks(tracker, league),
             ranks=_recap_ranks(tracker, year, recaps),
+            rounds={number: playoff_round_name(year, number) for number in weeks},
             message="" if summary or season_on else "No games that week.",
         )
 
@@ -424,7 +431,7 @@ def register_season(app: Flask, tracker: Any) -> None:
         since_raw = request.args.get("since", "0")
         if (
             since_raw not in ("0", "1")
-            or scope not in ("regular", "playoffs")
+            or scope not in ("regular", "playoffs", "postseason")
             or grain not in ("week", "every")
         ):
             return jsonify({"error": "Bad list"}), 400

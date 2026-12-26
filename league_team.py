@@ -11,6 +11,7 @@ from typing import Any
 
 from league_history import finishes, ordinal
 from league_recap import Recap, season_counts
+from league_rules import regular_weeks_for
 from league_stats import (
     KINDS,
     CareerRow,
@@ -249,8 +250,10 @@ def _build(
     career_rows = {row.person: row for row in careers(saved, places, active or None)}
     board = head_to_head(saved)
     edges = matchups(saved)
-    counted = {line.person: line for line in season_counts(list(recaps)).managers}
-    note = _recap_note(year, recaps)
+    regular = regular_weeks_for(year)
+    season_recaps = [recap for recap in recaps if recap.week <= regular]
+    counted = {line.person: line for line in season_counts(season_recaps, regular).managers}
+    note = _recap_note(year, season_recaps)
     last_year = max((season for season in saved if season < year), default=None)
     rows = {
         name: _row(

@@ -889,6 +889,7 @@ class FantasyTracker:
             week=self.current_week,
             drafts=self._drafts_view(),
             players=self._players_view(),
+            lineups=self.espn_players,
         )
 
     def _export_response(self, person: str | None) -> Response:

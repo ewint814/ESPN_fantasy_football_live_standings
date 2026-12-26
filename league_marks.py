@@ -1225,7 +1225,8 @@ def _playoff_week_notes(
                         week,
                         "Close",
                         f"{_num(blown[0])}, {blown[1]}, {prior_margin.value - blown[0]:.1f} "
-                        f"short of {_phrase(prior_margin, True)}.",
+                        f"short of {_phrase(prior_margin, True)}, the best playoff win "
+                        f"since {era_word}.",
                     ))
             for person, score in scores:
                 hit = _Hit(round(score, 2), person, record.year, week)

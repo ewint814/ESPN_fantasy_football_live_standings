@@ -5,7 +5,9 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+from espn_history import load_snapshot
 from league_marks import Mark, Marks, people_groups, season_marks, week_groups
+from league_players import load_players_snapshot
 from league_stats import GameRecord, SeasonRecord, TeamRecord, WeekScores
 
 
@@ -337,6 +339,20 @@ def test_records_group_under_the_person_and_the_week() -> None:
     assert not hasattr(board, "list_bands")
 
 
+def test_a_playoff_close_names_the_record_window() -> None:
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    with open(os.path.join(root, "history_snapshot.json"), encoding="utf-8") as handle:
+        _titles, records = load_snapshot(handle.read())
+    with open(os.path.join(root, "players_snapshot.json"), encoding="utf-8") as handle:
+        players = load_players_snapshot(handle.read())
+    marks = season_marks(records, 2024, 14, players)
+    close = [note.line for note in marks.weeks if note.week == 17 and note.status == "Close"]
+    assert close == [
+        "69.3, Bergel over Josh, 0.8 short of 70.1, Harry over Josh, 2024 week 15, "
+        "the best playoff win since the playoffs became six teams."
+    ]
+
+
 def test_a_record_opens_to_short_lines() -> None:
     def detail(group: str, line: str, since: str, back: str) -> tuple[tuple[str, str], ...]:
         return Mark(group, "Record", "", line, since, back).detail
@@ -411,6 +427,7 @@ def main() -> None:
     test_one_more_top_half_week_would_tie_the_standing_mark()
     test_the_number_sits_beside_the_name_and_the_heading_comes_off_the_line()
     test_records_group_under_the_person_and_the_week()
+    test_a_playoff_close_names_the_record_window()
     test_a_record_opens_to_short_lines()
     print("marks ok")
 

@@ -53,6 +53,7 @@ def sources() -> Sources:
         week=13,
         drafts=draft_view(boards, seasons, records, 2026),
         players=players_view(seasons, titles, records, moves, active),
+        lineups=seasons,
     )
 
 

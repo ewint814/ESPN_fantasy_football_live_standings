@@ -77,3 +77,40 @@ def rules_for(year: int) -> Rules:
 def fifth_place_week(label: str) -> bool:
     """One week of the two-week 5th-place game. The total is the game that counts."""
     return label.startswith(FIFTH_PLACE_WEEK_PREFIX)
+
+
+def regular_weeks_for(year: int) -> int:
+    """Regular-season weeks. The playoffs run from the next week through the last NFL week."""
+    rules = rules_for(year)
+    span = 3 if rules.teams >= 12 else 4
+    return rules.last_nfl_week - span
+
+
+def playoff_round_name(year: int, week: int) -> str:
+    """What to call a playoff week. Empty during the regular season."""
+    regular = regular_weeks_for(year)
+    rules = rules_for(year)
+    if week <= regular or week > rules.last_nfl_week:
+        return ""
+    step = week - regular
+    if year >= TWELVE_TEAMS_FIRST_YEAR:
+        names = {
+            1: "first round of the playoffs",
+            2: "semifinals of the playoffs",
+            3: "final week of the playoffs",
+        }
+    elif year >= TEN_TEAMS_FIRST_YEAR:
+        names = {
+            1: "first round of the playoffs",
+            2: "second round of the playoffs",
+            3: "first week of the two-week finals",
+            4: "last week of the playoffs",
+        }
+    else:
+        names = {
+            1: "first week of the playoffs",
+            2: "second week of the playoffs",
+            3: "third week of the playoffs",
+            4: "last week of the playoffs",
+        }
+    return names.get(step, "playoffs")

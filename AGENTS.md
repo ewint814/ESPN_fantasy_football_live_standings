@@ -131,13 +131,18 @@ Events, no page reloads. Private league. Phone-first UI.
   the next deploy keeps it. Past years on `/recap` are rebuilt from `history_snapshot.json`
   (scores from 2011) and `players_snapshot.json` (player of the week from 2018). From 2018
   the saved slot and position rebuild the bench blunder. Before 2018 the lineup is not saved.
+  Playoff weeks are weekly recaps too, from 2018, when those lineups are saved. A playoff
+  week names the round, like first round of the playoffs. Its corner starts on the
+  postseason, and a tap switches that word to all time. A playoff week has its own
+  Record broken or Close, against earlier playoff weeks. High score, low score, and
+  player of the week on the season recap stay regular-season stats.
   Player of the week on the season page is chips. The name keeps the count, then
   Week 2 · 42.5 · Yossi. A chip stays on one line.
   Each week card except the bench blunder has its place in the corner, like 68/204.
   Since 2011 is every regular-season week. Since 2018 is the other total.
   One sentence under the record line says what that place is counting: since 2011
   (the start of the league) or since 2018 (when lineups start), the regular season
-  or all time, and each week's winner or every score. The three facts are underlined.
+  or the postseason or all time, and each week's winner or every score. The three facts are underlined.
   A tap changes that fact, and the year note changes with it. A tap on the
   corner opens the list.
   The bench blunder week card shows the headline, the full gap. A tap opens every

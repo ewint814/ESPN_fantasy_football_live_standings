@@ -2164,6 +2164,330 @@
       "summary": "Wechs put up the week's best score at 158.7, beating ESPN's projection by 33.1. Yoni ran away from Yossi by 50.7, while Henry edged Elisha by 0.7. Josh bottomed out at 90.4. You needed 126.7 for the top-half win.",
       "week": 14
     },
+    "15": {
+      "blunders": [
+        {
+          "left": 23.04,
+          "moves": [
+            {
+              "bench": "Harrison Wallace III",
+              "bench_points": 19.4,
+              "bench_pos": "WR",
+              "starter": "Amon-Ra St. Brown",
+              "starter_points": 6.4,
+              "starter_pos": "WR"
+            },
+            {
+              "bench": "Caleb Williams",
+              "bench_points": 32.54,
+              "bench_pos": "QB",
+              "starter": "Jordan Love",
+              "starter_points": 27.3,
+              "starter_pos": "QB"
+            },
+            {
+              "bench": "Tyler Warren",
+              "bench_points": 12.5,
+              "bench_pos": "TE",
+              "starter": "Zach Charbonnet",
+              "starter_points": 7.7,
+              "starter_pos": "RB"
+            }
+          ],
+          "person": "Noam"
+        },
+        {
+          "left": 19.3,
+          "moves": [
+            {
+              "bench": "Marvin Harrison Jr.",
+              "bench_points": 15.8,
+              "bench_pos": "WR",
+              "starter": "Ladd McConkey",
+              "starter_points": 4.3,
+              "starter_pos": "WR"
+            },
+            {
+              "bench": "Pat Freiermuth",
+              "bench_points": 9.4,
+              "bench_pos": "TE",
+              "starter": "Dalton Kincaid",
+              "starter_points": 1.6,
+              "starter_pos": "TE"
+            }
+          ],
+          "person": "Elisha"
+        },
+        {
+          "left": 18.48,
+          "moves": [
+            {
+              "bench": "Sam Darnold",
+              "bench_points": 16.74,
+              "bench_pos": "QB",
+              "starter": "Patrick Mahomes",
+              "starter_points": 6.46,
+              "starter_pos": "QB"
+            },
+            {
+              "bench": "Kyren Williams",
+              "bench_points": 13.9,
+              "bench_pos": "RB",
+              "starter": "Matthew Golden",
+              "starter_points": 8.4,
+              "starter_pos": "WR"
+            },
+            {
+              "bench": "Travis Etienne Jr.",
+              "bench_points": 14.4,
+              "bench_pos": "RB",
+              "starter": "RJ Harvey",
+              "starter_points": 11.7,
+              "starter_pos": "RB"
+            }
+          ],
+          "person": "Wechs"
+        },
+        {
+          "left": 15.5,
+          "moves": [
+            {
+              "bench": "DeVonta Smith",
+              "bench_points": 19.9,
+              "bench_pos": "WR",
+              "starter": "Nico Collins",
+              "starter_points": 8.7,
+              "starter_pos": "WR"
+            },
+            {
+              "bench": "Kyle Monangai",
+              "bench_points": 12.9,
+              "bench_pos": "RB",
+              "starter": "Omarion Hampton",
+              "starter_points": 8.6,
+              "starter_pos": "RB"
+            }
+          ],
+          "person": "Yossi"
+        },
+        {
+          "left": 13.28,
+          "moves": [
+            {
+              "bench": "Matthew Stafford",
+              "bench_points": 15.0,
+              "bench_pos": "QB",
+              "starter": "Shedeur Sanders",
+              "starter_points": 4.52,
+              "starter_pos": "QB"
+            },
+            {
+              "bench": "T.J. Hockenson",
+              "bench_points": 15.2,
+              "bench_pos": "TE",
+              "starter": "Stefon Diggs",
+              "starter_points": 12.4,
+              "starter_pos": "WR"
+            }
+          ],
+          "person": "Eli"
+        },
+        {
+          "left": 11.1,
+          "moves": [
+            {
+              "bench": "Kaelon Black",
+              "bench_points": 9.1,
+              "bench_pos": "RB",
+              "starter": "Jacory Croskey-Merritt",
+              "starter_points": 1.4,
+              "starter_pos": "RB"
+            },
+            {
+              "bench": "Bam Knight",
+              "bench_points": 3.4,
+              "bench_pos": "RB",
+              "starter": "Drake London",
+              "starter_points": 0.0,
+              "starter_pos": "WR"
+            }
+          ],
+          "person": "Josh"
+        },
+        {
+          "left": 10.36,
+          "moves": [
+            {
+              "bench": "Jordan Addison",
+              "bench_points": 23.6,
+              "bench_pos": "WR",
+              "starter": "Mike Evans",
+              "starter_points": 15.6,
+              "starter_pos": "WR"
+            },
+            {
+              "bench": "Cam Ward",
+              "bench_points": 18.76,
+              "bench_pos": "QB",
+              "starter": "Anthony Richardson Sr.",
+              "starter_points": 16.4,
+              "starter_pos": "QB"
+            }
+          ],
+          "person": "Noach"
+        },
+        {
+          "left": 8.1,
+          "moves": [
+            {
+              "bench": "Kirk Cousins",
+              "bench_points": 18.78,
+              "bench_pos": "QB",
+              "starter": "Jayden Daniels",
+              "starter_points": 13.78,
+              "starter_pos": "QB"
+            },
+            {
+              "bench": "Mack Hollins",
+              "bench_points": 8.2,
+              "bench_pos": "WR",
+              "starter": "Carnell Tate",
+              "starter_points": 5.1,
+              "starter_pos": "WR"
+            }
+          ],
+          "person": "Harry"
+        },
+        {
+          "left": 5.3,
+          "moves": [
+            {
+              "bench": "Mark Andrews",
+              "bench_points": 5.3,
+              "bench_pos": "TE",
+              "starter": "Jakobi Meyers",
+              "starter_points": 0.0,
+              "starter_pos": "WR"
+            }
+          ],
+          "person": "Bergel"
+        }
+      ],
+      "cards": [
+        {
+          "big": "Noach 154.6",
+          "label": "Top score",
+          "small": "Highest of the week",
+          "wide": false
+        },
+        {
+          "big": "Elisha 87.2",
+          "label": "Low score",
+          "small": "Lowest of the week",
+          "wide": false
+        },
+        {
+          "big": "Noach by 67.4",
+          "label": "Blowout",
+          "small": "154.6\u201387.2 over Elisha",
+          "wide": false
+        },
+        {
+          "big": "Noam by 11.1",
+          "label": "Nail-biter",
+          "small": "114.6\u2013103.5 over Wechs",
+          "wide": false
+        },
+        {
+          "big": "Bryce Young 30.5",
+          "label": "Player of the week",
+          "small": "QB \u00b7 Yossi",
+          "wide": false
+        },
+        {
+          "big": "Noam left 23.0 on the bench",
+          "label": "Bench blunder",
+          "small": "Harrison Wallace III (WR) scored 19.4 on the bench while Amon-Ra St. Brown (WR) started and scored 6.4\nCaleb Williams (QB) scored 32.5 on the bench while Jordan Love (QB) started and scored 27.3\nTyler Warren (TE) scored 12.5 on the bench while Zach Charbonnet (RB) started and scored 7.7",
+          "wide": true
+        }
+      ],
+      "games": [
+        {
+          "lose": "Elisha",
+          "lose_score": 87.18,
+          "win": "Noach",
+          "win_score": 154.6
+        },
+        {
+          "lose": "Wechs",
+          "lose_score": 103.46,
+          "win": "Noam",
+          "win_score": 114.6
+        },
+        {
+          "lose": "Harry",
+          "lose_score": 106.88,
+          "win": "Henry",
+          "win_score": 136.04
+        },
+        {
+          "lose": "Eli",
+          "lose_score": 106.42,
+          "win": "Yossi",
+          "win_score": 127.1
+        },
+        {
+          "lose": "Josh",
+          "lose_score": 91.14,
+          "win": "Bergel",
+          "win_score": 113.98
+        }
+      ],
+      "scores": [
+        {
+          "person": "Noach",
+          "score": 154.6
+        },
+        {
+          "person": "Elisha",
+          "score": 87.18
+        },
+        {
+          "person": "Noam",
+          "score": 114.6
+        },
+        {
+          "person": "Wechs",
+          "score": 103.46
+        },
+        {
+          "person": "Harry",
+          "score": 106.88
+        },
+        {
+          "person": "Henry",
+          "score": 136.04
+        },
+        {
+          "person": "Yossi",
+          "score": 127.1
+        },
+        {
+          "person": "Eli",
+          "score": 106.42
+        },
+        {
+          "person": "Josh",
+          "score": 91.14
+        },
+        {
+          "person": "Bergel",
+          "score": 113.98
+        }
+      ],
+      "summary": "Noach put up the week's best score at 154.6, beating ESPN's projection by 20.7. Noach ran away from Elisha by 67.4, while Noam edged Wechs by 11.1. Elisha bottomed out at 87.2.",
+      "week": 15
+    },
     "2": {
       "blunders": [
         {

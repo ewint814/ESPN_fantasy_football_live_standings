@@ -67,6 +67,9 @@
 
         .week-pick h2 {
             font-size: 1.25em;
+            hyphens: none;
+            overflow-wrap: normal;
+            word-break: keep-all;
         }
 
         select {
@@ -552,6 +555,12 @@
             .header { padding: 16px 12px; }
             .header h1 { font-size: 1.35em; }
             .container { padding: 12px 12px 28px; }
+            .week-pick { flex-wrap: wrap; }
+            .week-pick h2 {
+                order: 3;
+                flex: 1 0 100%;
+                text-align: center;
+            }
         }
     </style>
         <link id="theme-dark" rel="stylesheet" href="/static/theme.css" media="(prefers-color-scheme: dark)">
@@ -576,11 +585,11 @@
             </select>
             {% endif %}
             {% if weeks %}
-            <h2 id="recap-title">{% if season_on %}Season recap{% else %}Week {{ week }} recap{% endif %}</h2>
+            <h2 id="recap-title">{% if season_on %}Season recap{% else %}Week {{ week }} recap{% if (rounds|default({})).get(week) %} · {{ rounds[week] }}{% endif %}{% endif %}</h2>
             <select name="week" id="recap-week" aria-label="Recap">
                 <option value="season"{% if season_on %} selected{% endif %}>Season recap</option>
                 {% for number in weeks|reverse %}
-                <option value="{{ number }}"{% if not season_on and number == week %} selected{% endif %}>Week {{ number }}</option>
+                <option value="{{ number }}" data-round="{{ (rounds|default({})).get(number, '') }}"{% if not season_on and number == week %} selected{% endif %}>Week {{ number }}</option>
                 {% endfor %}
             </select>
             <noscript><button type="submit">Go</button></noscript>
@@ -589,7 +598,7 @@
         <p class="note" id="recap-loading" hidden>Loading…</p>
         {% endif %}
         {% for item in recaps|default([]) %}
-        <div class="week-recap" data-week="{{ item.week }}"{% if season_on or item.week != week %} hidden{% endif %}>
+        <div class="week-recap" data-week="{{ item.week }}" data-round="{{ (rounds|default({})).get(item.week, '') }}"{% if season_on or item.week != week %} hidden{% endif %}>
             {% if record_marks %}
             {% for note in record_marks.weeks if note.week == item.week %}
             <div class="card wide" style="margin-bottom: 10px;">
@@ -603,7 +612,7 @@
                 Ranks count
                 <button type="button" class="rank-fact rank-since">since 2011</button>
                 <span class="rank-since-note">(the start of the league)</span>,
-                <button type="button" class="rank-fact rank-scope">the regular season</button>,
+                <button type="button" class="rank-fact rank-scope">{% if (rounds|default({})).get(item.week) %}the postseason{% else %}the regular season{% endif %}</button>,
                 and
                 <button type="button" class="rank-fact rank-grain">each week's winner</button>.
             </p>
@@ -616,7 +625,7 @@
                         {% if ranks and year is defined %}
                         {% set spot = ranks.spot(year, item.week, card.label) %}
                         {% if spot %}
-                        <button type="button" class="rank" data-kind="{{ spot.kind }}" data-all="{{ spot.all_text }}" data-since="{{ spot.since_text }}" data-every-all="{{ spot.every_text }}" data-every-since="{{ spot.every_since_text }}" data-playoff-all="{{ spot.playoff_text }}" data-playoff-since="{{ spot.playoff_since_text }}" data-playoff-every-all="{{ spot.playoff_every_text }}" data-playoff-every-since="{{ spot.playoff_every_since_text }}" data-key="{{ year }}-{{ item.week }}" data-who="{{ spot.who }}" data-value="{{ spot.value }}">{{ spot.all_text }}</button>
+                        <button type="button" class="rank" data-kind="{{ spot.kind }}" data-all="{{ spot.all_text }}" data-since="{{ spot.since_text }}" data-every-all="{{ spot.every_text }}" data-every-since="{{ spot.every_since_text }}" data-playoff-all="{{ spot.playoff_text }}" data-playoff-since="{{ spot.playoff_since_text }}" data-playoff-every-all="{{ spot.playoff_every_text }}" data-playoff-every-since="{{ spot.playoff_every_since_text }}" data-post-all="{{ spot.post_text }}" data-post-since="{{ spot.post_since_text }}" data-post-every-all="{{ spot.post_every_text }}" data-post-every-since="{{ spot.post_every_since_text }}" data-key="{{ year }}-{{ item.week }}" data-who="{{ spot.who }}" data-value="{{ spot.value }}">{% if (rounds|default({})).get(item.week) %}{{ spot.post_text }}{% else %}{{ spot.all_text }}{% endif %}</button>
                         {% endif %}
                         {% endif %}
                     </div>
@@ -1050,7 +1059,12 @@
                 });
                 var season = document.getElementById("season-recap");
                 if (season) season.hidden = !seasonOn;
-                if (title) title.textContent = seasonOn ? "Season recap" : "Week " + value + " recap";
+                if (title) {
+                    var picked = select.querySelector('option[value="' + value + '"]');
+                    var round = picked ? picked.getAttribute("data-round") : "";
+                    title.textContent = seasonOn ? "Season recap" : "Week " + value + " recap" + (round ? " · " + round : "");
+                }
+                if (window.paintRecapRanks) window.paintRecapRanks(value);
                 if (seasonOn) requestAnimationFrame(placeRecordLines);
             }
             select.addEventListener("change", function () {
@@ -1215,6 +1229,11 @@
             var since = false;
             var playoffs = false;
             var every = false;
+            var postseason = false;
+            function weekIsPostseason() {
+                var shown = document.querySelector(".week-recap:not([hidden])");
+                return !!(shown && shown.getAttribute("data-round"));
+            }
             var lists = new Map();
             var ticket = 0;
             var viewRows = [];
@@ -1224,6 +1243,7 @@
             function textFor(button) {
                 var name = "data-";
                 if (playoffs) name += "playoff-";
+                else if (postseason) name += "post-";
                 if (every) name += "every-";
                 name += since ? "since" : "all";
                 return button.getAttribute(name) || "";
@@ -1234,7 +1254,7 @@
             function paint() {
                 paintWords(sinceBtns, since ? "since 2018" : "since 2011");
                 paintWords(sinceNotes, since ? "(when lineups start)" : "(the start of the league)");
-                paintWords(scopeBtns, playoffs ? "all time" : "the regular season");
+                paintWords(scopeBtns, playoffs ? "all time" : (postseason ? "the postseason" : "the regular season"));
                 paintWords(grainBtns, every ? "every score" : "each week's winner");
                 document.querySelectorAll("button.rank").forEach(function (button) {
                     var text = textFor(button);
@@ -1334,7 +1354,7 @@
                 var mine = ++ticket;
                 var params = new URLSearchParams();
                 params.set("kind", button.getAttribute("data-kind") || "");
-                params.set("scope", playoffs ? "playoffs" : "regular");
+                params.set("scope", playoffs ? "playoffs" : (postseason ? "postseason" : "regular"));
                 params.set("grain", every ? "every" : "week");
                 params.set("since", since ? "1" : "0");
                 var url = "/recap/ranks.json?" + params.toString();
@@ -1378,6 +1398,13 @@
                     paint();
                 });
             });
+            window.paintRecapRanks = function () {
+                postseason = weekIsPostseason();
+                playoffs = false;
+                paint();
+            };
+            postseason = weekIsPostseason();
+            paint();
             grainBtns.forEach(function (el) {
                 el.addEventListener("click", function () {
                     every = !every;

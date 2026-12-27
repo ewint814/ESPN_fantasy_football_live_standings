@@ -832,8 +832,9 @@ SECTIONS: tuple[Section, ...] = (
         "One manager's page: this season's team name, record and points when the league "
         "is loaded, career record, titles and playoff trips, and the last finished season. "
         "Recap counts are this season's finished weeks. Rivals are head-to-head against the "
-        "current league, split into all, regular, winners and losers. Edges are how opponents "
-        "score against him in the regular season; plus means more than they usually do. "
+        "current league, split into overall, regular season, winners' bracket and losers' bracket. "
+        "Edges are how opponents score against him in the regular season; plus means more than "
+        "they usually do. The first edge is kryptonite and the last is the easiest matchup. "
         "Players are his top scorers. A dash in years means that player is outside the short list.",
         _team_page_league,
         _team_page_one,

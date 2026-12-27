@@ -12,9 +12,9 @@ from league_badges import BadgeStatus, badge_board, finish_chart
 from league_history import finishes, season_views
 from league_moves import dump_moves, moves_view
 from league_rivals import BOX_SCORE_FIRST_YEAR, matchup_weeks, rivals_json, weeks_to_dict
-from league_stats import stats_view
+from league_stats import KRYPTONITE_MIN_GAMES, stats_view
 from league_streaks import SHOWN_STREAKS, streaks_board
-from league_team import live_from_teams, team_page
+from league_team import live_from_teams, people_by_standings, team_page
 
 logger = logging.getLogger(__name__)
 
@@ -165,13 +165,23 @@ def register_league(app: Flask, tracker: Any) -> None:
     def rivals() -> str:
         final_places = finishes(tracker.espn_titles)
         active = tracker._active_owners(final_places)
+        names = {team.person for record in tracker.espn_records.values() for team in record.teams}
+        league = tracker.league
+        clubs = getattr(league, "teams", None) if league is not None else None
+        live = live_from_teams(clubs, _person) if clubs else ()
+        current = people_by_standings(names & set(active), live, tracker.espn_records)
+        former = tuple(sorted(names - set(current)))
+        people = current + former
+        view = stats_view(tracker.espn_records, final_places, active)
         return render_template(
             "rivals.html",
             data=rivals_json(tracker.espn_records),
-            people=sorted(
-                {team.person for record in tracker.espn_records.values() for team in record.teams},
-                key=lambda person: (person not in active, person),
-            ),
+            people=people,
+            leader=people[0] if people else "",
+            current=current,
+            head_to_head=view.head_to_head,
+            matchups=view.matchups,
+            min_games=KRYPTONITE_MIN_GAMES,
         )
 
     @app.route("/rivals/game.json")

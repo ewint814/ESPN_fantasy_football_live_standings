@@ -1,4 +1,4 @@
-"""One manager's page: this season, career, rivals, scoring edges, and players.
+"""One manager's page: this season, career, head to head, and players.
 
 Numbers come from the same boards as History, Rivals, Recap, and Players.
 """
@@ -14,6 +14,7 @@ from league_recap import Recap, season_counts
 from league_rules import regular_weeks_for
 from league_stats import (
     KINDS,
+    KRYPTONITE_MIN_GAMES,
     CareerRow,
     SeasonRecord,
     careers,
@@ -56,6 +57,9 @@ class RivalLine:
     person: str
     record: str
     games: int
+    wins: int
+    losses: int
+    ties: int
 
 
 @dataclass(frozen=True)
@@ -63,6 +67,8 @@ class EdgeLine:
     person: str
     edge: str
     games: int
+    against: str
+    usual: str
 
 
 @dataclass(frozen=True)
@@ -100,7 +106,11 @@ class TeamPage:
     marks: tuple[MarkLine, ...]
     kind: str
     rivals: tuple[RivalLine, ...]
+    rival_total: str
     edges: tuple[EdgeLine, ...]
+    krypto: EdgeLine | None
+    easy: EdgeLine | None
+    min_games: int
     sort: str
     players: tuple[PlayerLine, ...]
     hidden: int
@@ -187,7 +197,11 @@ def _empty(kind: str, sort: str, more: bool) -> TeamPage:
         (),
         kind if kind in KIND_LABELS else "overall",
         (),
+        "",
         (),
+        None,
+        None,
+        KRYPTONITE_MIN_GAMES,
         sort if sort in SORTS else "points",
         (),
         0,
@@ -273,6 +287,15 @@ def _build(
         for name in order
     }
     return order, rows
+
+
+def people_by_standings(
+    names: set[str],
+    live: Sequence[LiveTeam],
+    records: Mapping[int, SeasonRecord],
+) -> tuple[str, ...]:
+    """Current standings order: live wins and points, then the last finished season."""
+    return _order(names, {team.person: team for team in live}, records)
 
 
 def _order(
@@ -409,15 +432,42 @@ def _rivals(
         wins, losses, ties = lines.get(kind, [0, 0, 0])
         games = wins + losses + ties
         if games:
-            rows.append(RivalLine(opponent, _record(wins, losses, ties), games))
-    rows.sort(key=lambda item: (-item.games, item.person))
+            rows.append(RivalLine(opponent, _record(wins, losses, ties), games, wins, losses, ties))
+    rows.sort(
+        key=lambda item: (
+            -((item.wins + item.ties / 2) / item.games),
+            -(item.wins + item.losses),
+            item.person,
+        )
+    )
     return tuple(rows)
+
+
+def _rival_total(rows: Sequence[RivalLine]) -> str:
+    wins = sum(row.wins for row in rows)
+    losses = sum(row.losses for row in rows)
+    ties = sum(row.ties for row in rows)
+    return _record(wins, losses, ties) if rows else ""
+
+
+def _signed(value: float) -> str:
+    if value > 0:
+        return f"+{value:.1f}"
+    if value < 0:
+        return f"−{abs(value):.1f}"
+    return "0.0"
 
 
 def _edges(rows: Sequence[Any], league: set[str]) -> tuple[EdgeLine, ...]:
     kept = [row for row in rows if row.opponent in league]
     return tuple(
-        EdgeLine(row.opponent, f"{row.edge:+.1f}", row.games)
+        EdgeLine(
+            row.opponent,
+            _signed(row.edge),
+            row.games,
+            f"{row.against:.1f}",
+            f"{row.usual:.1f}",
+        )
         for row in sorted(kept, key=lambda item: (-item.edge, -item.games, item.opponent))
     )
 
@@ -468,7 +518,11 @@ def _view(
         row.marks,
         chosen,
         row.rivals.get(chosen, ()),
+        _rival_total(row.rivals.get(chosen, ())),
         row.edges,
+        row.edges[0] if row.edges else None,
+        row.edges[-1] if len(row.edges) > 1 else None,
+        KRYPTONITE_MIN_GAMES,
         chosen_sort,
         tuple(
             PlayerLine(name, pos, _points(points), starts, years)
@@ -518,7 +572,14 @@ def _export_one(row: _Row) -> dict[str, Any]:
             for kind, lines in row.rivals.items()
         },
         "edges": [
-            {"person": line.person, "edge": line.edge, "games": line.games} for line in row.edges
+            {
+                "person": line.person,
+                "edge": line.edge,
+                "games": line.games,
+                "against": line.against,
+                "usual": line.usual,
+            }
+            for line in row.edges
         ],
         "players": [
             {"name": name, "pos": pos, "points": points, "starts": starts, "years": years}

@@ -56,12 +56,84 @@
         .pos { color: #777; font-size: 0.85em; margin-left: 6px; }
         .more { display: inline-block; margin-top: 10px; color: #1a4f8b; font-weight: 650; }
         .sorts { margin: 4px 0 10px; }
-        .kinds { margin-bottom: 8px; }
+        .kinds { margin: 12px 0 8px; }
+        .foes {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr);
+            gap: 10px;
+            margin: 10px 0 8px;
+        }
+        .foe {
+            border: 1px solid #e3e3e3;
+            border-radius: 4px;
+            background: #fafafa;
+            padding: 10px 12px;
+            min-width: 0;
+        }
+        .foe-label {
+            font-size: 0.72em;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: #888;
+            font-weight: 600;
+        }
+        .foe-name {
+            font-size: 1.25em;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+        .foe-edge { font-weight: 700; font-variant-numeric: tabular-nums; }
+        .foe.krypto .foe-edge { color: #c62828; }
+        .foe.easy .foe-edge { color: #2e7d32; }
+        .foe-detail {
+            color: #777;
+            font-size: 0.84em;
+            font-variant-numeric: tabular-nums;
+        }
+        .foes-all { margin: 4px 0; }
+        .foes-all summary {
+            color: #1565c0;
+            font-weight: 650;
+            text-decoration: underline;
+            cursor: pointer;
+        }
+        .foes-note { font-size: 0.82em; margin: 4px 0 8px; }
+        .h2h-total { color: #666; font-size: 0.88em; margin-bottom: 6px; }
+        .h2h-row {
+            display: grid;
+            grid-template-columns: minmax(5.5em, auto) 1fr auto;
+            gap: 10px;
+            align-items: center;
+            padding: 6px 0;
+            border-bottom: 1px solid #eee;
+        }
+        .h2h-row:last-child { border-bottom: none; }
+        .h2h-name { font-weight: 600; white-space: nowrap; }
+        .h2h-bar {
+            display: flex;
+            height: 10px;
+            border-radius: 5px;
+            overflow: hidden;
+            background: #eee;
+        }
+        .h2h-bar .w { background: #2e7d32; }
+        .h2h-bar .t { background: #bbb; }
+        .h2h-bar .l { background: #c62828; }
+        .h2h-rec {
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+            font-weight: 600;
+            min-width: 4.5em;
+            text-align: right;
+        }
+        .h2h-empty { color: #888; font-size: 0.9em; padding: 6px 0; }
+        .foes-table { margin-top: 8px; }
+        .foes-scroll { overflow-x: auto; }
     </style>
     <link id="theme-dark" rel="stylesheet" href="/static/theme.css" media="(prefers-color-scheme: dark)">
     {% include "_theme_boot.html" %}
 </head>
-<body>
+<body class="team-page">
     {% set here = '/team' %}
     <div class="header">
         {% include "_nav.html" %}
@@ -106,38 +178,76 @@
 
         <section class="block" id="rivals">
             <h2>Rivals</h2>
+            <div class="foes">
+                {% if page.krypto %}
+                <div class="foe krypto">
+                    <div class="foe-label">Kryptonite</div>
+                    <div class="foe-name">{{ page.krypto.person }}</div>
+                    <div class="foe-edge">{{ page.krypto.edge }} a game</div>
+                    <div class="foe-detail">{{ page.krypto.against }} against you, {{ page.krypto.usual }} usually · {{ page.krypto.games }} games</div>
+                </div>
+                {% if page.easy %}
+                <div class="foe easy">
+                    <div class="foe-label">Easiest matchup</div>
+                    <div class="foe-name">{{ page.easy.person }}</div>
+                    <div class="foe-edge">{{ page.easy.edge }} a game</div>
+                    <div class="foe-detail">{{ page.easy.against }} against you, {{ page.easy.usual }} usually · {{ page.easy.games }} games</div>
+                </div>
+                {% endif %}
+                {% else %}
+                <p class="h2h-empty">Not enough games yet for a kryptonite ({{ page.min_games }} against one opponent).</p>
+                {% endif %}
+            </div>
+            {% if page.edges|length >= 2 %}
+            <details class="foes-all">
+                <summary>Show all</summary>
+                <div class="foes-scroll">
+                <table class="foes-table">
+                    <tr>
+                        <th>Opponent</th>
+                        <th class="num">Games</th>
+                        <th class="num">Vs you</th>
+                        <th class="num">Usual</th>
+                        <th class="num">+/−</th>
+                    </tr>
+                    {% for row in page.edges %}
+                    <tr>
+                        <td class="who">{{ row.person }}</td>
+                        <td class="num">{{ row.games }}</td>
+                        <td class="num">{{ row.against }}</td>
+                        <td class="num">{{ row.usual }}</td>
+                        <td class="num">{{ row.edge }}</td>
+                    </tr>
+                    {% endfor %}
+                </table>
+                </div>
+            </details>
+            {% endif %}
+            <p class="note foes-note">Kryptonite: their score against you minus their own average that season, not counting that game. Regular season only, {{ page.min_games }} or more games, so the buttons below don't change it.</p>
             <div class="kinds">
-                {% for kind, label in (("overall", "All"), ("regular", "Regular"), ("winners", "Winners"), ("losers", "Losers")) %}
+                {% for kind, label in (("overall", "Overall"), ("regular", "Regular season"), ("winners", "Winners' bracket"), ("losers", "Losers' bracket")) %}
                 <a class="chip{% if page.kind == kind %} on{% endif %}" href="{{ href(page.person, kind, page.sort, page.more, 'rivals') }}">{{ label }}</a>
                 {% endfor %}
             </div>
+            {% if page.rival_total %}
+            <p class="h2h-total">{{ page.person }}: {{ page.rival_total }} against everyone</p>
+            {% endif %}
             {% if page.rivals %}
-            <table>
-                {% for row in page.rivals %}
-                <tr><td>{{ row.person }}</td><td class="num">{{ row.record }}</td></tr>
-                {% endfor %}
-            </table>
+            {% for row in page.rivals %}
+            <div class="h2h-row">
+                <span class="h2h-name">{{ row.person }}</span>
+                <div class="h2h-bar">
+                    {% if row.wins %}<span class="w" style="width: {{ (row.wins / row.games * 100) }}%"></span>{% endif %}
+                    {% if row.ties %}<span class="t" style="width: {{ (row.ties / row.games * 100) }}%"></span>{% endif %}
+                    {% if row.losses %}<span class="l" style="width: {{ (row.losses / row.games * 100) }}%"></span>{% endif %}
+                </div>
+                <span class="h2h-rec">{{ row.record }}</span>
+            </div>
+            {% endfor %}
             {% else %}
-            <p class="note">No games.</p>
+            <p class="h2h-empty">No games of this kind.</p>
             {% endif %}
         </section>
-
-        {% if page.edges %}
-        <section class="block">
-            <h2>Against you</h2>
-            <p class="note">Plus means they score more against you than they usually do.</p>
-            <table>
-                <tr><th></th><th class="num">Edge</th><th class="num">Games</th></tr>
-                {% for row in page.edges %}
-                <tr>
-                    <td>{{ row.person }}</td>
-                    <td class="num">{{ row.edge }}</td>
-                    <td class="num">{{ row.games }}</td>
-                </tr>
-                {% endfor %}
-            </table>
-        </section>
-        {% endif %}
 
         {% if page.players or page.hidden %}
         <section class="block" id="players">

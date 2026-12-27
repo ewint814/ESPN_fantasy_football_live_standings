@@ -238,9 +238,13 @@ def test_bottom_bar() -> bool:
         assert 'data-theme-set="dark"' in full
         assert "nav-chip" not in full
         assert "What-if" in full
-        assert "Head to head" in full
+        assert "Head to head" not in full
         assert 'id="sheet-history"' in full and 'id="sheet-team"' in full
         assert full.index("Moves") < full.index('id="sheet-team"')
+        history_sheet = full.split('id="sheet-history"', 1)[1].split('id="sheet-team"', 1)[0]
+        team_sheet = full.split('id="sheet-team"', 1)[1].split("<noscript>", 1)[0]
+        assert 'href="/rivals"' not in history_sheet
+        assert 'href="/rivals"' in team_sheet
         assert 'id="theme-dark"' in full
         print("  ✅ Bar, lists, and the Light / Dark switch render")
         return True
@@ -378,7 +382,8 @@ def test_history() -> bool:
         assert full.count('class="records-view" data-size="all" data-kind="regular">') == 1
         assert "Highest 2-week score" in full
         assert 'class="record-top" hidden' in full
-        assert 'id="foesData"' in full and "Kryptonite" in full
+        assert 'id="h2h"' not in full and 'id="foesData"' not in full
+        assert "Head to head" not in full
         assert full.count('class="toggle-btn') == 0
         assert 'href="/moves"' in full
 

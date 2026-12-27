@@ -162,7 +162,8 @@ Events, no page reloads. Private league. Phone-first UI.
   them again. A week saved before the rows existed is fetched once, on the tap or
   on the six-hour check.
 - Team (`/team`, `league_team.py`) is one manager. It opens on the current
-  standings leader, with chips for anyone. The first view is kryptonite, the
+  standings leader, with a Person menu for anyone. A Games menu picks Overall,
+  Regular season, Winners' bracket, or Losers' bracket. The first view is kryptonite, the
   head-to-head record against every current team, this season's recap counts,
   a Badges link, and the players he has started. A tap on a rival opens that
   pair's meetings and lineups. `/rivals` redirects to `/team`.
@@ -186,6 +187,7 @@ use it instead of hard-coding years.
 ## Working agreement
 
 - Ask before assuming. Change nothing until Eli approves.
+- Ask in the chat. Do not open a question form. The form covers the canvas.
 - Update cadence is intentional: 10s from noon to 11pm ET on a game day, and
   until 1am ET after Sunday and Monday. 30s before noon on a game day, 2 min
   when no game is scheduled. Don't "simplify" it.

@@ -622,10 +622,12 @@
         {% macro href(person, kind, sort, more, anchor) -%}
 /team?p={{ person|urlencode }}&kind={{ kind }}&sort={{ sort }}{% if more %}&more=1{% endif %}{% if anchor %}#{{ anchor }}{% endif %}
         {%- endmacro %}
-        <div class="chips">
-            {% for name in page.people %}
-            <a class="chip{% if name == page.person %} on{% endif %}" href="{{ href(name, page.kind, page.sort, page.more, '') }}"{% if name == page.person %} aria-current="page"{% endif %}>{{ name }}</a>
-            {% endfor %}
+        <div class="pickers one">
+            <select id="personA" aria-label="Person">
+                {% for name in page.people %}
+                <option value="{{ name }}"{% if name == page.person %} selected{% endif %}>{{ name }}</option>
+                {% endfor %}
+            </select>
         </div>
         {% if page.record %}
         <p class="line">{{ page.record }}{% if page.points %} <span>{{ page.points }}</span>{% endif %}</p>
@@ -634,9 +636,6 @@
         <p class="meta">{{ page.career }} · {{ page.titles }} · {{ page.playoffs }}</p>
         <p class="meta"><a class="more" href="/badges?p={{ page.person|urlencode }}">Badges</a></p>
         {% if page.finished %}<p class="note">{{ page.finished }}</p>{% endif %}
-        <select id="personA" hidden aria-hidden="true">
-            <option value="{{ page.person }}" selected>{{ page.person }}</option>
-        </select>
         <div id="overall">
             <div class="foes" id="foes" data-min-games="{{ min_games|default(page.min_games) }}"></div>
             <details class="foes-all" id="foesAll">
@@ -648,12 +647,14 @@
                     </table>
                 </div>
             </details>
-            <p class="note foes-note">Kryptonite: their score against you minus their own average that season, not counting that game. Regular season only, {{ min_games|default(page.min_games) }} or more games, so the buttons below don't change it.</p>
-            <div class="kinds" role="group" aria-label="Games">
-                <button type="button" class="chip" data-kind="overall" aria-pressed="true">Overall</button>
-                <button type="button" class="chip" data-kind="regular" aria-pressed="false">Regular season</button>
-                <button type="button" class="chip" data-kind="winners" aria-pressed="false">Winners' bracket</button>
-                <button type="button" class="chip" data-kind="losers" aria-pressed="false">Losers' bracket</button>
+            <p class="note foes-note">Kryptonite: their score against you minus their own average that season, not counting that game. Regular season only, {{ min_games|default(page.min_games) }} or more games, so the games menu below doesn't change it.</p>
+            <div class="pickers one">
+                <select id="kindPick" aria-label="Games">
+                    <option value="overall"{% if page.kind == "overall" %} selected{% endif %}>Overall</option>
+                    <option value="regular"{% if page.kind == "regular" %} selected{% endif %}>Regular season</option>
+                    <option value="winners"{% if page.kind == "winners" %} selected{% endif %}>Winners' bracket</option>
+                    <option value="losers"{% if page.kind == "losers" %} selected{% endif %}>Losers' bracket</option>
+                </select>
             </div>
             <p class="h2h-total" id="h2hTotal"></p>
             <div id="h2hRows"></div>
@@ -1114,10 +1115,14 @@
 
             const params = new URLSearchParams(window.location.search);
             const rivals = [...selectB.options].map((option) => option.value);
+            const kindPick = document.getElementById("kindPick");
             const startKind = params.get("kind") || "{{ page.kind }}";
             if (["overall", "regular", "winners", "losers"].includes(startKind)) kind = startKind;
-            document.querySelectorAll("#overall .chip").forEach((chip) => {
-                chip.setAttribute("aria-pressed", String(chip.dataset.kind === kind));
+            kindPick.value = kind;
+            selectA.addEventListener("change", () => {
+                const url = new URL(window.location.href);
+                url.searchParams.set("p", selectA.value);
+                window.location.assign(url.pathname + url.search);
             });
             selectB.value = rivals.includes(params.get("b")) ? params.get("b") : "";
             selectB.addEventListener("change", render);
@@ -1131,17 +1136,12 @@
                 selectB.value = row.dataset.rival;
                 render();
             });
-            document.querySelectorAll("#overall .chip").forEach((chip) => {
-                chip.addEventListener("click", () => {
-                    kind = chip.dataset.kind;
-                    document.querySelectorAll("#overall .chip").forEach((other) => {
-                        other.setAttribute("aria-pressed", String(other === chip));
-                    });
-                    const url = new URL(window.location.href);
-                    url.searchParams.set("kind", kind);
-                    window.history.replaceState(null, "", url);
-                    drawOverall();
-                });
+            kindPick.addEventListener("change", () => {
+                kind = kindPick.value;
+                const url = new URL(window.location.href);
+                url.searchParams.set("kind", kind);
+                window.history.replaceState(null, "", url);
+                drawOverall();
             });
             render();
         }

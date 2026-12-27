@@ -305,6 +305,115 @@ html .rivals-page .chip { background: #1c1c1c; color: #f2f2f2; border-color: #44
 html .rivals-page .chip[aria-pressed="true"] { background: #f2f2f2; color: #141414; border-color: #f2f2f2; }
 html .rivals-page .foes-table th,
 html .rivals-page .foes-table td { border-bottom-color: #2a2a2a; }
+html .team-page .chip[aria-pressed="true"] {
+    background: #f2f2f2;
+    color: #141414;
+    border-color: #f2f2f2;
+}
+html .team-page .week-totals,
+html .team-page .week-totals b,
+html .team-page .board-name,
+html .team-page .board-score,
+html .team-page .player-name,
+html .team-page .pts b,
+html .team-page .sheet-title,
+html .team-page .sheet-close {
+    color: #f2f2f2;
+}
+html .team-page .week-totals,
+html .team-page .board-meta,
+html .team-page .board-mid,
+html .team-page .player-meta,
+html .team-page .pts small,
+html .team-page .sheet-note,
+html .team-page .lineup-head,
+html .team-page .slot {
+    color: #9a9a9a;
+}
+html .team-page .lineup-head,
+html .team-page .slot {
+    background: #242424;
+    border-color: #333;
+}
+html .team-page .slot-row,
+html .team-page .board,
+html .team-page .game-btn {
+    border-color: #2a2a2a;
+}
+html .team-page .pts.top b { color: #8eb8ff; }
+html .team-page .board-score.lost { color: #9a9a9a; }
+html .history-page .card,
+html .history-page .season,
+html .history-page .career th:first-child,
+html .history-page .career td:first-child {
+    background: #1c1c1c;
+    color: #f2f2f2;
+    border-color: #333;
+}
+html .history-page .career th:first-child,
+html .history-page .career td:first-child {
+    box-shadow: 1px 0 0 #2a2a2a;
+}
+html .history-page .career th,
+html .history-page .career td,
+html .history-page .weeks td,
+html .history-page .weeks th,
+html .history-page .place-row,
+html .history-page .record-top,
+html .history-page .record-top li,
+html .history-page .streak-top li {
+    border-color: #2a2a2a;
+    color: #f2f2f2;
+}
+html .history-page .career th,
+html .history-page .weeks th,
+html .history-page .place,
+html .history-page .joined,
+html .history-page .record-label,
+html .history-page .record-detail,
+html .history-page .top-rank,
+html .history-page .top-when,
+html .history-page .streak-unit,
+html .history-page .streak-note,
+html .history-page .season-section h3,
+html .history-page .round-label,
+html .history-page .weeks .num,
+html .history-page .h2h-empty {
+    color: #9a9a9a;
+}
+html .history-page .career th[aria-sort],
+html .history-page .text-btn,
+html .history-page .streak-toggle,
+html .history-page .season-year,
+html .history-page .season-champ,
+html .history-page .name,
+html .history-page .record-value,
+html .history-page .record-who,
+html .history-page .top-who,
+html .history-page .top-score {
+    color: #f2f2f2;
+}
+html .history-page .chip {
+    background: #1c1c1c;
+    color: #f2f2f2;
+    border-color: #444;
+}
+html .history-page .chip[aria-pressed="true"] {
+    background: #f2f2f2;
+    color: #141414;
+    border-color: #f2f2f2;
+}
+html .history-page .match {
+    background: #1c1c1c;
+    border-color: #333;
+}
+html .history-page .match-line { color: #9a9a9a; }
+html .history-page .match-line + .match-line { border-top-color: #2a2a2a; }
+html .history-page .match-line.won { color: #f2f2f2; }
+html .history-page .live-tag { background: #1a2a1e; color: #7dcea0; }
+html .history-page .weeks .hi { color: #7dcea0; }
+html .history-page .weeks .lo { color: #ef9a9a; }
+html .history-page .place-row.gap .name { color: #9a9a9a; }
 html .game-box { border-color: #333; }
 html .others { border-left-color: #333; }
 html .other { color: #cfcfcf; }

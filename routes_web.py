@@ -38,7 +38,7 @@ def register_web(app: Flask, tracker: Any) -> None:
         "/recap": 60,
         "/picks": 60,
         "/history": 60,
-        "/rivals": 60,
+        "/team": 60,
         "/moves": 60,
         "/drafts": 60,
         "/players": 60,

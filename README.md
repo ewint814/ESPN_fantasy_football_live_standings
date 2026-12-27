@@ -118,13 +118,14 @@ There is no `src/` package and no Dockerfile. Render runs Python directly. `guni
 | `/version` | Deploy id. `Cache-Control: no-store` |
 | `/manifest.webmanifest` | Add to Home Screen manifest |
 | `/history`, `/history/data.json` | History page and its snapshot download |
-| `/team` | One manager |
+| `/team` | One manager: overall rivals, this season, badges, and players |
 | `/badges` | Badge shelf |
 | `/moves`, `/moves/data.json` | Moves page and its snapshot download |
 | `/picks` | Pick-your-opponent odds, and the what-if matchups |
 | `/power`, `/power/whatif.json`, `/power/best.json` | Power rankings. The what-if form is on `/picks`; these two JSON paths run it |
 | `/recap` | Finished-week recap |
-| `/rivals`, `/rivals/game.json` | A rivalry, and one meeting's box score |
+| `/rivals` | Redirects to `/team` |
+| `/rivals/game.json` | One meeting's box score |
 | `/drafts` | Draft grades |
 | `/players`, `/players/profiles.json`, `/players/data.json` | Players, profiles, snapshot download |
 | `/byollm` | Export page |

@@ -594,7 +594,7 @@ def test_power_page() -> None:
     assert found["opponent"] != 1 and found["person"] and "delta" in found
     assert client.get("/power/best.json?week=12&team=1").get_json() == found
     assert client.get("/power/best.json?week=9&team=1").status_code == 400
-    for name in ("dashboard", "history", "moves", "picks", "recap", "rivals"):
+    for name in ("dashboard", "history", "moves", "picks", "recap", "team"):
         with open(os.path.join(root, "templates", f"{name}.html"), encoding="utf-8") as handle:
             html = handle.read()
         linked = 'href="/power"' in html or '{% include "_nav.html" %}' in html

@@ -159,11 +159,11 @@ Events, no page reloads. Private league. Phone-first UI.
   that week's rows. Those rows are saved with the week, so a deploy does not fetch
   them again. A week saved before the rows existed is fetched once, on the tap or
   on the six-hour check.
-- Team (`/team`, `league_team.py`) is one manager: this season's recap counts,
-  head to head against each rival, kryptonite, and the players he has started.
-  Rivals (`/rivals`) sits under the Team tab. It opens on the current standings
-  leader, with a picker for anyone. The overall view has kryptonite and the
-  head-to-head record. A tap on a rival opens that pair's meetings.
+- Team (`/team`, `league_team.py`) is one manager. It opens on the current
+  standings leader, with chips for anyone. The first view is kryptonite, the
+  head-to-head record against every current team, this season's recap counts,
+  a Badges link, and the players he has started. A tap on a rival opens that
+  pair's meetings and lineups. `/rivals` redirects to `/team`.
 
 ## League rules
 

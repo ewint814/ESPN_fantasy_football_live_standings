@@ -678,7 +678,7 @@
       "location": "",
       "method": "GET",
       "path": "/power",
-      "sha256": "96058b8d4adb3be0023b2c132ea6c9ab385b6ce6026c5b1cdfa1cdda8e975da1",
+      "sha256": "5007211ebb0c30bbdb83eb0573c16366a836e5f37889a9618011d5f83598fda6",
       "status": 200,
       "vary": "",
       "www_authenticate": ""
@@ -828,7 +828,7 @@
       "location": "",
       "method": "GET",
       "path": "/byollm/league.json",
-      "sha256": "576f9df38fcc2a8f94182221fcd05435822607e21d206c8e106240911e9f2364",
+      "sha256": "e7a32efb72b37d39f669ea96e207c6d8539f5d5e2f9b512eb9ce0cba01168ede",
       "status": 200,
       "vary": "",
       "www_authenticate": ""
@@ -843,7 +843,7 @@
       "location": "",
       "method": "GET",
       "path": "/byollm/team.json?person=Bergel",
-      "sha256": "9a5aa3b40087fc4106a16be0042795a1d9a0cc80b0098ac46c9c7eb8abadf44a",
+      "sha256": "6f2c37df6fb92b52522b41f61d70556e07e578089a2c031d38df87b5cf89a2dc",
       "status": 200,
       "vary": "",
       "www_authenticate": ""
@@ -1075,13 +1075,14 @@
     }
   ],
   "sse": [
-    "data: {\"scores\": [], \"last_update\": null}\n\n",
-    "data: {\"scores\": [], \"last_update\": null, \"week\": 14, \"nfl_year\": 2026, \"api_error\": \"\\u274c Configuration Error: Missing required environment variables: ESPN_LEAGUE_ID, ESPN_S2, ESPN_SWID\\n\\n\\ud83d\\udca1 Fix: Set ESPN_LEAGUE_ID, ESPN_S2, and ESPN_SWID in Render Dashboard \\u2192 Environment\"}\n\n"
+    "data: {\"scores\": [], \"last_update\": null, \"week\": 14, \"nfl_year\": 2026, \"api_error\": \"\\u274c Configuration Error: Missing required environment variables: ESPN_LEAGUE_ID, ESPN_S2, ESPN_SWID\\n\\n\\ud83d\\udca1 Fix: Set ESPN_LEAGUE_ID, ESPN_S2, and ESPN_SWID in Render Dashboard \\u2192 Environment\", \"live\": null}\n\n",
+    "data: {\"scores\": [], \"last_update\": null, \"week\": 14, \"nfl_year\": 2026, \"api_error\": \"\\u274c Configuration Error: Missing required environment variables: ESPN_LEAGUE_ID, ESPN_S2, ESPN_SWID\\n\\n\\ud83d\\udca1 Fix: Set ESPN_LEAGUE_ID, ESPN_S2, and ESPN_SWID in Render Dashboard \\u2192 Environment\", \"live\": null}\n\n"
   ],
   "threads": [
     "_update_scores",
     "_load_espn_history_then_moves",
     "_players_loop",
-    "_warm_loop"
+    "_warm_loop",
+    "_run_live"
   ]
 }

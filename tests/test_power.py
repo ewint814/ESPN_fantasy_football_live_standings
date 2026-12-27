@@ -47,6 +47,7 @@ from power_rankings import (
     snapshot_current,
     to_json,
     what_if,
+    with_standings_live,
 )
 
 TEAMS = tuple(range(1, 13))
@@ -283,6 +284,27 @@ def test_live_locks_a_game_whose_starters_are_done() -> None:
     by_team = {row.team: row for row in live.rows}
     assert by_team[3].title_closed and by_team[3].odds.title == 0
     assert not by_team[6].title_closed
+
+
+def test_standings_live_uses_the_saved_fetch() -> None:
+    state = replace(season(11), set_weeks=11)
+    rows = [
+        {
+            "team_id": team,
+            "live_score": 40.0 + team,
+            "projected_score": 100.0 + team,
+            "live_done": team == 1,
+        }
+        for team in TEAMS
+    ]
+    live = with_standings_live(state, rows)
+    assert live.set_weeks == 12
+    assert live.projected[12][1] == 101.0
+    assert live.live_score[1] == 41.0
+    assert live.live_left[1] == 0.0
+    assert live.live_done == frozenset({1})
+    assert live.live_left[2] == 60.0
+    assert with_standings_live(state, [{"team_name": "P1"}]) is state
 
 
 def test_live_view_keeps_the_finished_record() -> None:
@@ -596,6 +618,7 @@ def test_power_page() -> None:
     assert 'id="race-bye"' in page and 'id="race-top-five"' in page and 'id="race-sacko"' in page
     assert '<th class="seed-col">Playoffs</th>' in page and "<th>Sacko</th>" in page
     assert "playoffWeek" in page and "Live chances for week" in page and "title_closed" in page
+    assert 'id="live-since"' in page and "Live since" in page and "EventSource('/stream')" in page
     assert "whyFields" in page
     assert "Strength is the average score with 22 weeks" in page
     assert "slice(0, 6)" not in page and "six teams on top" not in page and "Tap a week" in page
@@ -652,6 +675,7 @@ def main() -> None:
     test_live_playoff_week_keeps_a_chance()
     test_a_finished_playoff_game_closes_the_title()
     test_live_locks_a_game_whose_starters_are_done()
+    test_standings_live_uses_the_saved_fetch()
     test_live_view_keeps_the_finished_record()
     test_best_opponent_is_someone_else()
     test_rest_of_season_only_for_the_latest_week()

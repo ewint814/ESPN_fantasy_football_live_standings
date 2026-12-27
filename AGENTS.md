@@ -79,7 +79,7 @@ Events, no page reloads. Private league. Phone-first UI.
   The empty crunch line is for a phone with no saved table.
   Finished weeks are saved in `power_snapshot.json` and loaded on boot. A deploy reuses a
   saved week. The latest finished week is computed again when the week, the picks, the
-  rest-of-season projections, or a started week change. The live table still runs every
+  rest-of-season projections, or a started week change. The finished table still runs every
   30 minutes. A corrected score rebuilds that week and every week after it. Commit the
   file the running site wrote so the next deploy keeps it. The file stores the published
   tenths of a percent.
@@ -100,7 +100,10 @@ Events, no page reloads. Private league. Phone-first UI.
  same chart on a team. Each can show Title, Playoffs, Bye, Top 5, 6th, or Sacko. Tapping a
  week shows that week. A week still being played waits until it finishes on the published table.
   The chart runs through the last finished playoff week.
-  Live is a separate view on that same 30-minute pass, including a playoff week.
+  Live is a separate view, including a playoff week. It reads the same live scores and
+  ESPN projections the standings page already fetched, and it reruns when those change,
+  on the standings cadence. An open Rankings page follows that stream. Live since is
+  that fetch time, Eastern, to the second. The footer live since stays the deploy time.
   Points already scored stay locked. The live projection is the expected finish, and
   only the points still to come vary, so a team projected to lose keeps a chance to win.
   A finished game uses the real score. The record stays the last finished week.

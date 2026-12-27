@@ -569,6 +569,7 @@
                 {% if live %}<button type="button" class="toggle-btn" id="live-btn" aria-pressed="false">Live</button>{% endif %}
             </div>
             <p class="note" id="lead"></p>
+            <p class="note" id="live-since" hidden></p>
             <div class="card table-wrap">
                 <table class="table{% if sacko %} wide{% endif %}">
                     <thead>
@@ -651,7 +652,8 @@
             return null;
         })();
         const WEEKS = SERVER_WEEKS && SERVER_WEEKS.length ? SERVER_WEEKS : (CACHED ? CACHED.weeks : []);
-        const LIVE = {{ live|tojson }} || (CACHED && CACHED.live) || null;
+        let LIVE = {{ live|tojson }} || (CACHED && CACHED.live) || null;
+        let LIVE_SINCE = {{ last_update|tojson }} || (CACHED && CACHED.live_since) || null;
         const CALIBRATION = {{ calibration|tojson }};
         const REGULAR = {{ regular|tojson }};
         const COLORS = ['#1565c0', '#c62828', '#2e7d32', '#ef6c00', '#6a1b9a', '#00838f', '#6d4c41', '#ad1457', '#283593', '#f57f17', '#455a64', '#558b2f'];
@@ -808,6 +810,7 @@
                 : current === 0
                 ? 'Before week 1. Ranked by title odds.'
                 : 'After week ' + current + '. Ranked by title odds.';
+            paintLiveSince();
             const body = document.getElementById('rows');
             body.textContent = '';
             const prevView = byWeek.get(current - 1);
@@ -1266,6 +1269,84 @@
             renderRace();
         }
 
+        function formatEasternClock(iso) {
+            const clock = new Intl.DateTimeFormat('en-US', {
+                timeZone: 'America/New_York',
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+                hour12: true,
+            }).format(new Date(iso));
+            return clock + ' ET';
+        }
+
+        function paintLiveSince() {
+            const stamp = document.getElementById('live-since');
+            if (!stamp) return;
+            if (liveOn && LIVE && LIVE_SINCE) {
+                stamp.hidden = false;
+                stamp.textContent = 'Live since ' + formatEasternClock(LIVE_SINCE);
+            } else {
+                stamp.hidden = true;
+                stamp.textContent = '';
+            }
+        }
+
+        function toggleLive() {
+            const liveButton = document.getElementById('live-btn');
+            if (!liveButton) return;
+            liveOn = !liveOn;
+            liveButton.classList.toggle('active', liveOn);
+            liveButton.setAttribute('aria-pressed', liveOn ? 'true' : 'false');
+            renderRows();
+        }
+
+        function ensureLiveButton() {
+            if (!LIVE || document.getElementById('live-btn')) return;
+            const liveButton = el('button', {
+                type: 'button',
+                class: 'toggle-btn',
+                id: 'live-btn',
+                'aria-pressed': 'false',
+            }, 'Live');
+            liveButton.addEventListener('click', toggleLive);
+            document.querySelector('.week-pick').appendChild(liveButton);
+        }
+
+        function rememberLive() {
+            try {
+                if (SERVER_WEEKS && SERVER_WEEKS.length) {
+                    localStorage.setItem('schmacked-power', JSON.stringify({
+                        weeks: SERVER_WEEKS,
+                        live: LIVE,
+                        live_since: LIVE_SINCE,
+                    }));
+                }
+            } catch (e) {}
+        }
+
+        function applyLiveUpdate(data) {
+            if (data.last_update) LIVE_SINCE = data.last_update;
+            if (data.live) {
+                LIVE = data.live;
+                ensureLiveButton();
+            }
+            if (liveOn && LIVE) renderRows();
+            else paintLiveSince();
+            rememberLive();
+        }
+
+        function connectLive() {
+            const source = new EventSource('/stream');
+            source.onmessage = function (event) {
+                applyLiveUpdate(JSON.parse(event.data));
+            };
+            source.onerror = function () {
+                source.close();
+                setTimeout(connectLive, 5000);
+            };
+        }
+
         select.addEventListener('change', () => {
             current = Number(select.value);
             liveOn = false;
@@ -1277,14 +1358,7 @@
             render();
         });
         const liveButton = document.getElementById('live-btn');
-        if (liveButton) {
-            liveButton.addEventListener('click', () => {
-                liveOn = !liveOn;
-                liveButton.classList.toggle('active', liveOn);
-                liveButton.setAttribute('aria-pressed', liveOn ? 'true' : 'false');
-                renderRows();
-            });
-        }
+        if (liveButton) liveButton.addEventListener('click', toggleLive);
         for (const button of document.querySelectorAll('#race-switch .toggle-btn')) {
             button.addEventListener('click', () => {
                 raceField = button.getAttribute('data-field');
@@ -1307,14 +1381,8 @@
         render();
         if (window.Motion) Motion.stagger(document.getElementById('rows').children);
         renderCalibration();
-        try {
-            if (SERVER_WEEKS && SERVER_WEEKS.length) {
-                localStorage.setItem('schmacked-power', JSON.stringify({
-                    weeks: SERVER_WEEKS,
-                    live: {{ live|tojson }},
-                }));
-            }
-        } catch (e) {}
+        rememberLive();
+        connectLive();
         }
     </script>
 </body>

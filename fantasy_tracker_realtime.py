@@ -81,6 +81,7 @@ from power_rankings import (
     WeekView,
     capture_snapshot,
     league_average,
+    live_inputs,
     live_view,
     load_placeholders,
     open_pick_weeks,
@@ -88,6 +89,7 @@ from power_rankings import (
     reusable_weeks,
     season_from_league,
     snapshot_current,
+    with_standings_live,
 )
 from power_rankings import (
     build as build_power,
@@ -179,6 +181,9 @@ class FantasyTracker:
         self.power_views: dict[int, WeekView] = {}
         self.power_snapshot: Any = None
         self.power_live: WeekView | None = None
+        self.power_live_key: tuple[Any, ...] | None = None
+        self.power_live_busy: bool = False
+        self.power_live_lock = threading.Lock()
         self.power_key: tuple[Any, ...] | None = None
         self.power_season: PowerSeason | None = None
         self.power_what_ifs: dict[tuple[Any, ...], dict[str, Any]] = {}
@@ -322,6 +327,7 @@ class FantasyTracker:
                     if league_ids and not real_league_side(team, league_ids):
                         continue
                     team_name = getattr(team, 'team_name', 'Unknown Team')
+                    team_id = int(getattr(team, 'team_id', 0) or 0)
 
                     currently_playing: list[str] = []
                     yet_to_play: list[str] = []
@@ -427,9 +433,15 @@ class FantasyTracker:
                         projected_total = espn_live
 
                     teams_data.append({
+                        'team_id': team_id,
                         'team_name': team_name,
                         'live_score': float(score) if score else 0.0,
                         'projected_score': projected_total,
+                        'live_done': (
+                            total_starters > 0
+                            and not currently_playing
+                            and not yet_to_play
+                        ),
                         'remaining_projection': remaining_projection,
                         'currently_playing': currently_playing,
                         'yet_to_play': yet_to_play,
@@ -490,23 +502,19 @@ class FantasyTracker:
         logger.info("⚡ New client connected to real-time stream")
 
         # Send initial data immediately
-        yield f"data: {json.dumps({'scores': self.live_scores, 'last_update': self.last_update.isoformat() if self.last_update else None})}\n\n"
+        yield f"data: {json.dumps(self._stream_payload())}\n\n"
 
         last_sent = time.time()
+        last_stamp = self.last_update
 
         while True:
-            # Send update if data changed or every 30 seconds (heartbeat)
-            if self.data_changed or (time.time() - last_sent > 30):
-                data = {
-                    'scores': self.live_scores,
-                    'last_update': self.last_update.isoformat() if self.last_update else None,
-                    'week': self.current_week,
-                    'nfl_year': self.nfl_year,
-                    'api_error': self.api_error
-                }
-                yield f"data: {json.dumps(data)}\n\n"
+            # Send update if data changed, a new fetch landed, or every 30 seconds.
+            stamp = self.last_update
+            if self.data_changed or stamp != last_stamp or (time.time() - last_sent > 30):
+                yield f"data: {json.dumps(self._stream_payload())}\n\n"
                 self.data_changed = False
                 last_sent = time.time()
+                last_stamp = stamp
 
             time.sleep(1)  # Check every second for changes
 
@@ -779,7 +787,7 @@ class FantasyTracker:
             self.power_key = key
             self.power_views = reusable_weeks(saved, season)
             self.power_error = ''
-            self._refresh_live()
+            self._refresh_live_now()
             logger.info("Power rankings reused through week %s", season.played)
             return
         keep = reusable_weeks(saved, season)
@@ -802,25 +810,66 @@ class FantasyTracker:
             save_power_snapshot(snap)
         except Exception as exc:
             logger.warning("Power snapshot save failed: %s", exc)
-        self._refresh_live()
+        self._refresh_live_now()
         logger.info(
             "Power rankings built through week %s (%s weeks reused)",
             season.played,
             len(keep),
         )
 
+    def _stream_payload(self) -> dict[str, Any]:
+        """Scores, the fetch clock, and the current Live rankings for an open page."""
+        live = self.power_live
+        return {
+            'scores': self.live_scores,
+            'last_update': self.last_update.isoformat() if self.last_update else None,
+            'week': self.current_week,
+            'nfl_year': self.nfl_year,
+            'api_error': self.api_error,
+            'live': power_json({live.week: live})[0] if live is not None else None,
+        }
+
+    def _kick_live(self) -> None:
+        """Rerun Live from the standings fetch, unless a run is already going."""
+        with self.power_live_lock:
+            if self.power_live_busy:
+                return
+            self.power_live_busy = True
+        threading.Thread(target=self._run_live, daemon=True).start()
+
+    def _refresh_live_now(self) -> None:
+        """Run Live on this thread, unless the standings fetch already started a run."""
+        with self.power_live_lock:
+            if self.power_live_busy:
+                return
+            self.power_live_busy = True
+        self._run_live()
+
+    def _run_live(self) -> None:
+        try:
+            self._refresh_live()
+        finally:
+            self.power_live_busy = False
+
     def _refresh_live(self) -> None:
         """One more run with this week's live chances. The finished table stays."""
         season = self.power_season
         if season is None or not self.power_views:
             self.power_live = None
+            self.power_live_key = None
+            return
+        season = with_standings_live(season, list(self.live_scores))
+        key = live_inputs(season)
+        if key == self.power_live_key and self.power_live is not None:
             return
         latest = self.power_views[max(self.power_views)]
         try:
             self.power_live = live_view(season, latest)
+            self.power_live_key = key
         except Exception as exc:
             logger.warning("Live rankings failed: %s", exc)
             self.power_live = None
+            self.power_live_key = None
 
     def _what_if_weeks(self) -> dict[str, Any] | None:
         """The next open pick week's teams in its projected pick order, for the what-if."""

@@ -106,6 +106,7 @@ def update_scores(tracker: Any) -> None:
 
             consecutive_failures = 0
             tracker.api_error = None
+            tracker._kick_live()
 
         except Exception as e:
             consecutive_failures += 1

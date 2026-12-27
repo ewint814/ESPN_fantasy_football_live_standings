@@ -1259,6 +1259,70 @@ def mark_closed(season: Season, view: WeekView, *, live: bool = False) -> WeekVi
     return replace(view, rows=marked)
 
 
+def with_standings_live(season: Season, rows: list[dict[str, Any]]) -> Season:
+    """This week's live scores and ESPN projections from the standings fetch.
+
+    Rows without a team id are left out, so a standings payload that has not
+    stored ids yet leaves the season as the box scores built it.
+    """
+    week = season.played + 1
+    if week > season.last_week or not rows:
+        return season
+    found: dict[int, dict[str, Any]] = {}
+    for row in rows:
+        team = row.get("team_id")
+        if team is None:
+            continue
+        found[int(team)] = row
+    if not found:
+        return season
+    projected = {item: dict(values) for item, values in season.projected.items()}
+    week_projection = dict(projected.get(week) or {})
+    live_score = dict(season.live_score)
+    live_left = dict(season.live_left)
+    done = set(season.live_done)
+    started = season.set_weeks >= week
+    for team_id, row in found.items():
+        score = float(row.get("live_score") or 0)
+        projected_score = float(row.get("projected_score") or 0)
+        finished = bool(row.get("live_done"))
+        week_projection[team_id] = projected_score
+        live_score[team_id] = score
+        live_left[team_id] = 0.0 if finished else max(0.0, projected_score - score)
+        if finished:
+            done.add(team_id)
+        else:
+            done.discard(team_id)
+        if score:
+            started = True
+    projected[week] = week_projection
+    set_weeks = season.set_weeks
+    if started and season.played < season.last_week:
+        set_weeks = max(set_weeks, season.played + 1)
+    return replace(
+        season,
+        projected=projected,
+        live_score=live_score,
+        live_left=live_left,
+        live_done=frozenset(done),
+        set_weeks=set_weeks,
+    )
+
+
+def live_inputs(season: Season) -> tuple[Any, ...]:
+    """The live inputs that change the Live table, rounded the way the page shows them."""
+    week = season.played + 1
+    projected = season.projected.get(week) or {}
+    return (
+        week,
+        season.set_weeks,
+        tuple(sorted((team, round(float(score), 2)) for team, score in projected.items())),
+        tuple(sorted((team, round(float(score), 2)) for team, score in season.live_score.items())),
+        tuple(sorted((team, round(float(left), 2)) for team, left in season.live_left.items())),
+        tuple(sorted(season.live_done)),
+    )
+
+
 def live_view(season: Season, finished: WeekView, runs: int = SIMULATIONS) -> WeekView | None:
     """Odds for the week in progress, using each unfinished game's chance to win.
 

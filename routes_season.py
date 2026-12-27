@@ -596,6 +596,11 @@ def register_season(app: Flask, tracker: Any) -> None:
             live=power_json({tracker.power_live.week: tracker.power_live})[0]
             if getattr(tracker, "power_live", None) is not None
             else None,
+            last_update=(
+                tracker.last_update.isoformat()
+                if getattr(tracker, "last_update", None) is not None
+                else None
+            ),
         )
 
     @app.route("/power/whatif.json")

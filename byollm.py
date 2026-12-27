@@ -805,7 +805,8 @@ SECTIONS: tuple[Section, ...] = (
         "Power rankings and simulated playoff/bye/title odds by week. Sacko is the chance of "
         "losing the six-team losers' bracket. On the latest week, others is each other game's "
         "effect on that team after his own game; the other results interact, so they need not "
-        "add up exactly to the everyone-else part.",
+        "add up exactly to the everyone-else part. Live uses the standings fetch and updates "
+        "with those scores.",
         _power,
         _team_power,
     ),

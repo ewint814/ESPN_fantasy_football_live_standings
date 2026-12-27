@@ -9,7 +9,8 @@ Five items sit in a bar at the bottom. The selected one is gold.
 - **Top Six** opens the standings page. That page has two tabs: **Current Standings** and **Live Projections**. It opens on the full row. **Show short**, under the tabs, collapses that tab to how many are playing and how many are left. On that short row the words are **Show detail**. Light mode underlines them in the site's link blue. Dark mode underlines them in white, same as the other links. Each tab keeps its own choice until you leave.
 - **Recap** opens the finished-week recap.
 - **Rankings** opens the rankings page. Tap it again for Rankings, What-if, and Picks. What-if is on the Picks page.
-- **History** opens the history page. Tap it again for History, Rivals, Moves, Drafts, and Players.
+- **History** opens the history page. Tap it again for History, Moves, Drafts, and Players.
+- **Team** opens one manager. Tap it again for Team, Rivals, and Badges.
 - **Export** opens BYOLLM.
 
 ## What it shows
@@ -33,7 +34,7 @@ The other chips, each page at its own URL:
 - **History** — careers, records, streaks, and season results.
 - **Team** — one manager: this season's recap counts, head to head against each rival, kryptonite, and the players he has started.
 - **Badges** — the shelf. Tiered bars are bronze, silver, gold, platinum, set so the leaders just reach silver.
-- **Rivals** — one pair of managers, meeting by meeting
+- **Rivals** — one manager against every team, with kryptonite and the head-to-head record. Tap a rival for every meeting, and tap a meeting for the lineups.
 - **Moves** — pickups, trades, and bench points
 - **Drafts** — draft grades from the league sheet and ADP
 - **Players** — roster points and manager profiles

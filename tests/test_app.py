@@ -241,6 +241,10 @@ def test_bottom_bar() -> bool:
         assert "Head to head" not in full
         assert 'id="sheet-history"' in full and 'id="sheet-team"' in full
         assert full.index("Moves") < full.index('id="sheet-team"')
+        history_sheet = full.split('id="sheet-history"', 1)[1].split('id="sheet-team"', 1)[0]
+        team_sheet = full.split('id="sheet-team"', 1)[1].split("<noscript>", 1)[0]
+        assert 'href="/rivals"' not in history_sheet
+        assert 'href="/rivals"' in team_sheet
         assert 'id="theme-dark"' in full
         print("  ✅ Bar, lists, and the Light / Dark switch render")
         return True

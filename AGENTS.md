@@ -161,6 +161,9 @@ Events, no page reloads. Private league. Phone-first UI.
   on the six-hour check.
 - Team (`/team`, `league_team.py`) is one manager: this season's recap counts,
   head to head against each rival, kryptonite, and the players he has started.
+  Rivals (`/rivals`) sits under the Team tab. It opens on the current standings
+  leader, with a picker for anyone. The overall view has kryptonite and the
+  head-to-head record. A tap on a rival opens that pair's meetings.
 
 ## League rules
 

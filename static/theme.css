@@ -287,6 +287,24 @@ html .team-page .h2h-rec { color: #f2f2f2; }
 html .team-page .h2h-row { border-bottom-color: #2a2a2a; }
 html .team-page .h2h-bar { background: #2a2a2a; }
 html .team-page .foes-all summary { color: #f2f2f2; }
+html .rivals-page .foe { background: #1c1c1c; border-color: #333; }
+html .rivals-page .foe-name,
+html .rivals-page .h2h-name,
+html .rivals-page .h2h-rec,
+html .rivals-page .foes-table td { color: #f2f2f2; }
+html .rivals-page .foe-detail,
+html .rivals-page .foe-label,
+html .rivals-page .h2h-total,
+html .rivals-page .h2h-empty,
+html .rivals-page .foes-table th { color: #9a9a9a; }
+html .rivals-page .h2h-row { border-bottom-color: #2a2a2a; }
+html .rivals-page .h2h-bar { background: #2a2a2a; }
+html .rivals-page .foes-all summary,
+html .rivals-page .back { color: #f2f2f2; }
+html .rivals-page .chip { background: #1c1c1c; color: #f2f2f2; border-color: #444; }
+html .rivals-page .chip[aria-pressed="true"] { background: #f2f2f2; color: #141414; border-color: #f2f2f2; }
+html .rivals-page .foes-table th,
+html .rivals-page .foes-table td { border-bottom-color: #2a2a2a; }
 html .game-box { border-color: #333; }
 html .others { border-left-color: #333; }
 html .other { color: #cfcfcf; }

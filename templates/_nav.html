@@ -4,7 +4,7 @@
     '/power': 'rankings',
     '/picks': 'rankings',
     '/history': 'history',
-    '/rivals': 'history',
+    '/rivals': 'team',
     '/moves': 'history',
     '/drafts': 'history',
     '/players': 'history',
@@ -229,13 +229,13 @@
 </div>
 <div class="bar-sheet" id="sheet-history" data-group="history" hidden>
     <a href="/history"{% if here == '/history' %} aria-current="page"{% endif %}>History</a>
-    <a href="/rivals"{% if here == '/rivals' %} aria-current="page"{% endif %}>Rivals</a>
     <a href="/moves"{% if here == '/moves' %} aria-current="page"{% endif %}>Moves</a>
     <a href="/drafts"{% if here == '/drafts' %} aria-current="page"{% endif %}>Drafts</a>
     <a href="/players"{% if here == '/players' %} aria-current="page"{% endif %}>Players</a>
 </div>
 <div class="bar-sheet" id="sheet-team" data-group="team" hidden>
     <a href="/team"{% if here == '/team' %} aria-current="page"{% endif %}>Team</a>
+    <a href="/rivals"{% if here == '/rivals' %} aria-current="page"{% endif %}>Rivals</a>
     <a href="/badges"{% if here == '/badges' %} aria-current="page"{% endif %}>Badges</a>
 </div>
 <noscript>
@@ -246,11 +246,11 @@
         <a href="/picks#what-if">What-if</a>
         <a href="/picks"{% if here == '/picks' %} aria-current="page"{% endif %}>Picks</a>
         <a href="/history"{% if here == '/history' %} aria-current="page"{% endif %}>History</a>
-        <a href="/rivals"{% if here == '/rivals' %} aria-current="page"{% endif %}>Rivals</a>
         <a href="/moves"{% if here == '/moves' %} aria-current="page"{% endif %}>Moves</a>
         <a href="/drafts"{% if here == '/drafts' %} aria-current="page"{% endif %}>Drafts</a>
         <a href="/players"{% if here == '/players' %} aria-current="page"{% endif %}>Players</a>
         <a href="/team"{% if here == '/team' %} aria-current="page"{% endif %}>Team</a>
+        <a href="/rivals"{% if here == '/rivals' %} aria-current="page"{% endif %}>Rivals</a>
         <a href="/badges"{% if here == '/badges' %} aria-current="page"{% endif %}>Badges</a>
         <a href="/byollm"{% if here == '/byollm' %} aria-current="page"{% endif %}>BYOLLM</a>
     </div>

@@ -289,6 +289,15 @@ def _build(
     return order, rows
 
 
+def people_by_standings(
+    names: set[str],
+    live: Sequence[LiveTeam],
+    records: Mapping[int, SeasonRecord],
+) -> tuple[str, ...]:
+    """Current standings order: live wins and points, then the last finished season."""
+    return _order(names, {team.person: team for team in live}, records)
+
+
 def _order(
     names: set[str],
     live_by: Mapping[str, LiveTeam],

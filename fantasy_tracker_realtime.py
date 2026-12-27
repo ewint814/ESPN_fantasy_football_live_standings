@@ -80,6 +80,7 @@ from power_rankings import (
 from power_rankings import (
     WeekView,
     capture_snapshot,
+    explain_live,
     league_average,
     live_inputs,
     live_view,
@@ -846,30 +847,57 @@ class FantasyTracker:
         self._run_live()
 
     def _run_live(self) -> None:
+        again = False
         try:
-            self._refresh_live()
+            again = self._refresh_live()
         finally:
             self.power_live_busy = False
+        if again:
+            self._kick_live()
 
-    def _refresh_live(self) -> None:
-        """One more run with this week's live chances. The finished table stays."""
+    def _refresh_live(self) -> bool:
+        """One more run with this week's live chances. The finished table stays.
+
+        Returns True when the scores moved during the run and Live should run again.
+        """
         season = self.power_season
         if season is None or not self.power_views:
             self.power_live = None
             self.power_live_key = None
-            return
+            return False
         season = with_standings_live(season, list(self.live_scores))
         key = live_inputs(season)
         if key == self.power_live_key and self.power_live is not None:
-            return
+            return False
         latest = self.power_views[max(self.power_views)]
         try:
-            self.power_live = live_view(season, latest)
+            live = live_view(season, latest)
+            if live is None:
+                self.power_live = None
+                self.power_live_key = key
+                return False
+            # First paint can show the odds alone. After that, keep the last split up
+            # until the new one is ready, so an open sheet does not lose Why it moved.
+            previous = self.power_live
+            if previous is None or not any(row.parts for row in previous.rows):
+                self.power_live = live
+                self.data_changed = True
+            explained = explain_live(season, latest, live)
+            current = self.power_season
+            if current is None:
+                return True
+            season = with_standings_live(current, list(self.live_scores))
+            if live_inputs(season) != key:
+                return True
+            self.power_live = explained
             self.power_live_key = key
+            self.data_changed = True
+            return False
         except Exception as exc:
             logger.warning("Live rankings failed: %s", exc)
             self.power_live = None
             self.power_live_key = None
+            return False
 
     def _what_if_weeks(self) -> dict[str, Any] | None:
         """The next open pick week's teams in its projected pick order, for the what-if."""

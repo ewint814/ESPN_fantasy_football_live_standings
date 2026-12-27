@@ -159,6 +159,8 @@ class Game:
     # The lowest score that won the top-half game, or None before the top-half game existed.
     cut: float | None
     expected: float
+    # True while this week's game is still being played.
+    live: bool = False
 
 
 @dataclass(frozen=True)
@@ -167,6 +169,10 @@ class Part:
 
     playoffs: float
     title: float
+    bye: float = 0.0
+    top_five: float = 0.0
+    points_spot: float = 0.0
+    sacko: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -179,6 +185,10 @@ class Effect:
     away_score: float
     playoffs: float
     title: float
+    bye: float = 0.0
+    top_five: float = 0.0
+    points_spot: float = 0.0
+    sacko: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -212,6 +222,8 @@ class WeekView:
     week: int
     spread: float
     rows: tuple[Row, ...]
+    # False when a saved week only stored Title and Playoffs in Why it moved.
+    wide_parts: bool = True
 
 
 @dataclass(frozen=True)
@@ -428,6 +440,7 @@ def simulate(
     known_through: int | None = None,
     chosen: dict[int, tuple[tuple[int, int], ...]] | None = None,
     live: bool = False,
+    live_teams: frozenset[int] | None = None,
 ) -> dict[int, Odds]:
     """Play the rest of the regular season and the playoffs ``runs`` times.
 
@@ -435,7 +448,8 @@ def simulate(
     ``known_through`` (default ``upto``) are simulated instead of using ESPN's matchups;
     ``chosen`` sets some of an open pick week's matchups, and the rest are still picked.
     ``live`` draws the week in progress around the live projection, with points already
-    scored left locked, so the favorite keeps a chance to lose.
+    scored left locked, so the favorite keeps a chance to lose. ``live_teams`` limits
+    that draw to those teams, so one live game can be measured on its own.
     """
     rules = rules_for(season.year)
     teams = list(season.teams)
@@ -499,7 +513,8 @@ def simulate(
                 scores[position] = score
             if drawn is not None and step.week == upto + 1:
                 for position, team in enumerate(teams):
-                    scores[position] = drawn[team]
+                    if live_teams is None or team in live_teams:
+                        scores[position] = drawn[team]
             matchups = (
                 _picks(step.week, teams, wins, points, step.weights, step.preset, rng.random)
                 if step.weights
@@ -531,6 +546,10 @@ def simulate(
         # Regular-season weeks keep the old playoff draws. After that, a finished
         # playoff game stays as it was played, and only the games still left are drawn.
         locked_scores: dict[int, float] | None = drawn if drawn is not None else fixed
+        if drawn is not None and live_teams is not None:
+            locked_scores = {
+                team: score for team, score in drawn.items() if team in live_teams
+            }
         lock = upto > season.regular_weeks or (upto == season.regular_weeks and bool(locked_scores))
         if lock:
             titles[_title_left(rules, seeds, season, upto, teams, locked_scores, game)] += 1
@@ -751,6 +770,42 @@ def _points(value: float) -> float:
     return round(100 * value, 1)
 
 
+def _part(before: Odds, after: Odds) -> Part:
+    """The change from ``before`` to ``after``, in tenths of a percent."""
+    return Part(
+        playoffs=_points(after.playoffs - before.playoffs),
+        title=_points(after.title - before.title),
+        bye=_points(after.bye - before.bye),
+        top_five=_points(after.top_five - before.top_five),
+        points_spot=_points(after.points_spot - before.points_spot),
+        sacko=_points(after.sacko - before.sacko),
+    )
+
+
+def _zero_part() -> Part:
+    return Part(0.0, 0.0)
+
+
+def _part_json(part: Part) -> list[float]:
+    return [part.playoffs, part.title, part.bye, part.top_five, part.points_spot, part.sacko]
+
+
+def _part_from_json(raw: list[Any]) -> tuple[Part, bool]:
+    """A saved part. Two numbers are Title and Playoffs only."""
+    wide = len(raw) >= 6
+    return (
+        Part(
+            playoffs=float(raw[0]),
+            title=float(raw[1]),
+            bye=float(raw[2]) if wide else 0.0,
+            top_five=float(raw[3]) if wide else 0.0,
+            points_spot=float(raw[4]) if wide else 0.0,
+            sacko=float(raw[5]) if wide else 0.0,
+        ),
+        wide,
+    )
+
+
 def week_view(
     season: Season,
     upto: int,
@@ -816,18 +871,9 @@ def week_view(
                 )
                 was, now = before.odds[team], point.odds[team]
                 parts[team] = (
-                    Part(
-                        _points(own[team].playoffs - was.playoffs),
-                        _points(own[team].title - was.title),
-                    ),
-                    Part(
-                        _points(league[team].playoffs - own[team].playoffs),
-                        _points(league[team].title - own[team].title),
-                    ),
-                    Part(
-                        _points(now.playoffs - league[team].playoffs),
-                        _points(now.title - league[team].title),
-                    ),
+                    _part(was, own[team]),
+                    _part(own[team], league[team]),
+                    _part(league[team], now),
                 )
         # Each other game is measured on top of the team's own result, so the list builds on
         # the own-game part the way the everyone-else part does.
@@ -842,14 +888,19 @@ def week_view(
             )
             for mine, other in ((first, second), (second, first)):
                 for team in mine:
+                    moved = _part(by_game[mine][team], both[team])
                     effects[team].append(
                         Effect(
                             home=other[0],
                             away=other[1],
                             home_score=scores[other[0]],
                             away_score=scores[other[1]],
-                            playoffs=_points(both[team].playoffs - by_game[mine][team].playoffs),
-                            title=_points(both[team].title - by_game[mine][team].title),
+                            playoffs=moved.playoffs,
+                            title=moved.title,
+                            bye=moved.bye,
+                            top_five=moved.top_five,
+                            points_spot=moved.points_spot,
+                            sacko=moved.sacko,
                         )
                     )
         # A bye has no game of its own. Its move is everyone else's games, then strength.
@@ -858,15 +909,9 @@ def week_view(
                 continue
             was, now = before.odds[team], point.odds[team]
             parts[team] = (
-                Part(0.0, 0.0),
-                Part(
-                    _points(league[team].playoffs - was.playoffs),
-                    _points(league[team].title - was.title),
-                ),
-                Part(
-                    _points(now.playoffs - league[team].playoffs),
-                    _points(now.title - league[team].title),
-                ),
+                _zero_part(),
+                _part(was, league[team]),
+                _part(league[team], now),
             )
             effects[team] = [
                 Effect(
@@ -874,8 +919,12 @@ def week_view(
                     away=away,
                     home_score=scores[home],
                     away_score=scores[away],
-                    playoffs=_points(by_game[(home, away)][team].playoffs - was.playoffs),
-                    title=_points(by_game[(home, away)][team].title - was.title),
+                    playoffs=_part(was, by_game[(home, away)][team]).playoffs,
+                    title=_part(was, by_game[(home, away)][team]).title,
+                    bye=_part(was, by_game[(home, away)][team]).bye,
+                    top_five=_part(was, by_game[(home, away)][team]).top_five,
+                    points_spot=_part(was, by_game[(home, away)][team]).points_spot,
+                    sacko=_part(was, by_game[(home, away)][team]).sacko,
                 )
                 for home, away in by_game
             ]
@@ -1340,6 +1389,7 @@ def live_view(season: Season, finished: WeekView, runs: int = SIMULATIONS) -> We
     order = _order(odds)
     previous = [row.team for row in finished.rows]
     record = records(season, rules_for(season.year), season.played)
+    games = _live_games(season, projections)
     rows = []
     for place, team in enumerate(order, start=1):
         rows.append(
@@ -1352,6 +1402,7 @@ def live_view(season: Season, finished: WeekView, runs: int = SIMULATIONS) -> We
                 record=record[team],
                 strength=round(fit.strength[team], 1),
                 previous_strength=round(fit.strength[team], 1),
+                game=games.get(team),
             )
         )
     view = WeekView(week=week, spread=round(fit.spread, 1), rows=tuple(rows))
@@ -1374,6 +1425,132 @@ def live_view(season: Season, finished: WeekView, runs: int = SIMULATIONS) -> We
             ),
         )
     return marked
+
+
+def _live_games(season: Season, projections: dict[int, float]) -> dict[int, Game]:
+    """This week's live score, opponent, and projection. A playoff bye has no game."""
+    games: dict[int, Game] = {}
+    week = season.played + 1
+    for home, away in week_pairs(season, week):
+        for team, opponent in ((home, away), (away, home)):
+            games[team] = Game(
+                opponent=opponent,
+                score=float(season.live_score.get(team, 0.0)),
+                opponent_score=float(season.live_score.get(opponent, 0.0)),
+                cut=None,
+                expected=round(float(projections.get(team, 0.0)), 1),
+                live=True,
+            )
+    return games
+
+
+def _effect(
+    home: int,
+    away: int,
+    home_score: float,
+    away_score: float,
+    moved: Part,
+) -> Effect:
+    return Effect(
+        home=home,
+        away=away,
+        home_score=home_score,
+        away_score=away_score,
+        playoffs=moved.playoffs,
+        title=moved.title,
+        bye=moved.bye,
+        top_five=moved.top_five,
+        points_spot=moved.points_spot,
+        sacko=moved.sacko,
+    )
+
+
+def explain_live(
+    season: Season,
+    finished: WeekView,
+    live: WeekView,
+    runs: int = SIMULATIONS,
+) -> WeekView:
+    """Split the move from the last finished week to Live.
+
+    His game applies only that live matchup. Everyone else's games is the rest of
+    the live week. Strength stays the last finished week, so that step is 0.
+    """
+    week = live.week
+    fit = model(season, season.played)
+    before = {row.team: row.odds for row in finished.rows}
+    now = {row.team: row.odds for row in live.rows}
+    scores = {
+        team: float(season.live_score.get(team, 0.0))
+        for pair in week_pairs(season, week)
+        for team in pair
+    }
+    by_game: dict[tuple[int, int], dict[int, Odds]] = {}
+    parts: dict[int, tuple[Part, Part, Part]] = {}
+    games = {row.team: row.game for row in live.rows if row.game is not None}
+    for home, away in week_pairs(season, week):
+        own = simulate(
+            season,
+            season.played,
+            fit,
+            runs,
+            live=True,
+            live_teams=frozenset({home, away}),
+        )
+        by_game[(home, away)] = own
+        for team in (home, away):
+            parts[team] = (
+                _part(before[team], own[team]),
+                _part(own[team], now[team]),
+                _zero_part(),
+            )
+    effects: dict[int, list[Effect]] = {team: [] for team in games}
+    for first, second in combinations(by_game, 2):
+        both = simulate(
+            season,
+            season.played,
+            fit,
+            runs,
+            live=True,
+            live_teams=frozenset({*first, *second}),
+        )
+        for mine, other in ((first, second), (second, first)):
+            for team in mine:
+                effects[team].append(
+                    _effect(
+                        other[0],
+                        other[1],
+                        scores[other[0]],
+                        scores[other[1]],
+                        _part(by_game[mine][team], both[team]),
+                    )
+                )
+    for team in season.teams:
+        if team in games:
+            continue
+        parts[team] = (
+            _zero_part(),
+            _part(before[team], now[team]),
+            _zero_part(),
+        )
+        effects[team] = [
+            _effect(
+                home,
+                away,
+                scores[home],
+                scores[away],
+                _part(before[team], by_game[(home, away)][team]),
+            )
+            for home, away in by_game
+        ]
+    others = {team: tuple(found) for team, found in effects.items()}
+    return replace(
+        live,
+        rows=tuple(
+            replace(row, parts=parts.get(row.team), others=others.get(row.team))
+            for row in live.rows
+        ),
+    )
 
 
 def rest_key(season: Season) -> tuple[tuple[int, int, int], ...]:
@@ -1479,6 +1656,9 @@ def reusable_weeks(snap: PowerSnapshot | None, season: Season) -> dict[int, Week
         still_latest = week == latest and week == snap.played and latest_same
         if saved_latest and not still_latest:
             continue
+        # Why it moved now splits every column on the table. An older save only has Title and Playoffs.
+        if week == latest and any(row.parts for row in view.rows) and not view.wide_parts:
+            continue
         kept[week] = mark_closed(season, _named(view, season.people))
     return kept
 
@@ -1503,17 +1683,15 @@ def _row_from_json(item: dict[str, Any]) -> Row:
             opponent_score=float(game_raw["opponent_score"]),
             cut=None if cut is None else float(cut),
             expected=float(game_raw["expected"]),
+            live=bool(game_raw.get("live", False)),
         )
     parts_raw = item.get("parts")
     parts: tuple[Part, Part, Part] | None = None
     if isinstance(parts_raw, list):
         if len(parts_raw) != 3:
             raise ValueError("parts")
-        parts = (
-            Part(float(parts_raw[0][0]), float(parts_raw[0][1])),
-            Part(float(parts_raw[1][0]), float(parts_raw[1][1])),
-            Part(float(parts_raw[2][0]), float(parts_raw[2][1])),
-        )
+        loaded = [_part_from_json(list(part)) for part in parts_raw]
+        parts = (loaded[0][0], loaded[1][0], loaded[2][0])
     others_raw = item.get("others")
     others = None
     if isinstance(others_raw, list):
@@ -1525,6 +1703,10 @@ def _row_from_json(item: dict[str, Any]) -> Row:
                 away_score=float(effect["scores"][1]),
                 playoffs=float(effect["playoffs"]),
                 title=float(effect["title"]),
+                bye=float(effect.get("bye", 0)),
+                top_five=float(effect.get("top_five", 0)),
+                points_spot=float(effect.get("points_spot", 0)),
+                sacko=float(effect.get("sacko", 0)),
             )
             for effect in others_raw
         )
@@ -1573,10 +1755,20 @@ def views_from_json(rows: list[dict[str, Any]]) -> dict[int, WeekView]:
         raw_rows = item.get("rows")
         if not isinstance(raw_rows, list):
             raise ValueError("rows")
+        loaded_rows = []
+        wide_parts = True
+        for row in raw_rows:
+            if not isinstance(row, dict):
+                continue
+            loaded_rows.append(_row_from_json(row))
+            parts_raw = row.get("parts")
+            if isinstance(parts_raw, list) and parts_raw and len(parts_raw[0]) < 6:
+                wide_parts = False
         views[week] = WeekView(
             week=week,
             spread=float(item["spread"]),
-            rows=tuple(_row_from_json(row) for row in raw_rows if isinstance(row, dict)),
+            rows=tuple(loaded_rows),
+            wide_parts=wide_parts,
         )
     return views
 
@@ -1680,9 +1872,10 @@ def to_json(views: dict[int, WeekView]) -> list[dict[str, Any]]:
                     "opponent_score": row.game.opponent_score,
                     "cut": row.game.cut,
                     "expected": row.game.expected,
+                    "live": row.game.live,
                 }
             if row.parts:
-                item["parts"] = [[part.playoffs, part.title] for part in row.parts]
+                item["parts"] = [_part_json(part) for part in row.parts]
             if row.others:
                 item["others"] = [
                     {
@@ -1690,6 +1883,10 @@ def to_json(views: dict[int, WeekView]) -> list[dict[str, Any]]:
                         "scores": [effect.home_score, effect.away_score],
                         "playoffs": effect.playoffs,
                         "title": effect.title,
+                        "bye": effect.bye,
+                        "top_five": effect.top_five,
+                        "points_spot": effect.points_spot,
+                        "sacko": effect.sacko,
                     }
                     for effect in row.others
                 ]

@@ -108,6 +108,10 @@ Events, no page reloads. Private league. Phone-first UI.
   only the points still to come vary, so a team projected to lose keeps a chance to win.
   A finished game uses the real score. The record stays the last finished week.
   Live does not print IN. A title or Sacko that cannot happen shows 0%.
+  Tapping a team on Live shows this week's score, opponent, and projection, and
+  Why it moved from the last finished week to Live. Why switches match the columns
+  on the table. Strength stays the last finished week, so that step is 0.0 until
+  the week finishes. Live odds publish first; the split follows.
 - `PICK_TEMPERATURE` is fit on the league's real picks. Refit it when a season's pick
   weeks finish. Season rules stay in `league_rules.py`. Don't put the year list back
   on the power page.

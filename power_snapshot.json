@@ -236,10 +236,12 @@
           "previous_strength": null,
           "rank": 1,
           "sacko": 5.1,
+          "sacko_closed": false,
           "strength": 116.2,
           "team": 5,
           "ties": 0,
           "title": 12.3,
+          "title_closed": false,
           "top_five": 53.9,
           "wins": 0
         },
@@ -257,10 +259,12 @@
           "previous_strength": null,
           "rank": 2,
           "sacko": 6.9,
+          "sacko_closed": false,
           "strength": 116.2,
           "team": 6,
           "ties": 0,
           "title": 9.8,
+          "title_closed": false,
           "top_five": 45.9,
           "wins": 0
         },
@@ -278,10 +282,12 @@
           "previous_strength": null,
           "rank": 3,
           "sacko": 6.6,
+          "sacko_closed": false,
           "strength": 116.2,
           "team": 9,
           "ties": 0,
           "title": 9.5,
+          "title_closed": false,
           "top_five": 46.4,
           "wins": 0
         },
@@ -299,10 +305,12 @@
           "previous_strength": null,
           "rank": 4,
           "sacko": 7.2,
+          "sacko_closed": false,
           "strength": 116.2,
           "team": 1,
           "ties": 0,
           "title": 9.4,
+          "title_closed": false,
           "top_five": 45.3,
           "wins": 0
         },
@@ -320,10 +328,12 @@
           "previous_strength": null,
           "rank": 5,
           "sacko": 8.0,
+          "sacko_closed": false,
           "strength": 116.2,
           "team": 8,
           "ties": 0,
           "title": 8.8,
+          "title_closed": false,
           "top_five": 43.2,
           "wins": 0
         },
@@ -341,10 +351,12 @@
           "previous_strength": null,
           "rank": 6,
           "sacko": 7.6,
+          "sacko_closed": false,
           "strength": 116.2,
           "team": 7,
           "ties": 0,
           "title": 8.4,
+          "title_closed": false,
           "top_five": 42.4,
           "wins": 0
         },
@@ -362,10 +374,12 @@
           "previous_strength": null,
           "rank": 7,
           "sacko": 8.4,
+          "sacko_closed": false,
           "strength": 116.2,
           "team": 4,
           "ties": 0,
           "title": 8.2,
+          "title_closed": false,
           "top_five": 41.4,
           "wins": 0
         },
@@ -383,10 +397,12 @@
           "previous_strength": null,
           "rank": 8,
           "sacko": 9.4,
+          "sacko_closed": false,
           "strength": 116.2,
           "team": 11,
           "ties": 0,
           "title": 7.3,
+          "title_closed": false,
           "top_five": 38.2,
           "wins": 0
         },
@@ -404,10 +420,12 @@
           "previous_strength": null,
           "rank": 9,
           "sacko": 9.5,
+          "sacko_closed": false,
           "strength": 116.2,
           "team": 12,
           "ties": 0,
           "title": 7.2,
+          "title_closed": false,
           "top_five": 38.8,
           "wins": 0
         },
@@ -425,10 +443,12 @@
           "previous_strength": null,
           "rank": 10,
           "sacko": 9.9,
+          "sacko_closed": false,
           "strength": 116.2,
           "team": 2,
           "ties": 0,
           "title": 7.1,
+          "title_closed": false,
           "top_five": 37.6,
           "wins": 0
         },
@@ -446,10 +466,12 @@
           "previous_strength": null,
           "rank": 11,
           "sacko": 9.5,
+          "sacko_closed": false,
           "strength": 116.2,
           "team": 10,
           "ties": 0,
           "title": 6.8,
+          "title_closed": false,
           "top_five": 36.8,
           "wins": 0
         },
@@ -467,10 +489,12 @@
           "previous_strength": null,
           "rank": 12,
           "sacko": 11.9,
+          "sacko_closed": false,
           "strength": 116.2,
           "team": 3,
           "ties": 0,
           "title": 5.1,
+          "title_closed": false,
           "top_five": 30.1,
           "wins": 0
         }
@@ -494,10 +518,12 @@
           "previous_strength": 116.2,
           "rank": 1,
           "sacko": 1.9,
+          "sacko_closed": false,
           "strength": 122.6,
           "team": 6,
           "ties": 0,
           "title": 17.7,
+          "title_closed": false,
           "top_five": 72.7,
           "wins": 2
         },
@@ -515,10 +541,12 @@
           "previous_strength": 116.2,
           "rank": 2,
           "sacko": 2.6,
+          "sacko_closed": false,
           "strength": 122.7,
           "team": 4,
           "ties": 0,
           "title": 15.5,
+          "title_closed": false,
           "top_five": 67.0,
           "wins": 2
         },
@@ -536,10 +564,12 @@
           "previous_strength": 116.2,
           "rank": 3,
           "sacko": 3.3,
+          "sacko_closed": false,
           "strength": 121.7,
           "team": 8,
           "ties": 0,
           "title": 12.9,
+          "title_closed": false,
           "top_five": 63.2,
           "wins": 2
         },
@@ -557,10 +587,12 @@
           "previous_strength": 116.2,
           "rank": 4,
           "sacko": 3.4,
+          "sacko_closed": false,
           "strength": 122.4,
           "team": 2,
           "ties": 0,
           "title": 11.9,
+          "title_closed": false,
           "top_five": 60.3,
           "wins": 2
         },
@@ -578,10 +610,12 @@
           "previous_strength": 116.2,
           "rank": 5,
           "sacko": 4.1,
+          "sacko_closed": false,
           "strength": 122.1,
           "team": 9,
           "ties": 0,
           "title": 11.6,
+          "title_closed": false,
           "top_five": 58.9,
           "wins": 2
         },
@@ -599,10 +633,12 @@
           "previous_strength": 116.2,
           "rank": 6,
           "sacko": 5.2,
+          "sacko_closed": false,
           "strength": 122.4,
           "team": 12,
           "ties": 0,
           "title": 10.4,
+          "title_closed": false,
           "top_five": 53.2,
           "wins": 2
         },
@@ -620,10 +656,12 @@
           "previous_strength": 116.2,
           "rank": 7,
           "sacko": 9.9,
+          "sacko_closed": false,
           "strength": 120.3,
           "team": 7,
           "ties": 0,
           "title": 4.7,
+          "title_closed": false,
           "top_five": 26.9,
           "wins": 0
         },
@@ -641,10 +679,12 @@
           "previous_strength": 116.2,
           "rank": 8,
           "sacko": 11.3,
+          "sacko_closed": false,
           "strength": 121.2,
           "team": 10,
           "ties": 0,
           "title": 4.5,
+          "title_closed": false,
           "top_five": 24.3,
           "wins": 0
         },
@@ -662,10 +702,12 @@
           "previous_strength": 116.2,
           "rank": 9,
           "sacko": 12.2,
+          "sacko_closed": false,
           "strength": 120.4,
           "team": 11,
           "ties": 0,
           "title": 3.6,
+          "title_closed": false,
           "top_five": 22.3,
           "wins": 0
         },
@@ -683,10 +725,12 @@
           "previous_strength": 116.2,
           "rank": 10,
           "sacko": 12.6,
+          "sacko_closed": false,
           "strength": 120.7,
           "team": 5,
           "ties": 0,
           "title": 3.4,
+          "title_closed": false,
           "top_five": 21.1,
           "wins": 0
         },
@@ -704,10 +748,12 @@
           "previous_strength": 116.2,
           "rank": 11,
           "sacko": 16.7,
+          "sacko_closed": false,
           "strength": 119.5,
           "team": 3,
           "ties": 0,
           "title": 2.1,
+          "title_closed": false,
           "top_five": 15.3,
           "wins": 0
         },
@@ -725,10 +771,12 @@
           "previous_strength": 116.2,
           "rank": 12,
           "sacko": 16.9,
+          "sacko_closed": false,
           "strength": 119.6,
           "team": 1,
           "ties": 0,
           "title": 1.9,
+          "title_closed": false,
           "top_five": 14.8,
           "wins": 0
         }
@@ -752,10 +800,12 @@
           "previous_strength": 122.7,
           "rank": 1,
           "sacko": 0.7,
+          "sacko_closed": false,
           "strength": 121.9,
           "team": 4,
           "ties": 0,
           "title": 20.2,
+          "title_closed": false,
           "top_five": 82.6,
           "wins": 4
         },
@@ -773,10 +823,12 @@
           "previous_strength": 122.6,
           "rank": 2,
           "sacko": 1.5,
+          "sacko_closed": false,
           "strength": 119.7,
           "team": 6,
           "ties": 0,
           "title": 16.9,
+          "title_closed": false,
           "top_five": 77.8,
           "wins": 4
         },
@@ -794,10 +846,12 @@
           "previous_strength": 122.4,
           "rank": 3,
           "sacko": 2.0,
+          "sacko_closed": false,
           "strength": 120.1,
           "team": 2,
           "ties": 0,
           "title": 15.5,
+          "title_closed": false,
           "top_five": 74.3,
           "wins": 4
         },
@@ -815,10 +869,12 @@
           "previous_strength": 122.1,
           "rank": 4,
           "sacko": 2.1,
+          "sacko_closed": false,
           "strength": 119.3,
           "team": 9,
           "ties": 0,
           "title": 14.6,
+          "title_closed": false,
           "top_five": 73.5,
           "wins": 4
         },
@@ -836,10 +892,12 @@
           "previous_strength": 121.7,
           "rank": 5,
           "sacko": 5.4,
+          "sacko_closed": false,
           "strength": 118.6,
           "team": 8,
           "ties": 0,
           "title": 7.7,
+          "title_closed": false,
           "top_five": 49.5,
           "wins": 3
         },
@@ -857,10 +915,12 @@
           "previous_strength": 120.7,
           "rank": 6,
           "sacko": 6.3,
+          "sacko_closed": false,
           "strength": 119.4,
           "team": 5,
           "ties": 0,
           "title": 7.2,
+          "title_closed": false,
           "top_five": 38.9,
           "wins": 2
         },
@@ -878,10 +938,12 @@
           "previous_strength": 122.4,
           "rank": 7,
           "sacko": 6.9,
+          "sacko_closed": false,
           "strength": 119.1,
           "team": 12,
           "ties": 0,
           "title": 6.7,
+          "title_closed": false,
           "top_five": 38.0,
           "wins": 2
         },
@@ -899,10 +961,12 @@
           "previous_strength": 120.3,
           "rank": 8,
           "sacko": 7.7,
+          "sacko_closed": false,
           "strength": 119.1,
           "team": 7,
           "ties": 0,
           "title": 5.3,
+          "title_closed": false,
           "top_five": 26.8,
           "wins": 1
         },
@@ -920,10 +984,12 @@
           "previous_strength": 121.2,
           "rank": 9,
           "sacko": 13.5,
+          "sacko_closed": false,
           "strength": 117.5,
           "team": 10,
           "ties": 0,
           "title": 2.3,
+          "title_closed": false,
           "top_five": 13.3,
           "wins": 0
         },
@@ -941,10 +1007,12 @@
           "previous_strength": 120.4,
           "rank": 10,
           "sacko": 14.7,
+          "sacko_closed": false,
           "strength": 116.5,
           "team": 11,
           "ties": 0,
           "title": 1.8,
+          "title_closed": false,
           "top_five": 11.4,
           "wins": 0
         },
@@ -962,10 +1030,12 @@
           "previous_strength": 119.5,
           "rank": 11,
           "sacko": 18.8,
+          "sacko_closed": false,
           "strength": 115.7,
           "team": 3,
           "ties": 0,
           "title": 1.0,
+          "title_closed": false,
           "top_five": 7.5,
           "wins": 0
         },
@@ -983,10 +1053,12 @@
           "previous_strength": 119.6,
           "rank": 12,
           "sacko": 20.5,
+          "sacko_closed": false,
           "strength": 116.2,
           "team": 1,
           "ties": 0,
           "title": 0.8,
+          "title_closed": false,
           "top_five": 6.5,
           "wins": 0
         }
@@ -1010,10 +1082,12 @@
           "previous_strength": 121.9,
           "rank": 1,
           "sacko": 0.1,
+          "sacko_closed": false,
           "strength": 122.6,
           "team": 4,
           "ties": 0,
           "title": 27.6,
+          "title_closed": false,
           "top_five": 95.5,
           "wins": 6
         },
@@ -1031,10 +1105,12 @@
           "previous_strength": 119.7,
           "rank": 2,
           "sacko": 0.3,
+          "sacko_closed": false,
           "strength": 120.5,
           "team": 6,
           "ties": 0,
           "title": 24.3,
+          "title_closed": false,
           "top_five": 92.4,
           "wins": 6
         },
@@ -1052,10 +1128,12 @@
           "previous_strength": 120.1,
           "rank": 3,
           "sacko": 1.5,
+          "sacko_closed": false,
           "strength": 120.0,
           "team": 2,
           "ties": 0,
           "title": 14.6,
+          "title_closed": false,
           "top_five": 73.0,
           "wins": 4
         },
@@ -1073,10 +1151,12 @@
           "previous_strength": 119.1,
           "rank": 4,
           "sacko": 4.1,
+          "sacko_closed": false,
           "strength": 119.5,
           "team": 7,
           "ties": 0,
           "title": 8.5,
+          "title_closed": false,
           "top_five": 48.4,
           "wins": 3
         },
@@ -1094,10 +1174,12 @@
           "previous_strength": 118.6,
           "rank": 5,
           "sacko": 5.8,
+          "sacko_closed": false,
           "strength": 119.1,
           "team": 8,
           "ties": 0,
           "title": 6.4,
+          "title_closed": false,
           "top_five": 47.5,
           "wins": 4
         },
@@ -1115,10 +1197,12 @@
           "previous_strength": 119.1,
           "rank": 6,
           "sacko": 5.9,
+          "sacko_closed": false,
           "strength": 119.7,
           "team": 12,
           "ties": 0,
           "title": 5.9,
+          "title_closed": false,
           "top_five": 46.5,
           "wins": 4
         },
@@ -1136,10 +1220,12 @@
           "previous_strength": 119.3,
           "rank": 7,
           "sacko": 7.9,
+          "sacko_closed": false,
           "strength": 118.0,
           "team": 9,
           "ties": 0,
           "title": 4.4,
+          "title_closed": false,
           "top_five": 39.9,
           "wins": 4
         },
@@ -1157,10 +1243,12 @@
           "previous_strength": 117.5,
           "rank": 8,
           "sacko": 11.2,
+          "sacko_closed": false,
           "strength": 118.0,
           "team": 10,
           "ties": 0,
           "title": 2.9,
+          "title_closed": false,
           "top_five": 15.7,
           "wins": 1
         },
@@ -1178,10 +1266,12 @@
           "previous_strength": 119.4,
           "rank": 9,
           "sacko": 11.0,
+          "sacko_closed": false,
           "strength": 119.2,
           "team": 5,
           "ties": 0,
           "title": 2.7,
+          "title_closed": false,
           "top_five": 17.1,
           "wins": 2
         },
@@ -1199,10 +1289,12 @@
           "previous_strength": 116.5,
           "rank": 10,
           "sacko": 15.3,
+          "sacko_closed": false,
           "strength": 117.1,
           "team": 11,
           "ties": 0,
           "title": 1.3,
+          "title_closed": false,
           "top_five": 10.9,
           "wins": 1
         },
@@ -1220,10 +1312,12 @@
           "previous_strength": 115.7,
           "rank": 11,
           "sacko": 17.5,
+          "sacko_closed": false,
           "strength": 116.1,
           "team": 3,
           "ties": 0,
           "title": 0.8,
+          "title_closed": false,
           "top_five": 7.9,
           "wins": 1
         },
@@ -1241,10 +1335,12 @@
           "previous_strength": 116.2,
           "rank": 12,
           "sacko": 19.2,
+          "sacko_closed": false,
           "strength": 115.4,
           "team": 1,
           "ties": 0,
           "title": 0.7,
+          "title_closed": false,
           "top_five": 5.1,
           "wins": 0
         }
@@ -1268,10 +1364,12 @@
           "previous_strength": 122.6,
           "rank": 1,
           "sacko": 0.1,
+          "sacko_closed": false,
           "strength": 126.2,
           "team": 4,
           "ties": 0,
           "title": 28.4,
+          "title_closed": false,
           "top_five": 97.1,
           "wins": 8
         },
@@ -1289,10 +1387,12 @@
           "previous_strength": 120.5,
           "rank": 2,
           "sacko": 0.4,
+          "sacko_closed": false,
           "strength": 122.7,
           "team": 6,
           "ties": 0,
           "title": 22.6,
+          "title_closed": false,
           "top_five": 94.0,
           "wins": 8
         },
@@ -1310,10 +1410,12 @@
           "previous_strength": 118.0,
           "rank": 3,
           "sacko": 2.6,
+          "sacko_closed": false,
           "strength": 120.2,
           "team": 9,
           "ties": 0,
           "title": 11.6,
+          "title_closed": false,
           "top_five": 71.2,
           "wins": 6
         },
@@ -1331,10 +1433,12 @@
           "previous_strength": 118.0,
           "rank": 4,
           "sacko": 5.0,
+          "sacko_closed": false,
           "strength": 119.9,
           "team": 10,
           "ties": 0,
           "title": 7.9,
+          "title_closed": false,
           "top_five": 40.2,
           "wins": 3
         },
@@ -1352,10 +1456,12 @@
           "previous_strength": 119.5,
           "rank": 5,
           "sacko": 5.4,
+          "sacko_closed": false,
           "strength": 121.2,
           "team": 7,
           "ties": 0,
           "title": 7.6,
+          "title_closed": false,
           "top_five": 36.8,
           "wins": 3
         },
@@ -1373,10 +1479,12 @@
           "previous_strength": 119.7,
           "rank": 6,
           "sacko": 6.1,
+          "sacko_closed": false,
           "strength": 121.5,
           "team": 12,
           "ties": 0,
           "title": 6.0,
+          "title_closed": false,
           "top_five": 38.6,
           "wins": 4
         },
@@ -1394,10 +1502,12 @@
           "previous_strength": 119.1,
           "rank": 7,
           "sacko": 6.3,
+          "sacko_closed": false,
           "strength": 121.2,
           "team": 8,
           "ties": 0,
           "title": 5.9,
+          "title_closed": false,
           "top_five": 52.2,
           "wins": 6
         },
@@ -1415,10 +1525,12 @@
           "previous_strength": 120.0,
           "rank": 8,
           "sacko": 8.2,
+          "sacko_closed": false,
           "strength": 121.1,
           "team": 2,
           "ties": 0,
           "title": 4.5,
+          "title_closed": false,
           "top_five": 32.7,
           "wins": 4
         },
@@ -1436,10 +1548,12 @@
           "previous_strength": 116.1,
           "rank": 9,
           "sacko": 12.6,
+          "sacko_closed": false,
           "strength": 120.1,
           "team": 3,
           "ties": 0,
           "title": 2.7,
+          "title_closed": false,
           "top_five": 17.2,
           "wins": 3
         },
@@ -1457,10 +1571,12 @@
           "previous_strength": 119.2,
           "rank": 10,
           "sacko": 15.1,
+          "sacko_closed": false,
           "strength": 119.8,
           "team": 5,
           "ties": 0,
           "title": 1.7,
+          "title_closed": false,
           "top_five": 11.0,
           "wins": 2
         },
@@ -1478,10 +1594,12 @@
           "previous_strength": 115.4,
           "rank": 11,
           "sacko": 18.4,
+          "sacko_closed": false,
           "strength": 116.3,
           "team": 1,
           "ties": 0,
           "title": 0.7,
+          "title_closed": false,
           "top_five": 4.2,
           "wins": 0
         },
@@ -1499,10 +1617,12 @@
           "previous_strength": 117.1,
           "rank": 12,
           "sacko": 19.7,
+          "sacko_closed": false,
           "strength": 117.7,
           "team": 11,
           "ties": 0,
           "title": 0.6,
+          "title_closed": false,
           "top_five": 5.0,
           "wins": 1
         }
@@ -1526,10 +1646,12 @@
           "previous_strength": 126.2,
           "rank": 1,
           "sacko": 0.1,
+          "sacko_closed": false,
           "strength": 127.8,
           "team": 4,
           "ties": 0,
           "title": 29.8,
+          "title_closed": false,
           "top_five": 96.4,
           "wins": 8
         },
@@ -1547,10 +1669,12 @@
           "previous_strength": 122.7,
           "rank": 2,
           "sacko": 0.3,
+          "sacko_closed": false,
           "strength": 127.3,
           "team": 6,
           "ties": 0,
           "title": 20.3,
+          "title_closed": false,
           "top_five": 95.3,
           "wins": 10
         },
@@ -1568,10 +1692,12 @@
           "previous_strength": 121.1,
           "rank": 3,
           "sacko": 1.0,
+          "sacko_closed": false,
           "strength": 125.0,
           "team": 2,
           "ties": 0,
           "title": 15.6,
+          "title_closed": false,
           "top_five": 74.1,
           "wins": 6
         },
@@ -1589,10 +1715,12 @@
           "previous_strength": 120.2,
           "rank": 4,
           "sacko": 3.5,
+          "sacko_closed": false,
           "strength": 122.3,
           "team": 9,
           "ties": 0,
           "title": 9.5,
+          "title_closed": false,
           "top_five": 71.4,
           "wins": 8
         },
@@ -1610,10 +1738,12 @@
           "previous_strength": 119.9,
           "rank": 5,
           "sacko": 4.2,
+          "sacko_closed": false,
           "strength": 122.8,
           "team": 10,
           "ties": 0,
           "title": 7.7,
+          "title_closed": false,
           "top_five": 46.1,
           "wins": 5
         },
@@ -1631,10 +1761,12 @@
           "previous_strength": 120.1,
           "rank": 6,
           "sacko": 8.0,
+          "sacko_closed": false,
           "strength": 122.2,
           "team": 3,
           "ties": 0,
           "title": 4.2,
+          "title_closed": false,
           "top_five": 32.6,
           "wins": 5
         },
@@ -1652,10 +1784,12 @@
           "previous_strength": 121.2,
           "rank": 7,
           "sacko": 8.0,
+          "sacko_closed": false,
           "strength": 121.4,
           "team": 8,
           "ties": 0,
           "title": 4.1,
+          "title_closed": false,
           "top_five": 40.5,
           "wins": 6
         },
@@ -1673,10 +1807,12 @@
           "previous_strength": 121.5,
           "rank": 8,
           "sacko": 9.3,
+          "sacko_closed": false,
           "strength": 123.2,
           "team": 12,
           "ties": 0,
           "title": 3.8,
+          "title_closed": false,
           "top_five": 18.2,
           "wins": 4
         },
@@ -1694,10 +1830,12 @@
           "previous_strength": 116.3,
           "rank": 9,
           "sacko": 10.3,
+          "sacko_closed": false,
           "strength": 120.1,
           "team": 1,
           "ties": 0,
           "title": 2.5,
+          "title_closed": false,
           "top_five": 12.0,
           "wins": 2
         },
@@ -1715,10 +1853,12 @@
           "previous_strength": 121.2,
           "rank": 10,
           "sacko": 18.8,
+          "sacko_closed": false,
           "strength": 122.6,
           "team": 7,
           "ties": 0,
           "title": 1.1,
+          "title_closed": false,
           "top_five": 6.0,
           "wins": 3
         },
@@ -1736,10 +1876,12 @@
           "previous_strength": 119.8,
           "rank": 11,
           "sacko": 18.1,
+          "sacko_closed": false,
           "strength": 120.5,
           "team": 5,
           "ties": 0,
           "title": 0.8,
+          "title_closed": false,
           "top_five": 4.4,
           "wins": 2
         },
@@ -1757,10 +1899,12 @@
           "previous_strength": 117.7,
           "rank": 12,
           "sacko": 18.6,
+          "sacko_closed": false,
           "strength": 119.4,
           "team": 11,
           "ties": 0,
           "title": 0.7,
+          "title_closed": false,
           "top_five": 2.8,
           "wins": 1
         }
@@ -1784,10 +1928,12 @@
           "previous_strength": 127.3,
           "rank": 1,
           "sacko": 0.1,
+          "sacko_closed": false,
           "strength": 125.6,
           "team": 6,
           "ties": 0,
           "title": 24.9,
+          "title_closed": false,
           "top_five": 97.7,
           "wins": 11
         },
@@ -1805,10 +1951,12 @@
           "previous_strength": 127.8,
           "rank": 2,
           "sacko": 0.3,
+          "sacko_closed": false,
           "strength": 125.8,
           "team": 4,
           "ties": 0,
           "title": 22.1,
+          "title_closed": false,
           "top_five": 86.5,
           "wins": 8
         },
@@ -1826,10 +1974,12 @@
           "previous_strength": 125.0,
           "rank": 3,
           "sacko": 1.3,
+          "sacko_closed": false,
           "strength": 123.6,
           "team": 2,
           "ties": 0,
           "title": 14.1,
+          "title_closed": false,
           "top_five": 75.6,
           "wins": 8
         },
@@ -1847,10 +1997,12 @@
           "previous_strength": 122.8,
           "rank": 4,
           "sacko": 1.9,
+          "sacko_closed": false,
           "strength": 121.0,
           "team": 10,
           "ties": 0,
           "title": 12.9,
+          "title_closed": false,
           "top_five": 59.8,
           "wins": 6
         },
@@ -1868,10 +2020,12 @@
           "previous_strength": 123.2,
           "rank": 5,
           "sacko": 4.3,
+          "sacko_closed": false,
           "strength": 122.0,
           "team": 12,
           "ties": 0,
           "title": 7.6,
+          "title_closed": false,
           "top_five": 40.8,
           "wins": 6
         },
@@ -1889,10 +2043,12 @@
           "previous_strength": 122.3,
           "rank": 6,
           "sacko": 5.9,
+          "sacko_closed": false,
           "strength": 120.4,
           "team": 9,
           "ties": 0,
           "title": 6.4,
+          "title_closed": false,
           "top_five": 60.0,
           "wins": 9
         },
@@ -1910,10 +2066,12 @@
           "previous_strength": 122.2,
           "rank": 7,
           "sacko": 6.6,
+          "sacko_closed": false,
           "strength": 120.6,
           "team": 3,
           "ties": 0,
           "title": 5.0,
+          "title_closed": false,
           "top_five": 34.5,
           "wins": 6
         },
@@ -1931,10 +2089,12 @@
           "previous_strength": 120.1,
           "rank": 8,
           "sacko": 9.3,
+          "sacko_closed": false,
           "strength": 118.7,
           "team": 1,
           "ties": 0,
           "title": 2.6,
+          "title_closed": false,
           "top_five": 15.9,
           "wins": 4
         },
@@ -1952,10 +2112,12 @@
           "previous_strength": 120.5,
           "rank": 9,
           "sacko": 12.1,
+          "sacko_closed": false,
           "strength": 120.8,
           "team": 5,
           "ties": 0,
           "title": 2.1,
+          "title_closed": false,
           "top_five": 8.9,
           "wins": 4
         },
@@ -1973,10 +2135,12 @@
           "previous_strength": 121.4,
           "rank": 10,
           "sacko": 14.8,
+          "sacko_closed": false,
           "strength": 118.2,
           "team": 8,
           "ties": 0,
           "title": 1.4,
+          "title_closed": false,
           "top_five": 16.8,
           "wins": 6
         },
@@ -1994,10 +2158,12 @@
           "previous_strength": 122.6,
           "rank": 11,
           "sacko": 20.5,
+          "sacko_closed": false,
           "strength": 119.1,
           "team": 7,
           "ties": 0,
           "title": 0.5,
+          "title_closed": false,
           "top_five": 2.9,
           "wins": 3
         },
@@ -2015,10 +2181,12 @@
           "previous_strength": 119.4,
           "rank": 12,
           "sacko": 23.0,
+          "sacko_closed": false,
           "strength": 117.4,
           "team": 11,
           "ties": 0,
           "title": 0.3,
+          "title_closed": false,
           "top_five": 0.6,
           "wins": 1
         }
@@ -2042,10 +2210,12 @@
           "previous_strength": 125.8,
           "rank": 1,
           "sacko": 0.0,
+          "sacko_closed": false,
           "strength": 125.0,
           "team": 4,
           "ties": 0,
           "title": 29.3,
+          "title_closed": false,
           "top_five": 95.3,
           "wins": 10
         },
@@ -2063,10 +2233,12 @@
           "previous_strength": 125.6,
           "rank": 2,
           "sacko": 0.5,
+          "sacko_closed": false,
           "strength": 123.0,
           "team": 6,
           "ties": 0,
           "title": 18.2,
+          "title_closed": false,
           "top_five": 91.1,
           "wins": 11
         },
@@ -2084,10 +2256,12 @@
           "previous_strength": 121.0,
           "rank": 3,
           "sacko": 2.3,
+          "sacko_closed": false,
           "strength": 119.7,
           "team": 10,
           "ties": 0,
           "title": 11.2,
+          "title_closed": false,
           "top_five": 60.7,
           "wins": 8
         },
@@ -2105,10 +2279,12 @@
           "previous_strength": 123.6,
           "rank": 4,
           "sacko": 2.8,
+          "sacko_closed": false,
           "strength": 121.3,
           "team": 2,
           "ties": 0,
           "title": 9.4,
+          "title_closed": false,
           "top_five": 52.7,
           "wins": 8
         },
@@ -2126,10 +2302,12 @@
           "previous_strength": 122.0,
           "rank": 5,
           "sacko": 3.2,
+          "sacko_closed": false,
           "strength": 120.3,
           "team": 12,
           "ties": 0,
           "title": 9.2,
+          "title_closed": false,
           "top_five": 46.3,
           "wins": 7
         },
@@ -2147,10 +2325,12 @@
           "previous_strength": 120.4,
           "rank": 6,
           "sacko": 5.0,
+          "sacko_closed": false,
           "strength": 118.6,
           "team": 9,
           "ties": 0,
           "title": 6.9,
+          "title_closed": false,
           "top_five": 56.3,
           "wins": 9
         },
@@ -2168,10 +2348,12 @@
           "previous_strength": 120.6,
           "rank": 7,
           "sacko": 4.7,
+          "sacko_closed": false,
           "strength": 119.6,
           "team": 3,
           "ties": 0,
           "title": 6.6,
+          "title_closed": false,
           "top_five": 48.2,
           "wins": 8
         },
@@ -2189,10 +2371,12 @@
           "previous_strength": 118.7,
           "rank": 8,
           "sacko": 5.0,
+          "sacko_closed": false,
           "strength": 118.6,
           "team": 1,
           "ties": 0,
           "title": 5.8,
+          "title_closed": false,
           "top_five": 28.4,
           "wins": 6
         },
@@ -2210,10 +2394,12 @@
           "previous_strength": 120.8,
           "rank": 9,
           "sacko": 11.3,
+          "sacko_closed": false,
           "strength": 119.3,
           "team": 5,
           "ties": 0,
           "title": 2.0,
+          "title_closed": false,
           "top_five": 8.2,
           "wins": 5
         },
@@ -2231,10 +2417,12 @@
           "previous_strength": 119.1,
           "rank": 10,
           "sacko": 13.0,
+          "sacko_closed": false,
           "strength": 117.8,
           "team": 7,
           "ties": 0,
           "title": 1.2,
+          "title_closed": false,
           "top_five": 7.7,
           "wins": 5
         },
@@ -2252,10 +2440,12 @@
           "previous_strength": 118.2,
           "rank": 11,
           "sacko": 20.8,
+          "sacko_closed": false,
           "strength": 115.9,
           "team": 8,
           "ties": 0,
           "title": 0.3,
+          "title_closed": false,
           "top_five": 5.0,
           "wins": 6
         },
@@ -2273,10 +2463,12 @@
           "previous_strength": 117.4,
           "rank": 12,
           "sacko": 31.3,
+          "sacko_closed": false,
           "strength": 115.5,
           "team": 11,
           "ties": 0,
           "title": 0.0,
+          "title_closed": false,
           "top_five": 0.0,
           "wins": 1
         }
@@ -2300,10 +2492,12 @@
           "previous_strength": 125.0,
           "rank": 1,
           "sacko": 0.0,
+          "sacko_closed": false,
           "strength": 125.8,
           "team": 4,
           "ties": 0,
           "title": 30.3,
+          "title_closed": false,
           "top_five": 98.4,
           "wins": 12
         },
@@ -2321,10 +2515,12 @@
           "previous_strength": 123.0,
           "rank": 2,
           "sacko": 0.9,
+          "sacko_closed": false,
           "strength": 120.9,
           "team": 6,
           "ties": 0,
           "title": 16.6,
+          "title_closed": false,
           "top_five": 85.8,
           "wins": 11
         },
@@ -2342,10 +2538,12 @@
           "previous_strength": 119.7,
           "rank": 3,
           "sacko": 1.0,
+          "sacko_closed": false,
           "strength": 120.3,
           "team": 10,
           "ties": 0,
           "title": 16.5,
+          "title_closed": false,
           "top_five": 81.2,
           "wins": 10
         },
@@ -2363,10 +2561,12 @@
           "previous_strength": 120.3,
           "rank": 4,
           "sacko": 4.6,
+          "sacko_closed": false,
           "strength": 119.3,
           "team": 12,
           "ties": 0,
           "title": 7.5,
+          "title_closed": false,
           "top_five": 49.3,
           "wins": 9
         },
@@ -2384,10 +2584,12 @@
           "previous_strength": 119.6,
           "rank": 5,
           "sacko": 4.5,
+          "sacko_closed": false,
           "strength": 119.3,
           "team": 3,
           "ties": 0,
           "title": 7.2,
+          "title_closed": false,
           "top_five": 51.4,
           "wins": 9
         },
@@ -2405,10 +2607,12 @@
           "previous_strength": 121.3,
           "rank": 6,
           "sacko": 5.1,
+          "sacko_closed": false,
           "strength": 120.2,
           "team": 2,
           "ties": 0,
           "title": 6.1,
+          "title_closed": false,
           "top_five": 32.0,
           "wins": 8
         },
@@ -2426,10 +2630,12 @@
           "previous_strength": 118.6,
           "rank": 7,
           "sacko": 5.8,
+          "sacko_closed": false,
           "strength": 118.0,
           "team": 1,
           "ties": 0,
           "title": 6.1,
+          "title_closed": false,
           "top_five": 37.6,
           "wins": 8
         },
@@ -2447,10 +2653,12 @@
           "previous_strength": 118.6,
           "rank": 8,
           "sacko": 6.8,
+          "sacko_closed": false,
           "strength": 115.7,
           "team": 9,
           "ties": 0,
           "title": 5.3,
+          "title_closed": false,
           "top_five": 44.6,
           "wins": 9
         },
@@ -2468,10 +2676,12 @@
           "previous_strength": 119.3,
           "rank": 9,
           "sacko": 9.1,
+          "sacko_closed": false,
           "strength": 118.5,
           "team": 5,
           "ties": 0,
           "title": 3.5,
+          "title_closed": false,
           "top_five": 11.9,
           "wins": 6
         },
@@ -2489,10 +2699,12 @@
           "previous_strength": 117.8,
           "rank": 10,
           "sacko": 16.6,
+          "sacko_closed": false,
           "strength": 116.0,
           "team": 7,
           "ties": 0,
           "title": 0.6,
+          "title_closed": false,
           "top_five": 5.2,
           "wins": 6
         },
@@ -2510,10 +2722,12 @@
           "previous_strength": 115.9,
           "rank": 11,
           "sacko": 21.2,
+          "sacko_closed": false,
           "strength": 113.9,
           "team": 8,
           "ties": 0,
           "title": 0.2,
+          "title_closed": false,
           "top_five": 2.6,
           "wins": 6
         },
@@ -2531,10 +2745,12 @@
           "previous_strength": 115.5,
           "rank": 12,
           "sacko": 24.5,
+          "sacko_closed": false,
           "strength": 113.9,
           "team": 11,
           "ties": 0,
           "title": 0.1,
+          "title_closed": false,
           "top_five": 0.0,
           "wins": 2
         }
@@ -2558,10 +2774,12 @@
           "previous_strength": 125.8,
           "rank": 1,
           "sacko": 0.0,
+          "sacko_closed": false,
           "strength": 126.2,
           "team": 4,
           "ties": 0,
           "title": 38.4,
+          "title_closed": false,
           "top_five": 99.9,
           "wins": 14
         },
@@ -2579,10 +2797,12 @@
           "previous_strength": 120.3,
           "rank": 2,
           "sacko": 0.4,
+          "sacko_closed": false,
           "strength": 120.3,
           "team": 10,
           "ties": 0,
           "title": 17.8,
+          "title_closed": false,
           "top_five": 90.8,
           "wins": 12
         },
@@ -2600,10 +2820,12 @@
           "previous_strength": 119.3,
           "rank": 3,
           "sacko": 1.1,
+          "sacko_closed": false,
           "strength": 119.9,
           "team": 3,
           "ties": 0,
           "title": 12.6,
+          "title_closed": false,
           "top_five": 81.1,
           "wins": 11
         },
@@ -2621,10 +2843,12 @@
           "previous_strength": 120.9,
           "rank": 4,
           "sacko": 1.8,
+          "sacko_closed": false,
           "strength": 119.6,
           "team": 6,
           "ties": 0,
           "title": 9.9,
+          "title_closed": false,
           "top_five": 73.8,
           "wins": 11
         },
@@ -2642,10 +2866,12 @@
           "previous_strength": 120.2,
           "rank": 5,
           "sacko": 2.8,
+          "sacko_closed": false,
           "strength": 119.8,
           "team": 2,
           "ties": 0,
           "title": 7.9,
+          "title_closed": false,
           "top_five": 40.9,
           "wins": 9
         },
@@ -2663,10 +2889,12 @@
           "previous_strength": 119.3,
           "rank": 6,
           "sacko": 4.6,
+          "sacko_closed": false,
           "strength": 119.2,
           "team": 12,
           "ties": 0,
           "title": 6.0,
+          "title_closed": false,
           "top_five": 49.8,
           "wins": 10
         },
@@ -2684,10 +2912,12 @@
           "previous_strength": 118.0,
           "rank": 7,
           "sacko": 8.0,
+          "sacko_closed": false,
           "strength": 117.9,
           "team": 1,
           "ties": 0,
           "title": 2.9,
+          "title_closed": false,
           "top_five": 26.2,
           "wins": 9
         },
@@ -2705,10 +2935,12 @@
           "previous_strength": 115.7,
           "rank": 8,
           "sacko": 10.3,
+          "sacko_closed": false,
           "strength": 114.6,
           "team": 9,
           "ties": 0,
           "title": 1.9,
+          "title_closed": false,
           "top_five": 23.8,
           "wins": 9
         },
@@ -2726,10 +2958,12 @@
           "previous_strength": 118.5,
           "rank": 9,
           "sacko": 12.4,
+          "sacko_closed": false,
           "strength": 117.7,
           "team": 5,
           "ties": 0,
           "title": 1.7,
+          "title_closed": false,
           "top_five": 3.2,
           "wins": 6
         },
@@ -2747,10 +2981,12 @@
           "previous_strength": 113.9,
           "rank": 10,
           "sacko": 14.7,
+          "sacko_closed": false,
           "strength": 114.0,
           "team": 8,
           "ties": 0,
           "title": 0.7,
+          "title_closed": false,
           "top_five": 9.4,
           "wins": 8
         },
@@ -2768,10 +3004,12 @@
           "previous_strength": 116.0,
           "rank": 11,
           "sacko": 20.8,
+          "sacko_closed": false,
           "strength": 114.9,
           "team": 7,
           "ties": 0,
           "title": 0.1,
+          "title_closed": false,
           "top_five": 1.1,
           "wins": 6
         },
@@ -2789,10 +3027,12 @@
           "previous_strength": 113.9,
           "rank": 12,
           "sacko": 23.2,
+          "sacko_closed": false,
           "strength": 113.4,
           "team": 11,
           "ties": 0,
           "title": 0.0,
+          "title_closed": false,
           "top_five": 0.0,
           "wins": 3
         }
@@ -2816,10 +3056,12 @@
           "previous_strength": 126.2,
           "rank": 1,
           "sacko": 0.0,
+          "sacko_closed": false,
           "strength": 127.5,
           "team": 4,
           "ties": 0,
           "title": 43.0,
+          "title_closed": false,
           "top_five": 100.0,
           "wins": 16
         },
@@ -2837,10 +3079,12 @@
           "previous_strength": 119.8,
           "rank": 2,
           "sacko": 0.5,
+          "sacko_closed": false,
           "strength": 121.4,
           "team": 2,
           "ties": 0,
           "title": 13.1,
+          "title_closed": false,
           "top_five": 73.5,
           "wins": 11
         },
@@ -2858,10 +3102,12 @@
           "previous_strength": 120.3,
           "rank": 3,
           "sacko": 1.6,
+          "sacko_closed": false,
           "strength": 120.1,
           "team": 10,
           "ties": 0,
           "title": 9.8,
+          "title_closed": false,
           "top_five": 74.5,
           "wins": 12
         },
@@ -2879,10 +3125,12 @@
           "previous_strength": 119.9,
           "rank": 4,
           "sacko": 1.4,
+          "sacko_closed": false,
           "strength": 120.2,
           "team": 3,
           "ties": 0,
           "title": 9.6,
+          "title_closed": false,
           "top_five": 76.3,
           "wins": 12
         },
@@ -2900,10 +3148,12 @@
           "previous_strength": 119.2,
           "rank": 5,
           "sacko": 1.7,
+          "sacko_closed": false,
           "strength": 119.6,
           "team": 12,
           "ties": 0,
           "title": 9.5,
+          "title_closed": false,
           "top_five": 76.8,
           "wins": 12
         },
@@ -2921,10 +3171,12 @@
           "previous_strength": 119.6,
           "rank": 6,
           "sacko": 2.5,
+          "sacko_closed": false,
           "strength": 119.3,
           "team": 6,
           "ties": 0,
           "title": 8.4,
+          "title_closed": false,
           "top_five": 61.2,
           "wins": 11
         },
@@ -2942,10 +3194,12 @@
           "previous_strength": 117.9,
           "rank": 7,
           "sacko": 8.1,
+          "sacko_closed": false,
           "strength": 118.2,
           "team": 1,
           "ties": 0,
           "title": 2.6,
+          "title_closed": false,
           "top_five": 13.7,
           "wins": 9
         },
@@ -2963,10 +3217,12 @@
           "previous_strength": 117.7,
           "rank": 8,
           "sacko": 9.6,
+          "sacko_closed": false,
           "strength": 117.8,
           "team": 5,
           "ties": 0,
           "title": 2.5,
+          "title_closed": false,
           "top_five": 1.0,
           "wins": 6
         },
@@ -2984,10 +3240,12 @@
           "previous_strength": 114.6,
           "rank": 9,
           "sacko": 10.7,
+          "sacko_closed": false,
           "strength": 114.7,
           "team": 9,
           "ties": 0,
           "title": 1.1,
+          "title_closed": false,
           "top_five": 12.3,
           "wins": 9
         },
@@ -3005,10 +3263,12 @@
           "previous_strength": 114.0,
           "rank": 10,
           "sacko": 17.5,
+          "sacko_closed": false,
           "strength": 114.6,
           "team": 8,
           "ties": 0,
           "title": 0.5,
+          "title_closed": false,
           "top_five": 9.9,
           "wins": 10
         },
@@ -3026,10 +3286,12 @@
           "previous_strength": 114.9,
           "rank": 11,
           "sacko": 18.5,
+          "sacko_closed": false,
           "strength": 115.1,
           "team": 7,
           "ties": 0,
           "title": 0.1,
+          "title_closed": false,
           "top_five": 0.9,
           "wins": 7
         },
@@ -3047,10 +3309,12 @@
           "previous_strength": 113.4,
           "rank": 12,
           "sacko": 27.9,
+          "sacko_closed": false,
           "strength": 114.7,
           "team": 11,
           "ties": 0,
           "title": 0.0,
+          "title_closed": false,
           "top_five": 0.0,
           "wins": 5
         }
@@ -3074,10 +3338,12 @@
           "previous_strength": 127.5,
           "rank": 1,
           "sacko": 0.0,
+          "sacko_closed": false,
           "strength": 127.4,
           "team": 4,
           "ties": 0,
           "title": 32.8,
+          "title_closed": false,
           "top_five": 100.0,
           "wins": 18
         },
@@ -3095,10 +3361,12 @@
           "previous_strength": 120.2,
           "rank": 2,
           "sacko": 0.2,
+          "sacko_closed": false,
           "strength": 120.2,
           "team": 3,
           "ties": 0,
           "title": 15.1,
+          "title_closed": false,
           "top_five": 91.3,
           "wins": 14
         },
@@ -3116,10 +3384,12 @@
           "previous_strength": 119.3,
           "rank": 3,
           "sacko": 0.3,
+          "sacko_closed": false,
           "strength": 119.9,
           "team": 6,
           "ties": 0,
           "title": 15.0,
+          "title_closed": false,
           "top_five": 85.0,
           "wins": 13
         },
@@ -3137,10 +3407,12 @@
           "previous_strength": 120.1,
           "rank": 4,
           "sacko": 0.6,
+          "sacko_closed": false,
           "strength": 118.9,
           "team": 10,
           "ties": 0,
           "title": 12.9,
+          "title_closed": false,
           "top_five": 67.6,
           "wins": 12
         },
@@ -3158,10 +3430,12 @@
           "previous_strength": 121.4,
           "rank": 5,
           "sacko": 0.4,
+          "sacko_closed": false,
           "strength": 120.5,
           "team": 2,
           "ties": 0,
           "title": 11.1,
+          "title_closed": false,
           "top_five": 77.8,
           "wins": 13
         },
@@ -3179,10 +3453,12 @@
           "previous_strength": 119.6,
           "rank": 6,
           "sacko": 1.5,
+          "sacko_closed": false,
           "strength": 118.5,
           "team": 12,
           "ties": 0,
           "title": 9.6,
+          "title_closed": false,
           "top_five": 70.3,
           "wins": 13
         },
@@ -3200,10 +3476,12 @@
           "previous_strength": 117.8,
           "rank": 7,
           "sacko": 8.3,
+          "sacko_closed": false,
           "strength": 117.6,
           "team": 5,
           "ties": 0,
           "title": 2.4,
+          "title_closed": false,
           "top_five": 0.6,
           "wins": 8
         },
@@ -3221,10 +3499,12 @@
           "previous_strength": 118.2,
           "rank": 8,
           "sacko": 11.8,
+          "sacko_closed": false,
           "strength": 117.0,
           "team": 1,
           "ties": 0,
           "title": 0.8,
+          "title_closed": false,
           "top_five": 1.7,
           "wins": 9
         },
@@ -3242,10 +3522,12 @@
           "previous_strength": 114.7,
           "rank": 9,
           "sacko": 10.1,
+          "sacko_closed": false,
           "strength": 113.9,
           "team": 9,
           "ties": 0,
           "title": 0.3,
+          "title_closed": false,
           "top_five": 5.1,
           "wins": 10
         },
@@ -3263,10 +3545,12 @@
           "previous_strength": 114.6,
           "rank": 10,
           "sacko": 25.0,
+          "sacko_closed": false,
           "strength": 113.3,
           "team": 8,
           "ties": 0,
           "title": 0.0,
+          "title_closed": false,
           "top_five": 0.6,
           "wins": 10
         },
@@ -3284,10 +3568,12 @@
           "previous_strength": 115.1,
           "rank": 11,
           "sacko": 19.2,
+          "sacko_closed": false,
           "strength": 113.6,
           "team": 7,
           "ties": 0,
           "title": 0.0,
+          "title_closed": false,
           "top_five": 0.0,
           "wins": 7
         },
@@ -3305,10 +3591,12 @@
           "previous_strength": 114.7,
           "rank": 12,
           "sacko": 22.5,
+          "sacko_closed": false,
           "strength": 113.0,
           "team": 11,
           "ties": 0,
           "title": 0.0,
+          "title_closed": false,
           "top_five": 0.0,
           "wins": 5
         }
@@ -3332,10 +3620,12 @@
           "previous_strength": 127.4,
           "rank": 1,
           "sacko": 0.0,
+          "sacko_closed": true,
           "strength": 128.8,
           "team": 4,
           "ties": 0,
           "title": 40.0,
+          "title_closed": false,
           "top_five": 100.0,
           "wins": 20
         },
@@ -3353,10 +3643,12 @@
           "previous_strength": 120.2,
           "rank": 2,
           "sacko": 0.0,
+          "sacko_closed": false,
           "strength": 121.4,
           "team": 3,
           "ties": 0,
           "title": 15.9,
+          "title_closed": false,
           "top_five": 99.9,
           "wins": 16
         },
@@ -3374,10 +3666,12 @@
           "previous_strength": 119.9,
           "rank": 3,
           "sacko": 0.1,
+          "sacko_closed": false,
           "strength": 120.7,
           "team": 6,
           "ties": 0,
           "title": 15.0,
+          "title_closed": false,
           "top_five": 98.2,
           "wins": 15
         },
@@ -3395,10 +3689,12 @@
           "previous_strength": 118.9,
           "rank": 4,
           "sacko": 1.2,
+          "sacko_closed": false,
           "strength": 118.8,
           "team": 10,
           "ties": 0,
           "title": 10.7,
+          "title_closed": false,
           "top_five": 56.9,
           "wins": 12
         },
@@ -3416,10 +3712,12 @@
           "previous_strength": 120.5,
           "rank": 5,
           "sacko": 0.6,
+          "sacko_closed": false,
           "strength": 120.6,
           "team": 2,
           "ties": 0,
           "title": 8.9,
+          "title_closed": false,
           "top_five": 71.0,
           "wins": 13
         },
@@ -3437,10 +3735,12 @@
           "previous_strength": 118.5,
           "rank": 6,
           "sacko": 4.0,
+          "sacko_closed": false,
           "strength": 118.1,
           "team": 12,
           "ties": 0,
           "title": 4.8,
+          "title_closed": false,
           "top_five": 54.0,
           "wins": 13
         },
@@ -3458,10 +3758,12 @@
           "previous_strength": 117.6,
           "rank": 7,
           "sacko": 6.8,
+          "sacko_closed": false,
           "strength": 118.5,
           "team": 5,
           "ties": 0,
           "title": 3.5,
+          "title_closed": false,
           "top_five": 3.9,
           "wins": 10
         },
@@ -3479,10 +3781,12 @@
           "previous_strength": 113.9,
           "rank": 8,
           "sacko": 11.7,
+          "sacko_closed": false,
           "strength": 114.6,
           "team": 9,
           "ties": 0,
           "title": 0.9,
+          "title_closed": false,
           "top_five": 15.6,
           "wins": 12
         },
@@ -3500,10 +3804,12 @@
           "previous_strength": 117.0,
           "rank": 9,
           "sacko": 14.6,
+          "sacko_closed": false,
           "strength": 116.9,
           "team": 1,
           "ties": 0,
           "title": 0.4,
+          "title_closed": false,
           "top_five": 0.0,
           "wins": 9
         },
@@ -3521,10 +3827,12 @@
           "previous_strength": 113.3,
           "rank": 10,
           "sacko": 17.4,
+          "sacko_closed": false,
           "strength": 113.3,
           "team": 8,
           "ties": 0,
           "title": 0.0,
+          "title_closed": false,
           "top_five": 0.4,
           "wins": 10
         },
@@ -3542,10 +3850,12 @@
           "previous_strength": 113.0,
           "rank": 11,
           "sacko": 19.0,
+          "sacko_closed": false,
           "strength": 114.2,
           "team": 11,
           "ties": 0,
           "title": 0.0,
+          "title_closed": false,
           "top_five": 0.0,
           "wins": 7
         },
@@ -3563,10 +3873,12 @@
           "previous_strength": 113.6,
           "rank": 12,
           "sacko": 24.7,
+          "sacko_closed": false,
           "strength": 113.8,
           "team": 7,
           "ties": 0,
           "title": 0.0,
+          "title_closed": false,
           "top_five": 0.0,
           "wins": 7
         }
@@ -3590,10 +3902,12 @@
           "previous_strength": 128.8,
           "rank": 1,
           "sacko": 0.0,
+          "sacko_closed": true,
           "strength": 127.9,
           "team": 4,
           "ties": 0,
           "title": 40.0,
+          "title_closed": false,
           "top_five": 100.0,
           "wins": 22
         },
@@ -3611,10 +3925,12 @@
           "previous_strength": 121.4,
           "rank": 2,
           "sacko": 0.0,
+          "sacko_closed": true,
           "strength": 119.9,
           "team": 3,
           "ties": 0,
           "title": 20.4,
+          "title_closed": false,
           "top_five": 100.0,
           "wins": 16
         },
@@ -3632,10 +3948,12 @@
           "previous_strength": 120.6,
           "rank": 3,
           "sacko": 0.0,
+          "sacko_closed": false,
           "strength": 119.7,
           "team": 2,
           "ties": 0,
           "title": 15.8,
+          "title_closed": false,
           "top_five": 100.0,
           "wins": 15
         },
@@ -3653,10 +3971,12 @@
           "previous_strength": 120.7,
           "rank": 4,
           "sacko": 0.0,
+          "sacko_closed": false,
           "strength": 119.7,
           "team": 6,
           "ties": 0,
           "title": 9.6,
+          "title_closed": false,
           "top_five": 100.0,
           "wins": 15
         },
@@ -3674,10 +3994,12 @@
           "previous_strength": 118.8,
           "rank": 5,
           "sacko": 1.2,
+          "sacko_closed": false,
           "strength": 117.7,
           "team": 10,
           "ties": 0,
           "title": 7.9,
+          "title_closed": false,
           "top_five": 0.0,
           "wins": 12
         },
@@ -3695,10 +4017,12 @@
           "previous_strength": 118.1,
           "rank": 6,
           "sacko": 0.0,
+          "sacko_closed": false,
           "strength": 117.8,
           "team": 12,
           "ties": 0,
           "title": 3.3,
+          "title_closed": false,
           "top_five": 99.9,
           "wins": 15
         },
@@ -3716,10 +4040,12 @@
           "previous_strength": 118.5,
           "rank": 7,
           "sacko": 3.4,
+          "sacko_closed": false,
           "strength": 116.8,
           "team": 5,
           "ties": 0,
           "title": 3.0,
+          "title_closed": false,
           "top_five": 0.0,
           "wins": 10
         },
@@ -3737,10 +4063,12 @@
           "previous_strength": 114.6,
           "rank": 8,
           "sacko": 6.1,
+          "sacko_closed": false,
           "strength": 113.8,
           "team": 9,
           "ties": 0,
           "title": 0.0,
+          "title_closed": false,
           "top_five": 0.1,
           "wins": 13
         },
@@ -3758,10 +4086,12 @@
           "previous_strength": 116.9,
           "rank": 9,
           "sacko": 31.3,
+          "sacko_closed": false,
           "strength": 115.1,
           "team": 1,
           "ties": 0,
           "title": 0.0,
+          "title_closed": false,
           "top_five": 0.0,
           "wins": 9
         },
@@ -3779,10 +4109,12 @@
           "previous_strength": 114.2,
           "rank": 10,
           "sacko": 21.8,
+          "sacko_closed": false,
           "strength": 114.2,
           "team": 11,
           "ties": 0,
           "title": 0.0,
+          "title_closed": false,
           "top_five": 0.0,
           "wins": 9
         },
@@ -3800,10 +4132,12 @@
           "previous_strength": 113.8,
           "rank": 11,
           "sacko": 24.1,
+          "sacko_closed": false,
           "strength": 113.7,
           "team": 7,
           "ties": 0,
           "title": 0.0,
+          "title_closed": false,
           "top_five": 0.0,
           "wins": 8
         },
@@ -3821,10 +4155,12 @@
           "previous_strength": 113.3,
           "rank": 12,
           "sacko": 12.1,
+          "sacko_closed": false,
           "strength": 113.6,
           "team": 8,
           "ties": 0,
           "title": 0.0,
+          "title_closed": false,
           "top_five": 0.0,
           "wins": 12
         }
@@ -3848,10 +4184,12 @@
           "previous_strength": 127.9,
           "rank": 1,
           "sacko": 0.0,
+          "sacko_closed": true,
           "strength": 128.4,
           "team": 4,
           "ties": 0,
           "title": 34.8,
+          "title_closed": false,
           "top_five": 100.0,
           "wins": 24
         },
@@ -3869,10 +4207,12 @@
           "previous_strength": 119.9,
           "rank": 2,
           "sacko": 0.0,
+          "sacko_closed": true,
           "strength": 120.7,
           "team": 3,
           "ties": 0,
           "title": 24.0,
+          "title_closed": false,
           "top_five": 100.0,
           "wins": 17
         },
@@ -3890,10 +4230,12 @@
           "previous_strength": 119.7,
           "rank": 3,
           "sacko": 0.0,
+          "sacko_closed": true,
           "strength": 120.5,
           "team": 2,
           "ties": 0,
           "title": 11.8,
+          "title_closed": false,
           "top_five": 100.0,
           "wins": 17
         },
@@ -3911,10 +4253,12 @@
           "previous_strength": 119.7,
           "rank": 4,
           "sacko": 0.0,
+          "sacko_closed": true,
           "strength": 119.4,
           "team": 6,
           "ties": 0,
           "title": 10.9,
+          "title_closed": false,
           "top_five": 100.0,
           "wins": 16
         },
@@ -3932,10 +4276,12 @@
           "previous_strength": 117.7,
           "rank": 5,
           "sacko": 0.0,
+          "sacko_closed": true,
           "strength": 118.9,
           "team": 10,
           "ties": 0,
           "title": 9.3,
+          "title_closed": false,
           "top_five": 0.0,
           "wins": 14
         },
@@ -3953,10 +4299,12 @@
           "previous_strength": 117.8,
           "rank": 6,
           "sacko": 0.0,
+          "sacko_closed": true,
           "strength": 117.5,
           "team": 12,
           "ties": 0,
           "title": 9.1,
+          "title_closed": false,
           "top_five": 100.0,
           "wins": 15
         },
@@ -3974,10 +4322,12 @@
           "previous_strength": 115.1,
           "rank": 7,
           "sacko": 15.6,
+          "sacko_closed": false,
           "strength": 114.7,
           "team": 1,
           "ties": 0,
           "title": 0.0,
+          "title_closed": true,
           "top_five": 0.0,
           "wins": 9
         },
@@ -3995,10 +4345,12 @@
           "previous_strength": 116.8,
           "rank": 8,
           "sacko": 13.8,
+          "sacko_closed": false,
           "strength": 116.2,
           "team": 5,
           "ties": 0,
           "title": 0.0,
+          "title_closed": true,
           "top_five": 0.0,
           "wins": 10
         },
@@ -4016,10 +4368,12 @@
           "previous_strength": 113.7,
           "rank": 9,
           "sacko": 26.3,
+          "sacko_closed": false,
           "strength": 113.6,
           "team": 7,
           "ties": 0,
           "title": 0.0,
+          "title_closed": true,
           "top_five": 0.0,
           "wins": 9
         },
@@ -4037,10 +4391,12 @@
           "previous_strength": 113.6,
           "rank": 10,
           "sacko": 12.8,
+          "sacko_closed": false,
           "strength": 114.1,
           "team": 8,
           "ties": 0,
           "title": 0.0,
+          "title_closed": true,
           "top_five": 0.0,
           "wins": 14
         },
@@ -4058,10 +4414,12 @@
           "previous_strength": 113.8,
           "rank": 11,
           "sacko": 12.2,
+          "sacko_closed": false,
           "strength": 114.4,
           "team": 9,
           "ties": 0,
           "title": 0.0,
+          "title_closed": true,
           "top_five": 0.0,
           "wins": 14
         },
@@ -4079,10 +4437,12 @@
           "previous_strength": 114.2,
           "rank": 12,
           "sacko": 19.3,
+          "sacko_closed": false,
           "strength": 113.6,
           "team": 11,
           "ties": 0,
           "title": 0.0,
+          "title_closed": true,
           "top_five": 0.0,
           "wins": 9
         }
@@ -4099,7 +4459,10 @@
           "move": 0,
           "others": [
             {
+              "bye": 0.0,
               "playoffs": 0.0,
+              "points_spot": 0.0,
+              "sacko": 0.0,
               "scores": [
                 106.42,
                 127.1
@@ -4108,10 +4471,14 @@
                 1,
                 5
               ],
-              "title": 0.0
+              "title": 0.0,
+              "top_five": 0.0
             },
             {
+              "bye": 0.0,
               "playoffs": 0.0,
+              "points_spot": 0.0,
+              "sacko": 0.0,
               "scores": [
                 114.6,
                 103.46
@@ -4120,10 +4487,14 @@
                 2,
                 10
               ],
-              "title": -0.5
+              "title": -0.5,
+              "top_five": 0.0
             },
             {
+              "bye": 0.0,
               "playoffs": 0.0,
+              "points_spot": 0.0,
+              "sacko": 0.0,
               "scores": [
                 154.6,
                 87.18
@@ -4132,10 +4503,14 @@
                 6,
                 12
               ],
-              "title": -0.6
+              "title": -0.6,
+              "top_five": 0.0
             },
             {
+              "bye": 0.0,
               "playoffs": 0.0,
+              "points_spot": 0.0,
+              "sacko": 0.0,
               "scores": [
                 136.04,
                 106.88
@@ -4144,10 +4519,14 @@
                 7,
                 9
               ],
-              "title": 0.0
+              "title": 0.0,
+              "top_five": 0.0
             },
             {
+              "bye": 0.0,
               "playoffs": 0.0,
+              "points_spot": 0.0,
+              "sacko": 0.0,
               "scores": [
                 113.98,
                 91.14
@@ -4156,21 +4535,34 @@
                 8,
                 11
               ],
-              "title": 0.0
+              "title": 0.0,
+              "top_five": 0.0
             }
           ],
           "parts": [
             [
               0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
               0.0
             ],
             [
               0.0,
-              -0.6
+              -0.6,
+              0.0,
+              0.0,
+              0.0,
+              0.0
             ],
             [
               0.0,
-              -0.7
+              -0.7,
+              0.0,
+              0.0,
+              0.0,
+              0.0
             ]
           ],
           "person": "Yoni",
@@ -4182,10 +4574,12 @@
           "previous_strength": 128.4,
           "rank": 1,
           "sacko": 0.0,
+          "sacko_closed": true,
           "strength": 127.3,
           "team": 4,
           "ties": 0,
           "title": 33.5,
+          "title_closed": false,
           "top_five": 100.0,
           "wins": 24
         },
@@ -4195,6 +4589,7 @@
           "game": {
             "cut": null,
             "expected": 120.5,
+            "live": false,
             "opponent": 10,
             "opponent_score": 103.46,
             "score": 114.6
@@ -4203,7 +4598,10 @@
           "move": 1,
           "others": [
             {
+              "bye": 0.0,
               "playoffs": 0.0,
+              "points_spot": 0.0,
+              "sacko": 0.0,
               "scores": [
                 106.42,
                 127.1
@@ -4212,10 +4610,14 @@
                 1,
                 5
               ],
-              "title": 0.0
+              "title": 0.0,
+              "top_five": 0.0
             },
             {
+              "bye": 0.0,
               "playoffs": 0.0,
+              "points_spot": 0.0,
+              "sacko": 0.0,
               "scores": [
                 154.6,
                 87.18
@@ -4224,10 +4626,14 @@
                 6,
                 12
               ],
-              "title": -0.3
+              "title": -0.3,
+              "top_five": 0.0
             },
             {
+              "bye": 0.0,
               "playoffs": 0.0,
+              "points_spot": 0.0,
+              "sacko": 0.0,
               "scores": [
                 136.04,
                 106.88
@@ -4236,10 +4642,14 @@
                 7,
                 9
               ],
-              "title": 0.0
+              "title": 0.0,
+              "top_five": 0.0
             },
             {
+              "bye": 0.0,
               "playoffs": 0.0,
+              "points_spot": 0.0,
+              "sacko": 0.0,
               "scores": [
                 113.98,
                 91.14
@@ -4248,21 +4658,34 @@
                 8,
                 11
               ],
-              "title": 0.0
+              "title": 0.0,
+              "top_five": 0.0
             }
           ],
           "parts": [
             [
               0.0,
-              11.3
+              11.3,
+              0.0,
+              0.0,
+              0.0,
+              0.0
             ],
             [
               0.0,
-              -0.3
+              -0.3,
+              0.0,
+              0.0,
+              0.0,
+              0.0
             ],
             [
               0.0,
-              1.3
+              1.3,
+              0.0,
+              0.0,
+              0.0,
+              0.0
             ]
           ],
           "person": "Noam",
@@ -4274,10 +4697,12 @@
           "previous_strength": 120.5,
           "rank": 2,
           "sacko": 0.0,
+          "sacko_closed": true,
           "strength": 119.8,
           "team": 2,
           "ties": 0,
           "title": 24.2,
+          "title_closed": false,
           "top_five": 100.0,
           "wins": 17
         },
@@ -4287,6 +4712,7 @@
           "game": {
             "cut": null,
             "expected": 119.4,
+            "live": false,
             "opponent": 12,
             "opponent_score": 87.18,
             "score": 154.6
@@ -4295,7 +4721,10 @@
           "move": 1,
           "others": [
             {
+              "bye": 0.0,
               "playoffs": 0.0,
+              "points_spot": 0.0,
+              "sacko": 0.0,
               "scores": [
                 106.42,
                 127.1
@@ -4304,10 +4733,14 @@
                 1,
                 5
               ],
-              "title": 0.0
+              "title": 0.0,
+              "top_five": 0.0
             },
             {
+              "bye": 0.0,
               "playoffs": 0.0,
+              "points_spot": 0.0,
+              "sacko": 0.0,
               "scores": [
                 114.6,
                 103.46
@@ -4316,10 +4749,14 @@
                 2,
                 10
               ],
-              "title": -1.0
+              "title": -1.0,
+              "top_five": 0.0
             },
             {
+              "bye": 0.0,
               "playoffs": 0.0,
+              "points_spot": 0.0,
+              "sacko": 0.0,
               "scores": [
                 136.04,
                 106.88
@@ -4328,10 +4765,14 @@
                 7,
                 9
               ],
-              "title": 0.0
+              "title": 0.0,
+              "top_five": 0.0
             },
             {
+              "bye": 0.0,
               "playoffs": 0.0,
+              "points_spot": 0.0,
+              "sacko": 0.0,
               "scores": [
                 113.98,
                 91.14
@@ -4340,21 +4781,34 @@
                 8,
                 11
               ],
-              "title": 0.0
+              "title": 0.0,
+              "top_five": 0.0
             }
           ],
           "parts": [
             [
               0.0,
-              10.2
+              10.2,
+              0.0,
+              0.0,
+              0.0,
+              0.0
             ],
             [
               0.0,
-              -1.0
+              -1.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
             ],
             [
               0.0,
-              1.9
+              1.9,
+              0.0,
+              0.0,
+              0.0,
+              0.0
             ]
           ],
           "person": "Noach",
@@ -4366,10 +4820,12 @@
           "previous_strength": 119.4,
           "rank": 3,
           "sacko": 0.0,
+          "sacko_closed": true,
           "strength": 119.9,
           "team": 6,
           "ties": 0,
           "title": 22.0,
+          "title_closed": false,
           "top_five": 100.0,
           "wins": 16
         },
@@ -4380,7 +4836,10 @@
           "move": -2,
           "others": [
             {
+              "bye": 0.0,
               "playoffs": 0.0,
+              "points_spot": 0.0,
+              "sacko": 0.0,
               "scores": [
                 106.42,
                 127.1
@@ -4389,10 +4848,14 @@
                 1,
                 5
               ],
-              "title": 0.0
+              "title": 0.0,
+              "top_five": 0.0
             },
             {
+              "bye": 0.0,
               "playoffs": 0.0,
+              "points_spot": 0.0,
+              "sacko": 0.0,
               "scores": [
                 114.6,
                 103.46
@@ -4401,10 +4864,14 @@
                 2,
                 10
               ],
-              "title": -0.7
+              "title": -0.7,
+              "top_five": 0.0
             },
             {
+              "bye": 0.0,
               "playoffs": 0.0,
+              "points_spot": 0.0,
+              "sacko": 0.0,
               "scores": [
                 154.6,
                 87.18
@@ -4413,10 +4880,14 @@
                 6,
                 12
               ],
-              "title": -0.5
+              "title": -0.5,
+              "top_five": 0.0
             },
             {
+              "bye": 0.0,
               "playoffs": 0.0,
+              "points_spot": 0.0,
+              "sacko": 0.0,
               "scores": [
                 136.04,
                 106.88
@@ -4425,10 +4896,14 @@
                 7,
                 9
               ],
-              "title": 0.0
+              "title": 0.0,
+              "top_five": 0.0
             },
             {
+              "bye": 0.0,
               "playoffs": 0.0,
+              "points_spot": 0.0,
+              "sacko": 0.0,
               "scores": [
                 113.98,
                 91.14
@@ -4437,21 +4912,34 @@
                 8,
                 11
               ],
-              "title": 0.0
+              "title": 0.0,
+              "top_five": 0.0
             }
           ],
           "parts": [
             [
               0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
               0.0
             ],
             [
               0.0,
-              -1.1
+              -1.1,
+              0.0,
+              0.0,
+              0.0,
+              0.0
             ],
             [
               0.0,
-              -2.5
+              -2.5,
+              0.0,
+              0.0,
+              0.0,
+              0.0
             ]
           ],
           "person": "Joe",
@@ -4463,10 +4951,12 @@
           "previous_strength": 120.7,
           "rank": 4,
           "sacko": 0.0,
+          "sacko_closed": true,
           "strength": 117.2,
           "team": 3,
           "ties": 0,
           "title": 20.4,
+          "title_closed": false,
           "top_five": 100.0,
           "wins": 17
         },
@@ -4476,6 +4966,7 @@
           "game": {
             "cut": null,
             "expected": 118.9,
+            "live": false,
             "opponent": 2,
             "opponent_score": 114.6,
             "score": 103.46
@@ -4484,7 +4975,10 @@
           "move": 0,
           "others": [
             {
+              "bye": 0.0,
               "playoffs": 0.0,
+              "points_spot": 0.0,
+              "sacko": 0.0,
               "scores": [
                 106.42,
                 127.1
@@ -4493,10 +4987,14 @@
                 1,
                 5
               ],
-              "title": 0.0
+              "title": 0.0,
+              "top_five": 0.0
             },
             {
+              "bye": 0.0,
               "playoffs": 0.0,
+              "points_spot": 0.0,
+              "sacko": 0.0,
               "scores": [
                 154.6,
                 87.18
@@ -4505,10 +5003,14 @@
                 6,
                 12
               ],
-              "title": 0.0
+              "title": 0.0,
+              "top_five": 0.0
             },
             {
+              "bye": 0.0,
               "playoffs": 0.0,
+              "points_spot": 0.0,
+              "sacko": 0.0,
               "scores": [
                 136.04,
                 106.88
@@ -4517,10 +5019,14 @@
                 7,
                 9
               ],
-              "title": 0.0
+              "title": 0.0,
+              "top_five": 0.0
             },
             {
+              "bye": 0.0,
               "playoffs": 0.0,
+              "points_spot": 0.0,
+              "sacko": 0.0,
               "scores": [
                 113.98,
                 91.14
@@ -4529,19 +5035,32 @@
                 8,
                 11
               ],
-              "title": 0.0
+              "title": 0.0,
+              "top_five": 0.0
             }
           ],
           "parts": [
             [
               0.0,
-              -9.3
-            ],
-            [
+              -9.3,
+              0.0,
+              0.0,
               0.0,
               0.0
             ],
             [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
               0.0,
               0.0
             ]
@@ -4555,10 +5074,12 @@
           "previous_strength": 118.9,
           "rank": 5,
           "sacko": 0.0,
+          "sacko_closed": true,
           "strength": 118.0,
           "team": 10,
           "ties": 0,
           "title": 0.0,
+          "title_closed": true,
           "top_five": 0.0,
           "wins": 14
         },
@@ -4568,6 +5089,7 @@
           "game": {
             "cut": null,
             "expected": 117.5,
+            "live": false,
             "opponent": 6,
             "opponent_score": 154.6,
             "score": 87.18
@@ -4576,7 +5098,10 @@
           "move": 0,
           "others": [
             {
+              "bye": 0.0,
               "playoffs": 0.0,
+              "points_spot": 0.0,
+              "sacko": 0.0,
               "scores": [
                 106.42,
                 127.1
@@ -4585,10 +5110,14 @@
                 1,
                 5
               ],
-              "title": 0.0
+              "title": 0.0,
+              "top_five": 0.0
             },
             {
+              "bye": 0.0,
               "playoffs": 0.0,
+              "points_spot": 0.0,
+              "sacko": 0.0,
               "scores": [
                 114.6,
                 103.46
@@ -4597,10 +5126,14 @@
                 2,
                 10
               ],
-              "title": 0.0
+              "title": 0.0,
+              "top_five": 0.0
             },
             {
+              "bye": 0.0,
               "playoffs": 0.0,
+              "points_spot": 0.0,
+              "sacko": 0.0,
               "scores": [
                 136.04,
                 106.88
@@ -4609,10 +5142,14 @@
                 7,
                 9
               ],
-              "title": 0.0
+              "title": 0.0,
+              "top_five": 0.0
             },
             {
+              "bye": 0.0,
               "playoffs": 0.0,
+              "points_spot": 0.0,
+              "sacko": 0.0,
               "scores": [
                 113.98,
                 91.14
@@ -4621,19 +5158,32 @@
                 8,
                 11
               ],
-              "title": 0.0
+              "title": 0.0,
+              "top_five": 0.0
             }
           ],
           "parts": [
             [
               0.0,
-              -9.1
-            ],
-            [
+              -9.1,
+              0.0,
+              0.0,
               0.0,
               0.0
             ],
             [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
               0.0,
               0.0
             ]
@@ -4647,10 +5197,12 @@
           "previous_strength": 117.5,
           "rank": 6,
           "sacko": 0.0,
+          "sacko_closed": true,
           "strength": 116.2,
           "team": 12,
           "ties": 0,
           "title": 0.0,
+          "title_closed": true,
           "top_five": 100.0,
           "wins": 15
         },
@@ -4660,6 +5212,7 @@
           "game": {
             "cut": null,
             "expected": 114.7,
+            "live": false,
             "opponent": 5,
             "opponent_score": 127.1,
             "score": 106.42
@@ -4668,7 +5221,10 @@
           "move": 0,
           "others": [
             {
+              "bye": 0.0,
               "playoffs": 0.0,
+              "points_spot": 0.0,
+              "sacko": 0.0,
               "scores": [
                 114.6,
                 103.46
@@ -4677,10 +5233,14 @@
                 2,
                 10
               ],
-              "title": 0.0
+              "title": 0.0,
+              "top_five": 0.0
             },
             {
+              "bye": 0.0,
               "playoffs": 0.0,
+              "points_spot": 0.0,
+              "sacko": 0.0,
               "scores": [
                 154.6,
                 87.18
@@ -4689,10 +5249,14 @@
                 6,
                 12
               ],
-              "title": 0.0
+              "title": 0.0,
+              "top_five": 0.0
             },
             {
+              "bye": 0.0,
               "playoffs": 0.0,
+              "points_spot": 0.0,
+              "sacko": 6.9,
               "scores": [
                 136.04,
                 106.88
@@ -4701,10 +5265,14 @@
                 7,
                 9
               ],
-              "title": 0.0
+              "title": 0.0,
+              "top_five": 0.0
             },
             {
+              "bye": 0.0,
               "playoffs": 0.0,
+              "points_spot": 0.0,
+              "sacko": -5.5,
               "scores": [
                 113.98,
                 91.14
@@ -4713,21 +5281,34 @@
                 8,
                 11
               ],
-              "title": 0.0
+              "title": 0.0,
+              "top_five": 0.0
             }
           ],
           "parts": [
             [
               0.0,
-              0.0
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              14.3
             ],
             [
               0.0,
-              0.0
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              -5.3
             ],
             [
               0.0,
-              0.0
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              -0.2
             ]
           ],
           "person": "Eli",
@@ -4739,10 +5320,12 @@
           "previous_strength": 114.7,
           "rank": 7,
           "sacko": 24.4,
+          "sacko_closed": false,
           "strength": 114.0,
           "team": 1,
           "ties": 0,
           "title": 0.0,
+          "title_closed": true,
           "top_five": 0.0,
           "wins": 9
         },
@@ -4752,6 +5335,7 @@
           "game": {
             "cut": null,
             "expected": 116.2,
+            "live": false,
             "opponent": 1,
             "opponent_score": 106.42,
             "score": 127.1
@@ -4760,7 +5344,10 @@
           "move": 0,
           "others": [
             {
+              "bye": 0.0,
               "playoffs": 0.0,
+              "points_spot": 0.0,
+              "sacko": 0.0,
               "scores": [
                 114.6,
                 103.46
@@ -4769,10 +5356,14 @@
                 2,
                 10
               ],
-              "title": 0.0
+              "title": 0.0,
+              "top_five": 0.0
             },
             {
+              "bye": 0.0,
               "playoffs": 0.0,
+              "points_spot": 0.0,
+              "sacko": 0.0,
               "scores": [
                 154.6,
                 87.18
@@ -4781,10 +5372,14 @@
                 6,
                 12
               ],
-              "title": 0.0
+              "title": 0.0,
+              "top_five": 0.0
             },
             {
+              "bye": 0.0,
               "playoffs": 0.0,
+              "points_spot": 0.0,
+              "sacko": 0.0,
               "scores": [
                 136.04,
                 106.88
@@ -4793,10 +5388,14 @@
                 7,
                 9
               ],
-              "title": 0.0
+              "title": 0.0,
+              "top_five": 0.0
             },
             {
+              "bye": 0.0,
               "playoffs": 0.0,
+              "points_spot": 0.0,
+              "sacko": 0.0,
               "scores": [
                 113.98,
                 91.14
@@ -4805,19 +5404,32 @@
                 8,
                 11
               ],
-              "title": 0.0
+              "title": 0.0,
+              "top_five": 0.0
             }
           ],
           "parts": [
             [
               0.0,
-              0.0
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              -13.8
             ],
             [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
               0.0,
               0.0
             ],
             [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
               0.0,
               0.0
             ]
@@ -4831,10 +5443,12 @@
           "previous_strength": 116.2,
           "rank": 8,
           "sacko": 0.0,
+          "sacko_closed": true,
           "strength": 116.0,
           "team": 5,
           "ties": 0,
           "title": 0.0,
+          "title_closed": true,
           "top_five": 0.0,
           "wins": 10
         },
@@ -4844,6 +5458,7 @@
           "game": {
             "cut": null,
             "expected": 113.6,
+            "live": false,
             "opponent": 9,
             "opponent_score": 106.88,
             "score": 136.04
@@ -4852,7 +5467,10 @@
           "move": 0,
           "others": [
             {
+              "bye": 0.0,
               "playoffs": 0.0,
+              "points_spot": 0.0,
+              "sacko": 0.0,
               "scores": [
                 106.42,
                 127.1
@@ -4861,10 +5479,14 @@
                 1,
                 5
               ],
-              "title": 0.0
+              "title": 0.0,
+              "top_five": 0.0
             },
             {
+              "bye": 0.0,
               "playoffs": 0.0,
+              "points_spot": 0.0,
+              "sacko": 0.0,
               "scores": [
                 114.6,
                 103.46
@@ -4873,10 +5495,14 @@
                 2,
                 10
               ],
-              "title": 0.0
+              "title": 0.0,
+              "top_five": 0.0
             },
             {
+              "bye": 0.0,
               "playoffs": 0.0,
+              "points_spot": 0.0,
+              "sacko": 0.0,
               "scores": [
                 154.6,
                 87.18
@@ -4885,10 +5511,14 @@
                 6,
                 12
               ],
-              "title": 0.0
+              "title": 0.0,
+              "top_five": 0.0
             },
             {
+              "bye": 0.0,
               "playoffs": 0.0,
+              "points_spot": 0.0,
+              "sacko": 0.0,
               "scores": [
                 113.98,
                 91.14
@@ -4897,19 +5527,32 @@
                 8,
                 11
               ],
-              "title": 0.0
+              "title": 0.0,
+              "top_five": 0.0
             }
           ],
           "parts": [
             [
               0.0,
-              0.0
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              -26.3
             ],
             [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
               0.0,
               0.0
             ],
             [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
               0.0,
               0.0
             ]
@@ -4923,10 +5566,12 @@
           "previous_strength": 113.6,
           "rank": 9,
           "sacko": 0.0,
+          "sacko_closed": true,
           "strength": 113.7,
           "team": 7,
           "ties": 0,
           "title": 0.0,
+          "title_closed": true,
           "top_five": 0.0,
           "wins": 9
         },
@@ -4936,6 +5581,7 @@
           "game": {
             "cut": null,
             "expected": 114.1,
+            "live": false,
             "opponent": 11,
             "opponent_score": 91.14,
             "score": 113.98
@@ -4944,7 +5590,10 @@
           "move": 0,
           "others": [
             {
+              "bye": 0.0,
               "playoffs": 0.0,
+              "points_spot": 0.0,
+              "sacko": 0.0,
               "scores": [
                 106.42,
                 127.1
@@ -4953,10 +5602,14 @@
                 1,
                 5
               ],
-              "title": 0.0
+              "title": 0.0,
+              "top_five": 0.0
             },
             {
+              "bye": 0.0,
               "playoffs": 0.0,
+              "points_spot": 0.0,
+              "sacko": 0.0,
               "scores": [
                 114.6,
                 103.46
@@ -4965,10 +5618,14 @@
                 2,
                 10
               ],
-              "title": 0.0
+              "title": 0.0,
+              "top_five": 0.0
             },
             {
+              "bye": 0.0,
               "playoffs": 0.0,
+              "points_spot": 0.0,
+              "sacko": 0.0,
               "scores": [
                 154.6,
                 87.18
@@ -4977,10 +5634,14 @@
                 6,
                 12
               ],
-              "title": 0.0
+              "title": 0.0,
+              "top_five": 0.0
             },
             {
+              "bye": 0.0,
               "playoffs": 0.0,
+              "points_spot": 0.0,
+              "sacko": 0.0,
               "scores": [
                 136.04,
                 106.88
@@ -4989,19 +5650,32 @@
                 7,
                 9
               ],
-              "title": 0.0
+              "title": 0.0,
+              "top_five": 0.0
             }
           ],
           "parts": [
             [
               0.0,
-              0.0
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              -12.8
             ],
             [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
               0.0,
               0.0
             ],
             [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
               0.0,
               0.0
             ]
@@ -5015,10 +5689,12 @@
           "previous_strength": 114.1,
           "rank": 10,
           "sacko": 0.0,
+          "sacko_closed": true,
           "strength": 113.6,
           "team": 8,
           "ties": 0,
           "title": 0.0,
+          "title_closed": true,
           "top_five": 0.0,
           "wins": 14
         },
@@ -5028,6 +5704,7 @@
           "game": {
             "cut": null,
             "expected": 114.4,
+            "live": false,
             "opponent": 7,
             "opponent_score": 136.04,
             "score": 106.88
@@ -5036,7 +5713,10 @@
           "move": 0,
           "others": [
             {
+              "bye": 0.0,
               "playoffs": 0.0,
+              "points_spot": 0.0,
+              "sacko": -0.5,
               "scores": [
                 106.42,
                 127.1
@@ -5045,10 +5725,14 @@
                 1,
                 5
               ],
-              "title": 0.0
+              "title": 0.0,
+              "top_five": 0.0
             },
             {
+              "bye": 0.0,
               "playoffs": 0.0,
+              "points_spot": 0.0,
+              "sacko": 0.0,
               "scores": [
                 114.6,
                 103.46
@@ -5057,10 +5741,14 @@
                 2,
                 10
               ],
-              "title": 0.0
+              "title": 0.0,
+              "top_five": 0.0
             },
             {
+              "bye": 0.0,
               "playoffs": 0.0,
+              "points_spot": 0.0,
+              "sacko": 0.0,
               "scores": [
                 154.6,
                 87.18
@@ -5069,10 +5757,14 @@
                 6,
                 12
               ],
-              "title": 0.0
+              "title": 0.0,
+              "top_five": 0.0
             },
             {
+              "bye": 0.0,
               "playoffs": 0.0,
+              "points_spot": 0.0,
+              "sacko": -0.2,
               "scores": [
                 113.98,
                 91.14
@@ -5081,21 +5773,34 @@
                 8,
                 11
               ],
-              "title": 0.0
+              "title": 0.0,
+              "top_five": 0.0
             }
           ],
           "parts": [
             [
               0.0,
-              0.0
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              13.1
             ],
             [
               0.0,
-              0.0
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              -0.7
             ],
             [
               0.0,
-              0.0
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              -0.1
             ]
           ],
           "person": "Harry",
@@ -5107,10 +5812,12 @@
           "previous_strength": 114.4,
           "rank": 11,
           "sacko": 24.4,
+          "sacko_closed": false,
           "strength": 113.7,
           "team": 9,
           "ties": 0,
           "title": 0.0,
+          "title_closed": true,
           "top_five": 0.0,
           "wins": 14
         },
@@ -5120,6 +5827,7 @@
           "game": {
             "cut": null,
             "expected": 113.6,
+            "live": false,
             "opponent": 8,
             "opponent_score": 113.98,
             "score": 91.14
@@ -5128,7 +5836,10 @@
           "move": 0,
           "others": [
             {
+              "bye": 0.0,
               "playoffs": 0.0,
+              "points_spot": 0.0,
+              "sacko": 0.0,
               "scores": [
                 106.42,
                 127.1
@@ -5137,10 +5848,14 @@
                 1,
                 5
               ],
-              "title": 0.0
+              "title": 0.0,
+              "top_five": 0.0
             },
             {
+              "bye": 0.0,
               "playoffs": 0.0,
+              "points_spot": 0.0,
+              "sacko": 0.0,
               "scores": [
                 114.6,
                 103.46
@@ -5149,10 +5864,14 @@
                 2,
                 10
               ],
-              "title": 0.0
+              "title": 0.0,
+              "top_five": 0.0
             },
             {
+              "bye": 0.0,
               "playoffs": 0.0,
+              "points_spot": 0.0,
+              "sacko": 0.0,
               "scores": [
                 154.6,
                 87.18
@@ -5161,10 +5880,14 @@
                 6,
                 12
               ],
-              "title": 0.0
+              "title": 0.0,
+              "top_five": 0.0
             },
             {
+              "bye": 0.0,
               "playoffs": 0.0,
+              "points_spot": 0.0,
+              "sacko": 13.3,
               "scores": [
                 136.04,
                 106.88
@@ -5173,21 +5896,34 @@
                 7,
                 9
               ],
-              "title": 0.0
+              "title": 0.0,
+              "top_five": 0.0
             }
           ],
           "parts": [
             [
               0.0,
-              0.0
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              18.6
             ],
             [
               0.0,
-              0.0
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              13.0
             ],
             [
               0.0,
-              0.0
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.3
             ]
           ],
           "person": "Josh",
@@ -5199,10 +5935,12 @@
           "previous_strength": 113.6,
           "rank": 12,
           "sacko": 51.2,
+          "sacko_closed": false,
           "strength": 112.5,
           "team": 11,
           "ties": 0,
           "title": 0.0,
+          "title_closed": true,
           "top_five": 0.0,
           "wins": 9
         }

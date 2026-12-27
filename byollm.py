@@ -806,7 +806,7 @@ SECTIONS: tuple[Section, ...] = (
         "losing the six-team losers' bracket. On the latest week, others is each other game's "
         "effect on that team after his own game; the other results interact, so they need not "
         "add up exactly to the everyone-else part. Live uses the standings fetch and updates "
-        "with those scores.",
+        "with those scores. A Live row can include the game so far and the same Why split.",
         _power,
         _team_power,
     ),

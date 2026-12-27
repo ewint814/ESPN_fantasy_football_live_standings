@@ -188,7 +188,9 @@ a,
 
 html .theme-toggle { border-color: #444; }
 html .pick-row select,
-html .week-pick select {
+html .week-pick select,
+html .picker select,
+html input[type="search"] {
     background: #1c1c1c;
     color: #f2f2f2;
     border-color: #444;

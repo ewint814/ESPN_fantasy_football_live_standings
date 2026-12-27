@@ -33,6 +33,7 @@ from itertools import combinations
 from typing import Any
 
 from clinch import REALISTIC_SWING, SOLVE_SECONDS, Race, can_make, can_miss
+from constants import NON_STARTER_SLOTS
 from league_rules import Rules, rules_for
 from pick_odds import PICK_WEEKS, pick_order
 
@@ -99,6 +100,11 @@ class Season:
     rest: dict[int, dict[int, float]] = field(default_factory=dict)
     # ESPN playoff matchups, first playoff week first. A bye is left out.
     playoff_games: tuple[tuple[tuple[int, int], ...], ...] = ()
+    # Week in progress: points already scored, points still expected, and teams whose
+    # starters are all finished.
+    live_score: dict[int, float] = field(default_factory=dict)
+    live_left: dict[int, float] = field(default_factory=dict)
+    live_done: frozenset[int] = frozenset()
 
     @property
     def teams(self) -> tuple[int, ...]:
@@ -196,6 +202,9 @@ class Row:
     bye_settled: str | None = None
     # Every simulation made the playoffs, and a miss needs more than a 165-point week.
     playoffs_full: bool = False
+    # Title or Sacko cannot happen from the games already finished.
+    title_closed: bool = False
+    sacko_closed: bool = False
 
 
 @dataclass(frozen=True)
@@ -418,12 +427,15 @@ def simulate(
     fixed: dict[int, float] | None = None,
     known_through: int | None = None,
     chosen: dict[int, tuple[tuple[int, int], ...]] | None = None,
+    live: bool = False,
 ) -> dict[int, Odds]:
     """Play the rest of the regular season and the playoffs ``runs`` times.
 
     ``fixed`` sets some teams' scores for week ``upto + 1``. Pick weeks after
     ``known_through`` (default ``upto``) are simulated instead of using ESPN's matchups;
     ``chosen`` sets some of an open pick week's matchups, and the rest are still picked.
+    ``live`` draws the week in progress around the live projection, with points already
+    scored left locked, so the favorite keeps a chance to lose.
     """
     rules = rules_for(season.year)
     teams = list(season.teams)
@@ -480,10 +492,14 @@ def simulate(
             time.sleep(0)
         wins = base_wins[:]
         points = base_points[:]
+        drawn = _draw_live(season, fit, gauss) if live else None
         for step in plan:
             scores = [gauss(value, spread) for value in step.mean]
             for position, score in step.pinned.items():
                 scores[position] = score
+            if drawn is not None and step.week == upto + 1:
+                for position, team in enumerate(teams):
+                    scores[position] = drawn[team]
             matchups = (
                 _picks(step.week, teams, wins, points, step.weights, step.preset, rng.random)
                 if step.weights
@@ -514,16 +530,17 @@ def simulate(
                     points_spot[team] += 1
         # Regular-season weeks keep the old playoff draws. After that, a finished
         # playoff game stays as it was played, and only the games still left are drawn.
-        lock = upto > season.regular_weeks or (upto == season.regular_weeks and bool(fixed))
+        locked_scores: dict[int, float] | None = drawn if drawn is not None else fixed
+        lock = upto > season.regular_weeks or (upto == season.regular_weeks and bool(locked_scores))
         if lock:
-            titles[_title_left(rules, seeds, season, upto, teams, fixed, game)] += 1
+            titles[_title_left(rules, seeds, season, upto, teams, locked_scores, game)] += 1
         else:
             titles[_bracket(rules, seeds, game)] += 1
         if sacko_six:
             seeded = set(seeds)
             rest = [team for team in order if team not in seeded]
             if lock:
-                sackos[_sacko_left(rest, season, upto, teams, fixed, losers_game)] += 1
+                sackos[_sacko_left(rest, season, upto, teams, locked_scores, losers_game)] += 1
             else:
                 sackos[_sacko(rest, losers_game)] += 1
     return {
@@ -924,7 +941,7 @@ def build(
             time.sleep(0)
     if publish:
         publish(dict(views))
-    return views
+    return {week: mark_closed(season, view) for week, view in views.items()}
 
 
 def league_average(record: Any) -> float:
@@ -967,6 +984,9 @@ def season_from_league(
     played = min(finished, last)
     projected: dict[int, dict[int, float]] = {}
     score_rows: list[dict[int, float]] = []
+    live_score: dict[int, float] = {}
+    live_left: dict[int, float] = {}
+    live_done: frozenset[int] = frozenset()
     for week in range(1, min(played + 1, last) + 1):
         week_scores = (
             {int(team.team_id): float(team.scores[week - 1] or 0) for team in teams}
@@ -992,6 +1012,8 @@ def season_from_league(
                     week_scores[team_id] = totals[team_id]
             score_rows.append(week_scores)
         projected[week] = week_projection
+        if started and week == played + 1:
+            live_score, live_left, live_done = _live_week(boxes(week))
     scores = tuple(score_rows)
     return Season(
         year=int(league.year),
@@ -1009,6 +1031,9 @@ def season_from_league(
             and schedule[week - 1] != tuple(sorted(pairs))
         ),
         playoff_games=tuple(playoff_games),
+        live_score=live_score,
+        live_left=live_left,
+        live_done=live_done,
     )
 
 
@@ -1027,8 +1052,215 @@ def load_placeholders(
     }
 
 
+def _side_live(box: Any, side: str) -> tuple[int, float, float, bool] | None:
+    """One team's id, points scored, points still expected, and whether that side is done."""
+    team = getattr(box, f"{side}_team", None)
+    if not team:
+        return None
+    team_id = int(team.team_id)
+    score = float(getattr(box, f"{side}_score", 0) or 0)
+    projected = float(getattr(box, f"{side}_projected", 0) or 0)
+    lineup = list(getattr(box, f"{side}_lineup", None) or [])
+    starters = [
+        player for player in lineup if getattr(player, "slot_position", "") not in NON_STARTER_SLOTS
+    ]
+    done = bool(starters) and all(
+        getattr(player, "on_bye_week", False)
+        or int(getattr(player, "game_played", 100) or 0) >= 100
+        for player in starters
+    )
+    left = 0.0 if done else max(0.0, projected - score)
+    return team_id, score, left, done
+
+
+def _live_week(boxes: list[Any]) -> tuple[dict[int, float], dict[int, float], frozenset[int]]:
+    """Current points, remaining projection, and finished teams for the week in progress."""
+    scores: dict[int, float] = {}
+    left: dict[int, float] = {}
+    done: set[int] = set()
+    for box in boxes:
+        for side in ("home", "away"):
+            found = _side_live(box, side)
+            if found is None:
+                continue
+            team_id, score, remaining, finished = found
+            scores[team_id] = score
+            left[team_id] = remaining
+            if finished:
+                done.add(team_id)
+    return scores, left, frozenset(done)
+
+
+def _draw_live(
+    season: Season, fit: Model, gauss: Callable[[float, float], float]
+) -> dict[int, float]:
+    """One draw of the week in progress. Scored points stay. The rest varies."""
+    week = season.played + 1
+    projections = dict(season.projected.get(week) or {})
+    scale = float(season.league_average) or DEFAULT_LEAGUE_AVERAGE
+    drawn: dict[int, float] = {}
+    for team in season.teams:
+        locked = float(season.live_score.get(team, 0.0))
+        if team in season.live_done:
+            drawn[team] = locked
+            continue
+        if team in season.live_left:
+            left = float(season.live_left[team])
+        else:
+            projected = float(projections.get(team, fit.strength[team]))
+            left = max(0.0, projected - locked)
+        if left <= 0:
+            drawn[team] = (
+                locked
+                if team in season.live_score
+                else float(projections.get(team, fit.strength[team]))
+            )
+            continue
+        share = min(1.0, left / scale)
+        extra = max(0.0, gauss(left, fit.spread * math.sqrt(share)))
+        drawn[team] = locked + extra
+    return drawn
+
+
+def _known_score(season: Season, week: int, team: int, live: bool) -> float | None:
+    """A finished score, or a live score whose starters are all done."""
+    if week <= season.played and week - 1 < len(season.scores) and team in season.scores[week - 1]:
+        return float(season.scores[week - 1][team])
+    if live and week == season.played + 1 and team in season.live_done:
+        return float(season.live_score.get(team, 0.0))
+    return None
+
+
+def _seed_groups(season: Season) -> tuple[list[int], list[int]]:
+    """Playoff seeds and the rest, best first, from the regular-season table."""
+    rules = rules_for(season.year)
+    table = records(season, rules, min(season.played, season.regular_weeks))
+    order = sorted(
+        season.teams,
+        key=lambda team: (-table[team].standing_wins, -table[team].points_for, team),
+    )
+    if rules.points_seed and rules.playoff_teams == 6:
+        seeds = order[:5] + [max(order[5:], key=lambda team: table[team].points_for)]
+    else:
+        seeds = order[: rules.playoff_teams]
+    rest = [team for team in order if team not in set(seeds)]
+    return seeds, rest
+
+
+def _winners_of(season: Season, week: int, first: int, second: int, live: bool) -> tuple[int, ...]:
+    """Who can still win this game. A finished game has one winner."""
+    one = _known_score(season, week, first, live)
+    two = _known_score(season, week, second, live)
+    if one is not None and two is not None and one != two:
+        return (first if one > two else second,)
+    return (first, second)
+
+
+def _title_open(season: Season, live: bool) -> set[int]:
+    """Teams that can still win the title from the games already finished."""
+    rules = rules_for(season.year)
+    seeds, _rest = _seed_groups(season)
+    start = season.regular_weeks
+
+    def possible(first: tuple[int, ...], second: tuple[int, ...], week: int) -> set[int]:
+        found: set[int] = set()
+        for left in first:
+            for right in second:
+                found.update(_winners_of(season, week, left, right, live))
+        return found
+
+    if len(seeds) == 4:
+        high = possible((seeds[0],), (seeds[3],), start + 1)
+        low = possible((seeds[1],), (seeds[2],), start + 1)
+        return possible(tuple(high), tuple(low), start + 2)
+    low = possible((seeds[2],), (seeds[5],), start + 1)
+    high = possible((seeds[3],), (seeds[4],), start + 1)
+    champs: set[int] = set()
+    for low_winner in low:
+        for high_winner in high:
+            if rules.reseeds:
+                worst, other = sorted((low_winner, high_winner), key=seeds.index, reverse=True)
+            else:
+                worst, other = high_winner, low_winner
+            one = possible((seeds[0],), (worst,), start + 2)
+            two = possible((seeds[1],), (other,), start + 2)
+            champs |= possible(tuple(one), tuple(two), start + 3)
+    return champs
+
+
+def _sacko_open(season: Season, live: bool) -> set[int]:
+    """Teams that can still finish as the Sacko from the games already finished."""
+    _seeds, rest = _seed_groups(season)
+    if len(rest) != 6:
+        return set()
+    start = season.regular_weeks
+    opening = ((rest[0], rest[5]), (rest[1], rest[4]), (rest[2], rest[3]))
+    lost_sets = [_winners_of(season, start + 1, high, low, live) for high, low in opening]
+    # _winners_of returns who can win. The loser is the other side.
+    loser_options: list[set[int]] = []
+    for (high, low), winners in zip(opening, lost_sets, strict=True):
+        losers = set()
+        if high in winners:
+            losers.add(low)
+        if low in winners:
+            losers.add(high)
+        loser_options.append(losers)
+    open_teams: set[int] = set()
+    for first in loser_options[0]:
+        for second in loser_options[1]:
+            for third in loser_options[2]:
+                lost = [first, second, third]
+                if len(set(lost)) != 3:
+                    continue
+                waits = max(lost, key=rest.index)
+                others = [team for team in lost if team != waits]
+                for winner in _winners_of(season, start + 2, others[0], others[1], live):
+                    dropped = others[1] if winner == others[0] else others[0]
+                    for finalist in _winners_of(season, start + 3, waits, dropped, live):
+                        open_teams.add(dropped if finalist == waits else waits)
+    return open_teams
+
+
+def mark_closed(season: Season, view: WeekView, *, live: bool = False) -> WeekView:
+    """Mark a title or Sacko that the finished games have already ruled out."""
+    if view.week < season.regular_weeks or season.played < season.regular_weeks:
+        rows = []
+        for row in view.rows:
+            title_closed = row.playoffs_settled == "out"
+            sacko_closed = row.playoffs_settled == "in" or row.bye_settled == "in"
+            rows.append(replace(row, title_closed=title_closed, sacko_closed=sacko_closed))
+        marked = tuple(rows)
+        if marked == view.rows:
+            return view
+        return replace(view, rows=marked)
+    known = (
+        season
+        if live
+        else replace(
+            season,
+            scores=season.scores[: view.week],
+            live_score={},
+            live_left={},
+            live_done=frozenset(),
+        )
+    )
+    title_open = _title_open(known, live)
+    sacko_open = _sacko_open(known, live)
+    marked = tuple(
+        replace(
+            row,
+            title_closed=row.team not in title_open,
+            sacko_closed=bool(sacko_open) and row.team not in sacko_open,
+        )
+        for row in view.rows
+    )
+    if marked == view.rows:
+        return view
+    return replace(view, rows=marked)
+
+
 def live_view(season: Season, finished: WeekView, runs: int = SIMULATIONS) -> WeekView | None:
-    """Odds if the week in progress ends at ESPN's live projections.
+    """Odds for the week in progress, using each unfinished game's chance to win.
 
     The record stays the last finished week. Projected points are not added to it.
     """
@@ -1040,10 +1272,7 @@ def live_view(season: Season, finished: WeekView, runs: int = SIMULATIONS) -> We
     if not playing or any(team not in projections for team in playing):
         return None
     fit = model(season, season.played)
-    # A bye team may have no ESPN projection. Its score does not decide a game.
-    for team in season.teams:
-        projections.setdefault(team, fit.strength[team])
-    odds = simulate(season, season.played, fit, runs, fixed=projections)
+    odds = simulate(season, season.played, fit, runs, live=True)
     order = _order(odds)
     previous = [row.team for row in finished.rows]
     record = records(season, rules_for(season.year), season.played)
@@ -1061,7 +1290,26 @@ def live_view(season: Season, finished: WeekView, runs: int = SIMULATIONS) -> We
                 previous_strength=round(fit.strength[team], 1),
             )
         )
-    return WeekView(week=week, spread=round(fit.spread, 1), rows=tuple(rows))
+    view = WeekView(week=week, spread=round(fit.spread, 1), rows=tuple(rows))
+    marked = mark_closed(season, view, live=True)
+    if week <= season.regular_weeks:
+        closed = {row.team: row for row in finished.rows}
+        marked = replace(
+            marked,
+            rows=tuple(
+                replace(
+                    row,
+                    title_closed=closed[row.team].playoffs_settled == "out",
+                    sacko_closed=closed[row.team].playoffs_settled == "in"
+                    or closed[row.team].bye_settled == "in",
+                    playoffs_settled=(
+                        "out" if closed[row.team].playoffs_settled == "out" else None
+                    ),
+                )
+                for row in marked.rows
+            ),
+        )
+    return marked
 
 
 def rest_key(season: Season) -> tuple[tuple[int, int, int], ...]:
@@ -1167,7 +1415,7 @@ def reusable_weeks(snap: PowerSnapshot | None, season: Season) -> dict[int, Week
         still_latest = week == latest and week == snap.played and latest_same
         if saved_latest and not still_latest:
             continue
-        kept[week] = _named(view, season.people)
+        kept[week] = mark_closed(season, _named(view, season.people))
     return kept
 
 
@@ -1246,6 +1494,8 @@ def _row_from_json(item: dict[str, Any]) -> Row:
         playoffs_settled=playoffs_settled if isinstance(playoffs_settled, str) else None,
         bye_settled=bye_settled if isinstance(bye_settled, str) else None,
         playoffs_full=bool(item.get("playoffs_full", False)),
+        title_closed=bool(item.get("title_closed", False)),
+        sacko_closed=bool(item.get("sacko_closed", False)),
     )
 
 
@@ -1356,6 +1606,8 @@ def to_json(views: dict[int, WeekView]) -> list[dict[str, Any]]:
                 "playoffs_settled": row.playoffs_settled,
                 "bye_settled": row.bye_settled,
                 "playoffs_full": row.playoffs_full,
+                "title_closed": row.title_closed,
+                "sacko_closed": row.sacko_closed,
             }
             if row.game:
                 item["game"] = {

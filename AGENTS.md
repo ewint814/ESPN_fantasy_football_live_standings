@@ -100,9 +100,11 @@ Events, no page reloads. Private league. Phone-first UI.
  same chart on a team. Each can show Title, Playoffs, Bye, Top 5, 6th, or Sacko. Tapping a
  week shows that week. A week still being played waits until it finishes on the published table.
   The chart runs through the last finished playoff week.
-  Live is a separate view on that same 30-minute pass, with this week's ESPN
-  projections pinned, including a playoff week. The record stays the last finished week.
-  Live does not print IN.
+  Live is a separate view on that same 30-minute pass, including a playoff week.
+  Points already scored stay locked. The live projection is the expected finish, and
+  only the points still to come vary, so a team projected to lose keeps a chance to win.
+  A finished game uses the real score. The record stays the last finished week.
+  Live does not print IN. A title or Sacko that cannot happen shows 0%.
 - `PICK_TEMPERATURE` is fit on the league's real picks. Refit it when a season's pick
   weeks finish. Season rules stay in `league_rules.py`. Don't put the year list back
   on the power page.

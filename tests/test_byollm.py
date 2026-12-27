@@ -155,9 +155,7 @@ def test_raw_season() -> None:
         write_raw_season(get, 2025, handle)
     with open(written, encoding="utf-8") as handle:
         text = handle.read()
-    assert text == json.dumps(
-        raw_season(get, 2025), ensure_ascii=False, separators=(",", ":")
-    )
+    assert text == json.dumps(raw_season(get, 2025), ensure_ascii=False, separators=(",", ":"))
     release_memory()
 
 
@@ -210,7 +208,7 @@ def test_routes() -> None:
     assert client.get("/byollm/raw?year=2020").headers["Location"].endswith("/byollm/raw/2020.json")
     assert client.get("/byollm/raw/1999.json").status_code == 404
 
-    for name in ("dashboard", "history", "moves", "picks", "power", "recap", "rivals"):
+    for name in ("dashboard", "history", "moves", "picks", "power", "recap", "team"):
         with open(os.path.join(ROOT, "templates", f"{name}.html"), encoding="utf-8") as handle:
             html = handle.read()
         linked = 'href="/byollm"' in html or '{% include "_nav.html" %}' in html

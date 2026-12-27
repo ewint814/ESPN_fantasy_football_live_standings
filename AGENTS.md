@@ -100,9 +100,11 @@ Events, no page reloads. Private league. Phone-first UI.
  same chart on a team. Each can show Title, Playoffs, Bye, Top 5, 6th, or Sacko. Tapping a
  week shows that week. A week still being played waits until it finishes on the published table.
   The chart runs through the last finished playoff week.
-  Live is a separate view on that same 30-minute pass, with this week's ESPN
-  projections pinned, including a playoff week. The record stays the last finished week.
-  Live does not print IN.
+  Live is a separate view on that same 30-minute pass, including a playoff week.
+  Points already scored stay locked. The live projection is the expected finish, and
+  only the points still to come vary, so a team projected to lose keeps a chance to win.
+  A finished game uses the real score. The record stays the last finished week.
+  Live does not print IN. A title or Sacko that cannot happen shows 0%.
 - `PICK_TEMPERATURE` is fit on the league's real picks. Refit it when a season's pick
   weeks finish. Season rules stay in `league_rules.py`. Don't put the year list back
   on the power page.
@@ -159,11 +161,12 @@ Events, no page reloads. Private league. Phone-first UI.
   that week's rows. Those rows are saved with the week, so a deploy does not fetch
   them again. A week saved before the rows existed is fetched once, on the tap or
   on the six-hour check.
-- Team (`/team`, `league_team.py`) is one manager: this season's recap counts,
-  head to head against each rival, kryptonite, and the players he has started.
-  Rivals (`/rivals`) sits under the Team tab. It opens on the current standings
-  leader, with a picker for anyone. The overall view has kryptonite and the
-  head-to-head record. A tap on a rival opens that pair's meetings.
+- Team (`/team`, `league_team.py`) is one manager. It opens on the current
+  standings leader, with a Person menu for anyone. A Games menu picks Overall,
+  Regular season, Winners' bracket, or Losers' bracket. The first view is kryptonite, the
+  head-to-head record against every current team, this season's recap counts,
+  a Badges link, and the players he has started. A tap on a rival opens that
+  pair's meetings and lineups. `/rivals` redirects to `/team`.
 
 ## League rules
 
@@ -184,6 +187,7 @@ use it instead of hard-coding years.
 ## Working agreement
 
 - Ask before assuming. Change nothing until Eli approves.
+- Ask in the chat. Do not open a question form. The form covers the canvas.
 - Update cadence is intentional: 10s from noon to 11pm ET on a game day, and
   until 1am ET after Sunday and Monday. 30s before noon on a game day, 2 min
   when no game is scheduled. Don't "simplify" it.

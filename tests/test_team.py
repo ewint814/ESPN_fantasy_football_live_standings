@@ -189,11 +189,17 @@ def test_saved_seasons_match_the_career_board() -> None:
         html = render_template("team.html", page=page)
     assert "Kryptonite" in html
     assert "Show all" in html
-    assert "against everyone" in html
     assert "Against you" not in html
-    assert 'href="/team?p=Eli' in html
+    assert 'id="personA"' in html
+    assert ">Eli</option>" in html
+    assert 'id="kindPick"' in html
     assert 'href="/badges?p=Joe"' in html
     assert "History is still loading" not in html
+    assert 'id="overall"' in html
+    assert 'id="pair"' in html
+    assert "All rivals" in html
+    assert "This season" in html or page.marks == ()
+    assert "Players" in html
     opened = team_page(
         records,
         person="Joe",
@@ -208,7 +214,7 @@ def test_saved_seasons_match_the_career_board() -> None:
     with app.app_context():
         full = render_template("team.html", page=opened)
     assert "Fewer" in full
-    assert "No games of this kind." not in full or opened.rivals == ()
+    assert 'value="losers" selected' in full
 
 
 def main() -> None:

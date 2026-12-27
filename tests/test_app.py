@@ -244,7 +244,9 @@ def test_bottom_bar() -> bool:
         history_sheet = full.split('id="sheet-history"', 1)[1].split('id="sheet-team"', 1)[0]
         team_sheet = full.split('id="sheet-team"', 1)[1].split("<noscript>", 1)[0]
         assert 'href="/rivals"' not in history_sheet
-        assert 'href="/rivals"' in team_sheet
+        assert 'href="/rivals"' not in team_sheet
+        assert 'href="/team"' in team_sheet
+        assert 'href="/badges"' in team_sheet
         assert 'id="theme-dark"' in full
         print("  ✅ Bar, lists, and the Light / Dark switch render")
         return True
@@ -294,7 +296,16 @@ def test_history() -> bool:
         assert by_year[2012].joined == ("Wechs", "Henry", "Ezra")
         places_2018 = [row.name for row in by_year[2018].rows]
         assert places_2018 == [
-            "Wechs", "Noach", "Henry", "Joe", "Eli", "Harry", "Noam", "Yossi", "Bergel", "Yoni"
+            "Wechs",
+            "Noach",
+            "Henry",
+            "Joe",
+            "Eli",
+            "Harry",
+            "Noam",
+            "Yossi",
+            "Bergel",
+            "Yoni",
         ]
         tenth_2016 = [row.name for row in by_year[2016].rows if row.label == "10th"]
         assert tenth_2016 == ["Yossi"]
@@ -373,8 +384,14 @@ def test_history() -> bool:
                 stats=stats_view(saved, final_places),
                 season_count=len(final_places),
             )
-        for heading in ("Avg finish", "Best finish", "Points for", "Points against",
-                        "Top wk score", "Low wk score"):
+        for heading in (
+            "Avg finish",
+            "Best finish",
+            "Points for",
+            "Points against",
+            "Top wk score",
+            "Low wk score",
+        ):
             assert f">{heading}</th>" in full
         assert 'data-who="active"' in full and 'data-who="all" aria-pressed="true"' in full
         assert full.count('data-active="1"') == 12

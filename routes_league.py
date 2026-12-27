@@ -4,8 +4,9 @@ from __future__ import annotations
 
 import logging
 from typing import Any
+from urllib.parse import urlencode
 
-from flask import Flask, Response, jsonify, render_template, request
+from flask import Flask, Response, jsonify, redirect, render_template, request
 
 from espn_history import _person, dump_snapshot
 from league_badges import BadgeStatus, badge_board, finish_chart
@@ -122,8 +123,7 @@ def register_league(app: Flask, tracker: Any) -> None:
     def history() -> str:
         return _history_body(tracker)
 
-    @app.route("/team")
-    def team() -> str:
+    def _team_body() -> str:
         league = tracker.league
         clubs = getattr(league, "teams", None) if league is not None else None
         year = int(tracker.nfl_year)
@@ -134,11 +134,15 @@ def register_league(app: Flask, tracker: Any) -> None:
                 if season == year and recap is not None
             ]
         profiles = (tracker._players_view() or {}).get("profiles") or {}
+        final_places = finishes(tracker.espn_titles)
+        active = tracker._active_owners(final_places)
+        live = live_from_teams(clubs, _person) if clubs else ()
+        person = request.args.get("p", "").strip() or request.args.get("a", "").strip()
         page = team_page(
             tracker.espn_records,
-            person=request.args.get("p", "").strip(),
-            active=tracker._active_owners(finishes(tracker.espn_titles)),
-            live=live_from_teams(clubs, _person) if clubs else (),
+            person=person,
+            active=active,
+            live=live,
             year=year,
             recaps=recaps,
             profiles=profiles,
@@ -147,7 +151,26 @@ def register_league(app: Flask, tracker: Any) -> None:
             sort=request.args.get("sort", "points"),
             more=request.args.get("more") == "1",
         )
-        return render_template("team.html", page=page)
+        names = {team.person for record in tracker.espn_records.values() for team in record.teams}
+        current = people_by_standings(names & set(active), live, tracker.espn_records)
+        former = tuple(sorted(names - set(current)))
+        view = stats_view(tracker.espn_records, final_places, active)
+        return str(
+            render_template(
+                "team.html",
+                page=page,
+                data=rivals_json(tracker.espn_records),
+                people=current + former,
+                current=current,
+                head_to_head=view.head_to_head,
+                matchups=view.matchups,
+                min_games=KRYPTONITE_MIN_GAMES,
+            )
+        )
+
+    @app.route("/team")
+    def team() -> str:
+        return _team_body()
 
     @app.route("/badges")
     def badges() -> str:
@@ -162,27 +185,26 @@ def register_league(app: Flask, tracker: Any) -> None:
         )
 
     @app.route("/rivals")
-    def rivals() -> str:
-        final_places = finishes(tracker.espn_titles)
-        active = tracker._active_owners(final_places)
-        names = {team.person for record in tracker.espn_records.values() for team in record.teams}
-        league = tracker.league
-        clubs = getattr(league, "teams", None) if league is not None else None
-        live = live_from_teams(clubs, _person) if clubs else ()
-        current = people_by_standings(names & set(active), live, tracker.espn_records)
-        former = tuple(sorted(names - set(current)))
-        people = current + former
-        view = stats_view(tracker.espn_records, final_places, active)
-        return render_template(
-            "rivals.html",
-            data=rivals_json(tracker.espn_records),
-            people=people,
-            leader=people[0] if people else "",
-            current=current,
-            head_to_head=view.head_to_head,
-            matchups=view.matchups,
-            min_games=KRYPTONITE_MIN_GAMES,
-        )
+    def rivals() -> Any:
+        params: list[tuple[str, str]] = []
+        person = request.args.get("p", "").strip() or request.args.get("a", "").strip()
+        rival = request.args.get("b", "").strip()
+        kind = request.args.get("kind", "").strip()
+        sort = request.args.get("sort", "").strip()
+        if person:
+            params.append(("p", person))
+        if rival:
+            params.append(("b", rival))
+        if kind:
+            params.append(("kind", kind))
+        if sort:
+            params.append(("sort", sort))
+        if request.args.get("more") == "1":
+            params.append(("more", "1"))
+        target = "/team"
+        if params:
+            target = f"{target}?{urlencode(params)}"
+        return redirect(target, code=302)
 
     @app.route("/rivals/game.json")
     def rivals_game() -> Any:

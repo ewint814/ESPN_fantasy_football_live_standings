@@ -735,7 +735,7 @@
         }
 
         function titleSettled(row) {
-            return row.playoffs_settled === 'out' ? 'out' : null;
+            return row.title_closed || row.playoffs_settled === 'out' ? 'out' : null;
         }
 
         function topFiveSettled(row) {
@@ -748,7 +748,7 @@
         }
 
         function sackoSettled(row) {
-            return row.playoffs_settled === 'in' ? 'out' : null;
+            return row.sacko_closed || row.playoffs_settled === 'in' ? 'out' : null;
         }
 
         const COLUMNS = [
@@ -804,7 +804,7 @@
             const shownWeek = liveOn && LIVE ? LIVE.week : current;
             showSeedColumns(shownWeek);
             document.getElementById('lead').textContent = liveOn && LIVE
-                ? 'Live projections for week ' + LIVE.week + '. The record is through the last finished week.'
+                ? 'Live chances for week ' + LIVE.week + '. The record is through the last finished week.'
                 : current === 0
                 ? 'Before week 1. Ranked by title odds.'
                 : 'After week ' + current + '. Ranked by title odds.';

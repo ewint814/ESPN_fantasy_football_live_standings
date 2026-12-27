@@ -29,7 +29,7 @@ Five items sit in a bar at the bottom. The selected one is gold.
 The other chips, each page at its own URL:
 
 - **Recap** — a year, then a finished week or the season recap. This season is the live recap. Older years use the saved scores from 2011, player of the week from 2018, and a bench blunder from 2018. The week card shows the bench blunder headline, and a tap lists every move in that lineup. The season counts every manager who left points. A tap on Top score, Low score, Blowout, or Nail-biter loads that week. A week card says when that week broke a record, came close, or is on Record watch. The corner is that card's place, like 68/204. One sentence under the record line says what that place is counting. The year carries a note: since 2011 (the start of the league), or since 2018 (when lineups start). A tap on a fact in that sentence changes it. A tap on the corner opens the list. The season recap has two menus on one row: Records or Blunders, and By person or By week. The second menu hides on Blunders. The bold line is the record and the result sits under it. A tap opens the old mark. Player of the week is chips: the name and the count, then Week 2 · 42.5 · Yossi.
-- **Rankings** — playoff and title odds after each finished week. The title chart draws every manager and can switch to playoff odds. Tap a week to show that week. Live, next to the week menu, pins this week's projections. The record stays the last finished week. Older weeks fill in after the latest one is up. Finished weeks are saved in `power_snapshot.json`. Commit that file after a week finishes so the next deploy keeps it. Above 99% means a simulation missed. 100% means every simulation made it and falling out would take more than 165 points in a week.
+- **Rankings** — playoff and title odds after each finished week. The title chart draws every manager and can switch to playoff odds. Tap a week to show that week. Live, next to the week menu, uses this week's live projections as the expected finish. Points already scored stay locked, and a game still being played keeps a chance to go either way. A title or Sacko that cannot happen shows 0%. The record stays the last finished week. Older weeks fill in after the latest one is up. Finished weeks are saved in `power_snapshot.json`. Commit that file after a week finishes so the next deploy keeps it. Above 99% means a simulation missed. 100% means every simulation made it and falling out would take more than 165 points in a week.
 - **Picks** — weeks 12–14 pick-your-opponent odds. What-if is on this page: set a matchup, or tap Best for the opponent that helps that team's playoff chance the most.
 - **History** — careers, records, streaks, and season results.
 - **Team** — one manager: this season's recap counts, head to head against each rival, kryptonite, and the players he has started.
@@ -118,13 +118,14 @@ There is no `src/` package and no Dockerfile. Render runs Python directly. `guni
 | `/version` | Deploy id. `Cache-Control: no-store` |
 | `/manifest.webmanifest` | Add to Home Screen manifest |
 | `/history`, `/history/data.json` | History page and its snapshot download |
-| `/team` | One manager |
+| `/team` | One manager: overall rivals, this season, badges, and players |
 | `/badges` | Badge shelf |
 | `/moves`, `/moves/data.json` | Moves page and its snapshot download |
 | `/picks` | Pick-your-opponent odds, and the what-if matchups |
 | `/power`, `/power/whatif.json`, `/power/best.json` | Power rankings. The what-if form is on `/picks`; these two JSON paths run it |
 | `/recap` | Finished-week recap |
-| `/rivals`, `/rivals/game.json` | A rivalry, and one meeting's box score |
+| `/rivals` | Redirects to `/team` |
+| `/rivals/game.json` | One meeting's box score |
 | `/drafts` | Draft grades |
 | `/players`, `/players/profiles.json`, `/players/data.json` | Players, profiles, snapshot download |
 | `/byollm` | Export page |

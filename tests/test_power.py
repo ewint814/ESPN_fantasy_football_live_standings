@@ -232,17 +232,57 @@ def test_playoff_weeks_lock_finished_games() -> None:
     assert views[15].rows[0].record == views[14].rows[0].record
 
 
-def test_live_playoff_week_pins_the_projections() -> None:
+def test_live_playoff_week_keeps_a_chance() -> None:
     state = playoff_season(14)
-    projected = {15: {team: 150.0 if team == 6 else 90.0 for team in TEAMS}}
+    projected = {15: {team: 120.0 if team == 6 else 100.0 for team in TEAMS}}
+    projected[15][3] = 118.0
     opening = ((3, 6), (4, 5), (7, 12), (8, 11), (9, 10))
     state = replace(state, projected=projected, set_weeks=15, playoff_games=(opening,))
     finished = build(season(14), runs=20, exact=False)[14]
-    live = live_view(state, finished, runs=40)
+    live = live_view(state, finished, runs=800)
     assert live is not None and live.week == 15
     assert {row.team: row.record for row in live.rows} == {
         row.team: row.record for row in finished.rows
     }
+    by_team = {row.team: row for row in live.rows}
+    # Team 6 is projected to win, and team 3 can still win the game.
+    assert by_team[3].odds.title > 0
+    assert by_team[6].odds.title > 0
+    assert not by_team[3].title_closed
+    assert not by_team[6].title_closed
+
+
+def test_a_finished_playoff_game_closes_the_title() -> None:
+    views = build(playoff_season(15), runs=40, exact=False)
+    lost = next(row for row in views[15].rows if row.team == 3)
+    alive = next(row for row in views[15].rows if row.team == 6)
+    assert lost.title_closed and lost.odds.title == 0
+    assert not alive.title_closed
+    assert all(row.sacko_closed for row in views[15].rows if row.team <= 6)
+
+
+def test_live_locks_a_game_whose_starters_are_done() -> None:
+    state = playoff_season(14)
+    projected = {15: {team: 150.0 if team == 6 else 90.0 for team in TEAMS}}
+    opening = ((3, 6), (4, 5), (7, 12), (8, 11), (9, 10))
+    scores = {team: 90.0 for team in TEAMS}
+    scores[6] = 140.0
+    scores[3] = 80.0
+    state = replace(
+        state,
+        projected=projected,
+        set_weeks=15,
+        playoff_games=(opening,),
+        live_score=scores,
+        live_left=dict.fromkeys(TEAMS, 0.0),
+        live_done=frozenset({3, 6}),
+    )
+    finished = build(season(14), runs=20, exact=False)[14]
+    live = live_view(state, finished, runs=80)
+    assert live is not None
+    by_team = {row.team: row for row in live.rows}
+    assert by_team[3].title_closed and by_team[3].odds.title == 0
+    assert not by_team[6].title_closed
 
 
 def test_live_view_keeps_the_finished_record() -> None:
@@ -555,7 +595,7 @@ def test_power_page() -> None:
     assert "Title odds race, 2026" in page and 'id="race-playoffs"' in page
     assert 'id="race-bye"' in page and 'id="race-top-five"' in page and 'id="race-sacko"' in page
     assert '<th class="seed-col">Playoffs</th>' in page and "<th>Sacko</th>" in page
-    assert "playoffWeek" in page
+    assert "playoffWeek" in page and "Live chances for week" in page and "title_closed" in page
     assert "whyFields" in page
     assert "Strength is the average score with 22 weeks" in page
     assert "slice(0, 6)" not in page and "six teams on top" not in page and "Tap a week" in page
@@ -594,7 +634,7 @@ def test_power_page() -> None:
     assert found["opponent"] != 1 and found["person"] and "delta" in found
     assert client.get("/power/best.json?week=12&team=1").get_json() == found
     assert client.get("/power/best.json?week=9&team=1").status_code == 400
-    for name in ("dashboard", "history", "moves", "picks", "recap", "rivals"):
+    for name in ("dashboard", "history", "moves", "picks", "recap", "team"):
         with open(os.path.join(root, "templates", f"{name}.html"), encoding="utf-8") as handle:
             html = handle.read()
         linked = 'href="/power"' in html or '{% include "_nav.html" %}' in html
@@ -609,7 +649,9 @@ def main() -> None:
     test_picks_vary_toward_weaker_teams()
     test_what_if()
     test_playoff_weeks_lock_finished_games()
-    test_live_playoff_week_pins_the_projections()
+    test_live_playoff_week_keeps_a_chance()
+    test_a_finished_playoff_game_closes_the_title()
+    test_live_locks_a_game_whose_starters_are_done()
     test_live_view_keeps_the_finished_record()
     test_best_opponent_is_someone_else()
     test_rest_of_season_only_for_the_latest_week()

@@ -810,7 +810,7 @@ class FantasyTracker:
         )
 
     def _refresh_live(self) -> None:
-        """One more run with this week's ESPN projections pinned. The finished table stays."""
+        """One more run with this week's live chances. The finished table stays."""
         season = self.power_season
         if season is None or not self.power_views:
             self.power_live = None

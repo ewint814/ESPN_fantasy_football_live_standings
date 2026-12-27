@@ -257,6 +257,36 @@ html .step-end,
 html .word { color: #9a9a9a; }
 html .step-end.total { color: #f2f2f2; border-top-color: #444; }
 html .word.on { color: #f2f2f2; }
+html .team-page table { background: #1c1c1c; }
+html .team-page th,
+html .team-page td { border-bottom-color: #2a2a2a; color: #f2f2f2; }
+html .team-page th { color: #9a9a9a; }
+html .team-page .chip {
+    background: #1c1c1c;
+    color: #f2f2f2;
+    border-color: #444;
+}
+html .team-page .chip.on {
+    background: #f2f2f2;
+    color: #141414;
+    border-color: #f2f2f2;
+}
+html .team-page .line span,
+html .team-page .meta,
+html .team-page .h2h-total,
+html .team-page .foe-detail,
+html .team-page .foe-label,
+html .team-page .h2h-empty { color: #9a9a9a; }
+html .team-page .foe {
+    background: #1c1c1c;
+    border-color: #333;
+}
+html .team-page .foe-name,
+html .team-page .h2h-name,
+html .team-page .h2h-rec { color: #f2f2f2; }
+html .team-page .h2h-row { border-bottom-color: #2a2a2a; }
+html .team-page .h2h-bar { background: #2a2a2a; }
+html .team-page .foes-all summary { color: #f2f2f2; }
 html .game-box { border-color: #333; }
 html .others { border-left-color: #333; }
 html .other { color: #cfcfcf; }

@@ -9,7 +9,7 @@ Five items sit in a bar at the bottom. The selected one is gold.
 - **Top Six** opens the standings page. That page has two tabs: **Current Standings** and **Live Projections**. It opens on the full row. **Show short**, under the tabs, collapses that tab to how many are playing and how many are left. On that short row the words are **Show detail**. Light mode underlines them in the site's link blue. Dark mode underlines them in white, same as the other links. Each tab keeps its own choice until you leave.
 - **Recap** opens the finished-week recap.
 - **Rankings** opens the rankings page. Tap it again for Rankings, What-if, and Picks. What-if is on the Picks page.
-- **History** opens the history page. Tap it again for History, Team, Badges, Head to head, Rivals, Moves, Drafts, and Players.
+- **History** opens the history page. Tap it again for History, Rivals, Moves, Drafts, and Players.
 - **Export** opens BYOLLM.
 
 ## What it shows
@@ -30,8 +30,8 @@ The other chips, each page at its own URL:
 - **Recap** — a year, then a finished week or the season recap. This season is the live recap. Older years use the saved scores from 2011, player of the week from 2018, and a bench blunder from 2018. The week card shows the bench blunder headline, and a tap lists every move in that lineup. The season counts every manager who left points. A tap on Top score, Low score, Blowout, or Nail-biter loads that week. A week card says when that week broke a record, came close, or is on Record watch. The corner is that card's place, like 68/204. One sentence under the record line says what that place is counting. The year carries a note: since 2011 (the start of the league), or since 2018 (when lineups start). A tap on a fact in that sentence changes it. A tap on the corner opens the list. The season recap has two menus on one row: Records or Blunders, and By person or By week. The second menu hides on Blunders. The bold line is the record and the result sits under it. A tap opens the old mark. Player of the week is chips: the name and the count, then Week 2 · 42.5 · Yossi.
 - **Rankings** — playoff and title odds after each finished week. The title chart draws every manager and can switch to playoff odds. Tap a week to show that week. Live, next to the week menu, pins this week's projections. The record stays the last finished week. Older weeks fill in after the latest one is up. Finished weeks are saved in `power_snapshot.json`. Commit that file after a week finishes so the next deploy keeps it. Above 99% means a simulation missed. 100% means every simulation made it and falling out would take more than 165 points in a week.
 - **Picks** — weeks 12–14 pick-your-opponent odds. What-if is on this page: set a matchup, or tap Best for the opponent that helps that team's playoff chance the most.
-- **History** — careers, records, streaks, and season results. Head to head is on that page.
-- **Team** — one manager: this season's recap counts, the record against each rival, and the players he has started.
+- **History** — careers, records, streaks, and season results.
+- **Team** — one manager: this season's recap counts, head to head against each rival, kryptonite, and the players he has started.
 - **Badges** — the shelf. Tiered bars are bronze, silver, gold, platinum, set so the leaders just reach silver.
 - **Rivals** — one pair of managers, meeting by meeting
 - **Moves** — pickups, trades, and bench points

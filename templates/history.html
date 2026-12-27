@@ -557,72 +557,6 @@
             margin-top: 4px;
         }
 
-        .foes {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 10px;
-            margin-bottom: 8px;
-        }
-
-        .foe {
-            border: 1px solid #e3e3e3;
-            border-radius: 4px;
-            background: #fafafa;
-            padding: 10px 12px;
-            min-width: 0;
-        }
-
-        .foe-name {
-            font-size: 1.25em;
-            font-weight: 700;
-            white-space: nowrap;
-        }
-
-        .foe-edge {
-            font-weight: 700;
-            font-variant-numeric: tabular-nums;
-        }
-
-        .foe.krypto .foe-edge { color: #c62828; }
-        .foe.easy .foe-edge { color: #2e7d32; }
-
-        .foe-detail {
-            color: #777;
-            font-size: 0.84em;
-            font-variant-numeric: tabular-nums;
-        }
-
-        .foes-all {
-            margin-bottom: 4px;
-        }
-
-        .foes-note {
-            font-size: 0.82em;
-            margin: 4px 0 12px;
-        }
-
-        .h2h {
-            padding: 12px 14px;
-        }
-
-        .h2h-controls {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 8px 12px;
-            align-items: center;
-            margin-bottom: 10px;
-        }
-
-        .h2h select {
-            font: inherit;
-            font-weight: 600;
-            padding: 8px 10px;
-            border: 1px solid #ccc;
-            border-radius: 4px;
-            background: white;
-            min-height: 40px;
-        }
-
         .chips {
             display: flex;
             flex-wrap: wrap;
@@ -646,50 +580,6 @@
             background: #333;
             border-color: #333;
             color: white;
-        }
-
-        .h2h-total {
-            color: #666;
-            font-size: 0.88em;
-            margin-bottom: 6px;
-        }
-
-        .h2h-row {
-            display: grid;
-            grid-template-columns: minmax(5.5em, auto) 1fr auto;
-            gap: 10px;
-            align-items: center;
-            padding: 6px 0;
-            border-bottom: 1px solid #eee;
-        }
-
-        .h2h-row:last-child {
-            border-bottom: none;
-        }
-
-        .h2h-name {
-            font-weight: 600;
-            white-space: nowrap;
-        }
-
-        .h2h-bar {
-            display: flex;
-            height: 10px;
-            border-radius: 5px;
-            overflow: hidden;
-            background: #eee;
-        }
-
-        .h2h-bar .w { background: #2e7d32; }
-        .h2h-bar .t { background: #bbb; }
-        .h2h-bar .l { background: #c62828; }
-
-        .h2h-rec {
-            font-variant-numeric: tabular-nums;
-            white-space: nowrap;
-            font-weight: 600;
-            min-width: 4.5em;
-            text-align: right;
         }
 
         .h2h-empty {
@@ -838,7 +728,6 @@
             .plate-grid { gap: 5px; }
             .records { grid-template-columns: 1fr 1fr; }
             .record-value { font-size: 1.35em; }
-            .foes { grid-template-columns: minmax(0, 1fr); }
         }
     </style>
         <link id="theme-dark" rel="stylesheet" href="/static/theme.css" media="(prefers-color-scheme: dark)">
@@ -1044,44 +933,6 @@
             {% endfor %}
             {% endfor %}
             <p class="note rec-note">Streaks carry over from one season to the next. A tie ends a streak. Winning and losing streaks are head-to-head games only.</p>
-        </section>
-        {% endif %}
-
-        {% if stats and stats.people %}
-        <section class="block" id="h2h" aria-label="Head to head">
-            <div class="section-head"><h2>Head to head</h2></div>
-            <div class="card h2h">
-                <div class="h2h-controls">
-                    <select id="h2hPerson" aria-label="Person">
-                        {% for person in stats.people %}
-                        <option value="{{ person }}">{{ person }}</option>
-                        {% endfor %}
-                    </select>
-                </div>
-                <div class="foes" id="foes" aria-live="polite" data-min-games="{{ stats.kryptonite_min_games }}"></div>
-                <details class="more foes-all" id="foesAll">
-                    <summary>Show all</summary>
-                    <div class="scroll-x">
-                        <table class="weeks foes-table">
-                            <thead><tr><th>Opponent</th><th class="num">Games</th><th class="num">Vs you</th><th class="num">Usual</th><th class="num">+/−</th></tr></thead>
-                            <tbody id="foesRows"></tbody>
-                        </table>
-                    </div>
-                </details>
-                <p class="note foes-note">Kryptonite: their score against you minus their own average that season, not counting that game. Regular season only, {{ stats.kryptonite_min_games }} or more games, so the buttons below don't change it.</p>
-                <div class="h2h-controls">
-                    <div class="chips" role="group" aria-label="Games">
-                        <button type="button" class="chip" data-kind="overall" aria-pressed="true">Overall</button>
-                        <button type="button" class="chip" data-kind="regular" aria-pressed="false">Regular season</button>
-                        <button type="button" class="chip" data-kind="winners" aria-pressed="false">Winners' bracket</button>
-                        <button type="button" class="chip" data-kind="losers" aria-pressed="false">Losers' bracket</button>
-                    </div>
-                </div>
-                <p class="h2h-total" id="h2hTotal"></p>
-                <div id="h2hRows"></div>
-            </div>
-            <script type="application/json" id="h2hData">{{ stats.head_to_head | safe }}</script>
-            <script type="application/json" id="foesData">{{ stats.matchups | safe }}</script>
         </section>
         {% endif %}
 
@@ -1309,142 +1160,6 @@
             });
         }
 
-        const h2hData = document.getElementById("h2hData");
-        if (h2hData) {
-            const board = JSON.parse(h2hData.textContent);
-            const personSelect = document.getElementById("h2hPerson");
-            const chips = document.querySelectorAll(".h2h .chip");
-            const foes = JSON.parse(document.getElementById("foesData").textContent);
-            const foesBox = document.getElementById("foes");
-            const foesAll = document.getElementById("foesAll");
-            const foesRows = document.getElementById("foesRows");
-            const minGames = foesBox.dataset.minGames;
-
-            function signed(value) {
-                if (value > 0) return `+${value.toFixed(1)}`;
-                if (value < 0) return `−${Math.abs(value).toFixed(1)}`;
-                return "0.0";
-            }
-
-            function foeCard(cls, title, row) {
-                const card = document.createElement("div");
-                card.className = `foe ${cls}`;
-                const label = document.createElement("div");
-                label.className = "record-label";
-                label.textContent = title;
-                const name = document.createElement("div");
-                name.className = "foe-name";
-                name.textContent = row.opponent;
-                const edge = document.createElement("div");
-                edge.className = "foe-edge";
-                edge.textContent = `${signed(row.edge)} a game`;
-                const detail = document.createElement("div");
-                detail.className = "foe-detail";
-                detail.textContent = `${row.against.toFixed(1)} against you, ${row.usual.toFixed(1)} usually · ${row.games} games`;
-                card.append(label, name, edge, detail);
-                return card;
-            }
-
-            function drawFoes() {
-                const rows = foes[personSelect.value] || [];
-                foesBox.replaceChildren();
-                foesRows.replaceChildren();
-                foesAll.hidden = rows.length < 2;
-                if (!rows.length) {
-                    const empty = document.createElement("p");
-                    empty.className = "h2h-empty";
-                    empty.textContent = `Not enough games yet for a kryptonite (${minGames} against one opponent).`;
-                    foesBox.appendChild(empty);
-                    return;
-                }
-                foesBox.appendChild(foeCard("krypto", "Kryptonite", rows[0]));
-                if (rows.length > 1) {
-                    foesBox.appendChild(foeCard("easy", "Easiest matchup", rows[rows.length - 1]));
-                }
-                rows.forEach((row) => {
-                    const tr = document.createElement("tr");
-                    [
-                        [row.opponent, ""],
-                        [String(row.games), "num"],
-                        [row.against.toFixed(1), "num"],
-                        [row.usual.toFixed(1), "num"],
-                        [signed(row.edge), "num"],
-                    ].forEach(([text, cls]) => {
-                        const td = document.createElement("td");
-                        td.textContent = text;
-                        if (cls) td.className = cls;
-                        tr.appendChild(td);
-                    });
-                    foesRows.appendChild(tr);
-                });
-            }
-            const rowsBox = document.getElementById("h2hRows");
-            const total = document.getElementById("h2hTotal");
-            let kind = "overall";
-
-            function recordText(line) {
-                const [w, l, t] = line;
-                return t ? `${w}-${l}-${t}` : `${w}-${l}`;
-            }
-
-            function drawH2H() {
-                const person = personSelect.value;
-                const opponents = board[person] || {};
-                const rows = Object.entries(opponents)
-                    .map(([name, kinds]) => [name, kinds[kind]])
-                    .filter(([, line]) => line[0] + line[1] + line[2] > 0)
-                    .sort((a, b) => {
-                        const share = (line) => (line[0] + line[2] / 2) / (line[0] + line[1] + line[2]);
-                        return share(b[1]) - share(a[1]) || (b[1][0] + b[1][1]) - (a[1][0] + a[1][1]);
-                    });
-                const sum = rows.reduce((acc, [, line]) => [acc[0] + line[0], acc[1] + line[1], acc[2] + line[2]], [0, 0, 0]);
-                total.textContent = rows.length ? `${person}: ${recordText(sum)} against everyone` : "";
-                rowsBox.replaceChildren();
-                if (!rows.length) {
-                    const empty = document.createElement("p");
-                    empty.className = "h2h-empty";
-                    empty.textContent = "No games of this kind.";
-                    rowsBox.appendChild(empty);
-                    return;
-                }
-                rows.forEach(([name, line]) => {
-                    const games = line[0] + line[1] + line[2];
-                    const row = document.createElement("div");
-                    row.className = "h2h-row";
-                    const label = document.createElement("span");
-                    label.className = "h2h-name";
-                    label.textContent = name;
-                    const bar = document.createElement("div");
-                    bar.className = "h2h-bar";
-                    [["w", line[0]], ["t", line[2]], ["l", line[1]]].forEach(([cls, count]) => {
-                        if (!count) return;
-                        const piece = document.createElement("span");
-                        piece.className = cls;
-                        piece.style.width = `${(count / games) * 100}%`;
-                        bar.appendChild(piece);
-                    });
-                    const rec = document.createElement("span");
-                    rec.className = "h2h-rec";
-                    rec.textContent = recordText(line);
-                    row.append(label, bar, rec);
-                    rowsBox.appendChild(row);
-                });
-            }
-
-            personSelect.addEventListener("change", () => {
-                drawFoes();
-                drawH2H();
-            });
-            drawFoes();
-            chips.forEach((chip) => {
-                chip.addEventListener("click", () => {
-                    kind = chip.dataset.kind;
-                    chips.forEach((other) => other.setAttribute("aria-pressed", String(other === chip)));
-                    drawH2H();
-                });
-            });
-            drawH2H();
-        }
     </script>
     {% include "_version.html" %}
 </body>

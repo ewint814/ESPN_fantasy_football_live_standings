@@ -187,8 +187,10 @@ def test_saved_seasons_match_the_career_board() -> None:
     app = Flask(__name__, template_folder=os.path.join(ROOT, "templates"))
     with app.app_context():
         html = render_template("team.html", page=page)
-    assert "Against you" in html
-    assert "Plus means they score more against you than they usually do." in html
+    assert "Kryptonite" in html
+    assert "Show all" in html
+    assert "against everyone" in html
+    assert "Against you" not in html
     assert 'href="/team?p=Eli' in html
     assert 'href="/badges?p=Joe"' in html
     assert "History is still loading" not in html
@@ -206,7 +208,7 @@ def test_saved_seasons_match_the_career_board() -> None:
     with app.app_context():
         full = render_template("team.html", page=opened)
     assert "Fewer" in full
-    assert "No games." not in full or opened.rivals == ()
+    assert "No games of this kind." not in full or opened.rivals == ()
 
 
 def main() -> None:

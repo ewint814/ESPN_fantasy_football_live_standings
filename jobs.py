@@ -37,6 +37,7 @@ from league_history import SEASONS
 from league_moves import load_moves, load_moves_snapshot
 from league_players import load_player_season, load_players_snapshot
 from league_recap import Recap, dump_recaps, load_recaps
+from league_rules import regular_weeks_for, rules_for
 from pick_odds import Settings
 from power_rankings import PowerSnapshot, dump_power, load_power
 
@@ -106,6 +107,7 @@ def update_scores(tracker: Any) -> None:
 
             consecutive_failures = 0
             tracker.api_error = None
+            tracker._kick_live()
 
         except Exception as e:
             consecutive_failures += 1
@@ -326,6 +328,15 @@ def load_recap_snapshot(tracker: Any) -> None:
     now = time.monotonic()
     with tracker.recap_lock:
         for key, recap in loaded.items():
+            year, week = key
+            regular = regular_weeks_for(year)
+            # A 12-team bye week has ten scores. Twelve means ESPN's bye pairing was saved.
+            if (
+                rules_for(year).byes
+                and week in (regular + 1, regular + 2)
+                and len(recap.scores) > 10
+            ):
+                continue
             tracker.recaps[key] = recap
             tracker.recap_checked[key] = now
 

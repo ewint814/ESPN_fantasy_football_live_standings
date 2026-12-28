@@ -79,7 +79,7 @@ Events, no page reloads. Private league. Phone-first UI.
   The empty crunch line is for a phone with no saved table.
   Finished weeks are saved in `power_snapshot.json` and loaded on boot. A deploy reuses a
   saved week. The latest finished week is computed again when the week, the picks, the
-  rest-of-season projections, or a started week change. The live table still runs every
+  rest-of-season projections, or a started week change. The finished table still runs every
   30 minutes. A corrected score rebuilds that week and every week after it. Commit the
   file the running site wrote so the next deploy keeps it. The file stores the published
   tenths of a percent.
@@ -100,11 +100,18 @@ Events, no page reloads. Private league. Phone-first UI.
  same chart on a team. Each can show Title, Playoffs, Bye, Top 5, 6th, or Sacko. Tapping a
  week shows that week. A week still being played waits until it finishes on the published table.
   The chart runs through the last finished playoff week.
-  Live is a separate view on that same 30-minute pass, including a playoff week.
+  Live is a separate view, including a playoff week. It reads the same live scores and
+  ESPN projections the standings page already fetched, and it reruns when those change,
+  on the standings cadence. An open Rankings page follows that stream. Live since is
+  that fetch time, Eastern, to the second. The footer live since stays the deploy time.
   Points already scored stay locked. The live projection is the expected finish, and
   only the points still to come vary, so a team projected to lose keeps a chance to win.
   A finished game uses the real score. The record stays the last finished week.
   Live does not print IN. A title or Sacko that cannot happen shows 0%.
+  Tapping a team on Live shows this week's score, opponent, and projection, and
+  Why it moved from the last finished week to Live. Why switches match the columns
+  on the table. Strength stays the last finished week, so that step is 0.0 until
+  the week finishes. Live odds publish first; the split follows.
 - `PICK_TEMPERATURE` is fit on the league's real picks. Refit it when a season's pick
   weeks finish. Season rules stay in `league_rules.py`. Don't put the year list back
   on the power page.
@@ -162,11 +169,15 @@ Events, no page reloads. Private league. Phone-first UI.
   them again. A week saved before the rows existed is fetched once, on the tap or
   on the six-hour check.
 - Team (`/team`, `league_team.py`) is one manager. It opens on the current
-  standings leader, with a Person menu for anyone. A Games menu picks Overall,
-  Regular season, Winners' bracket, or Losers' bracket. The first view is kryptonite, the
-  head-to-head record against every current team, this season's recap counts,
-  a Badges link, and the players he has started. A tap on a rival opens that
-  pair's meetings and lineups. `/rivals` redirects to `/team`.
+  standings leader, with a Person menu and a Rival menu. Overall is how that
+  person does against every team. The head-to-head total and kryptonite are one
+  short line. A Games menu picks Overall, Regular season, Winners' bracket, or
+  Losers' bracket. One rival opens that pair's meetings and lineups. This
+  season, a Badges link, and the players he has started sit below. `/rivals`
+  redirects to `/team`.
+- The two weeks of the 5th-place game stay on the week card. They stay out of
+  the playoff record boards, including high score, low score, blowout, and
+  nail-biter. The two-week total stays out of the one-week records.
 
 ## League rules
 
@@ -175,6 +186,9 @@ use it instead of hard-coding years.
 
 - 2011: 8 teams. 2012–2020: 10 teams. 2021 on: 12 teams.
 - 2011–2020: 4 playoff teams, no byes. 2021 on: 6 playoff teams, seeds 1–2 get byes.
+  In the losers' bracket the best first-round winner and the worst first-round loser sit
+  the second playoff week. ESPN still pairs those two. Treat that pairing as a bye:
+  it is not a game, it stays off the week card, and it counts nowhere.
 - 2011 playoff rounds are two weeks added together.
 - 2023 on: a second weekly game, the top-half game (top half of scores win). Bracket reseeds
   after the first playoff week.

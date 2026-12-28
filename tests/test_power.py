@@ -15,6 +15,7 @@ from types import SimpleNamespace
 
 import pytz
 from flask import Flask
+from test_bracket import set_game, twelve_team_season
 
 from clinch import Race, can_make, can_miss
 from league_rules import rules_for
@@ -33,6 +34,7 @@ from power_rankings import (
     build,
     capture_snapshot,
     dump_power,
+    explain_live,
     league_average,
     live_view,
     load_placeholders,
@@ -47,6 +49,7 @@ from power_rankings import (
     snapshot_current,
     to_json,
     what_if,
+    with_standings_live,
 )
 
 TEAMS = tuple(range(1, 13))
@@ -250,6 +253,16 @@ def test_live_playoff_week_keeps_a_chance() -> None:
     assert by_team[6].odds.title > 0
     assert not by_team[3].title_closed
     assert not by_team[6].title_closed
+    fit = model(state, 14)
+    full = simulate(state, 14, fit, runs=400, live=True)
+    one = simulate(state, 14, fit, runs=400, live=True, live_teams=frozenset({3, 6}))
+    # Locking only one live game is not the same as locking the whole playoff week.
+    assert full[1].title != one[1].title
+    explained = explain_live(state, finished, live, runs=200)
+    bye = next(row for row in explained.rows if row.team == 1)
+    assert bye.game is None and bye.parts is not None and bye.others is not None
+    assert bye.parts[2].title == 0
+    assert any(abs(effect.title) >= 0.1 for effect in bye.others)
 
 
 def test_a_finished_playoff_game_closes_the_title() -> None:
@@ -285,6 +298,27 @@ def test_live_locks_a_game_whose_starters_are_done() -> None:
     assert not by_team[6].title_closed
 
 
+def test_standings_live_uses_the_saved_fetch() -> None:
+    state = replace(season(11), set_weeks=11)
+    rows = [
+        {
+            "team_id": team,
+            "live_score": 40.0 + team,
+            "projected_score": 100.0 + team,
+            "live_done": team == 1,
+        }
+        for team in TEAMS
+    ]
+    live = with_standings_live(state, rows)
+    assert live.set_weeks == 12
+    assert live.projected[12][1] == 101.0
+    assert live.live_score[1] == 41.0
+    assert live.live_left[1] == 0.0
+    assert live.live_done == frozenset({1})
+    assert live.live_left[2] == 60.0
+    assert with_standings_live(state, [{"team_name": "P1"}]) is state
+
+
 def test_live_view_keeps_the_finished_record() -> None:
     projected = {12: {team: 200.0 if team == 12 else 80.0 for team in TEAMS}}
     state = replace(season(11, projected=projected), set_weeks=12)
@@ -298,6 +332,20 @@ def test_live_view_keeps_the_finished_record() -> None:
     missing = replace(state, projected={12: {1: 100.0}})
     assert live_view(missing, finished, runs=20) is None
     assert live_view(season(11, projected=projected), finished, runs=20) is None
+    live = live_view(state, finished, runs=20)
+    assert live is not None
+    game = next(row.game for row in live.rows if row.team == 1)
+    assert game is not None and game.live and game.expected == 80.0
+    explained = explain_live(state, finished, live, runs=40)
+    row = next(item for item in explained.rows if item.team == 1)
+    before = next(item for item in finished.rows if item.team == 1)
+    assert row.parts is not None and row.game is not None
+    assert row.parts[2].title == 0 and row.parts[2].sacko == 0
+    total = sum(part.title for part in row.parts)
+    assert abs(total - (row.odds.title - before.odds.title) * 100) < 0.2
+    page = to_json({explained.week: explained})[0]["rows"][0]
+    assert len(page["parts"][0]) == 6
+    assert page["game"]["live"] is True
 
 
 def test_best_opponent_is_someone_else() -> None:
@@ -386,6 +434,10 @@ def test_build_and_breakdown() -> None:
         before = next(r for r in views[2].rows if r.team == row.team)
         total = sum(part.playoffs for part in row.parts)
         assert abs(total - 100 * (row.odds.playoffs - before.odds.playoffs)) < 0.2
+        title = sum(part.title for part in row.parts)
+        assert abs(title - 100 * (row.odds.title - before.odds.title)) < 0.2
+        sacko = sum(part.sacko for part in row.parts)
+        assert abs(sacko - 100 * (row.odds.sacko - before.odds.sacko)) < 0.2
     assert views[0].rows[0].parts is None
     assert views[1].rows[0].parts is None
     for row in latest.rows:
@@ -401,7 +453,17 @@ def test_build_and_breakdown() -> None:
     top = page[-1]["rows"][0]
     assert {"person", "title", "playoffs", "bye", "parts", "game", "playoffs_settled"} <= set(top)
     assert {"sacko", "others"} <= set(top)
-    assert set(top["others"][0]) == {"teams", "scores", "playoffs", "title"}
+    assert set(top["others"][0]) == {
+        "teams",
+        "scores",
+        "playoffs",
+        "title",
+        "bye",
+        "top_five",
+        "points_spot",
+        "sacko",
+    }
+    assert len(top["parts"][0]) == 6
 
 
 def test_sacko_bracket() -> None:
@@ -459,6 +521,25 @@ def fake_league(played: int) -> SimpleNamespace:
         settings=SimpleNamespace(reg_season_count=14),
         box_scores=boxes,
     )
+
+
+def test_playoff_byes_are_not_matchups() -> None:
+    teams = twelve_team_season()
+    set_game(teams, 2, (7, 12, 50, 40))
+    league = SimpleNamespace(
+        year=2024,
+        teams=teams,
+        settings=SimpleNamespace(reg_season_count=1),
+    )
+
+    def boxes(_week: int) -> list:
+        return []
+
+    state = season_from_league(league, lambda team: f"P{team.team_id}", 3, False, boxes, 100.0)
+    assert (7, 12) not in state.playoff_games[1] and (12, 7) not in state.playoff_games[1]
+    assert (1, 2) not in {tuple(sorted(pair)) for pair in state.playoff_games[0]}
+    playing = {team for pair in state.playoff_games[1] for team in pair}
+    assert playing == {1, 2, 3, 4, 8, 9, 10, 11}
 
 
 def test_season_from_espn() -> None:
@@ -556,6 +637,14 @@ def test_power_snapshot_reuses_unchanged_weeks() -> None:
     assert next(row for row in kept[3].rows if row.team == 1).person == "Renamed"
     assert reusable_weeks(loaded, replace(state, league_average=90.0)) == {}
     assert reusable_weeks(loaded, replace(state, year=2020)) == {}
+    # An older save only stored Title and Playoffs in Why it moved.
+    narrow = json.loads(text)
+    for row in narrow["views"][-1]["rows"]:
+        if "parts" in row:
+            row["parts"] = [part[:2] for part in row["parts"]]
+    old = load_power(json.dumps(narrow))
+    assert not old.views[3].wide_parts
+    assert set(reusable_weeks(old, state)) == {0, 1, 2}
     try:
         load_power("{")
     except ValueError:
@@ -596,7 +685,8 @@ def test_power_page() -> None:
     assert 'id="race-bye"' in page and 'id="race-top-five"' in page and 'id="race-sacko"' in page
     assert '<th class="seed-col">Playoffs</th>' in page and "<th>Sacko</th>" in page
     assert "playoffWeek" in page and "Live chances for week" in page and "title_closed" in page
-    assert "whyFields" in page
+    assert 'id="live-since"' in page and "Live since" in page and "EventSource('/stream')" in page
+    assert "whyFields" in page and "partValue" in page and "proj " in page
     assert "Strength is the average score with 22 weeks" in page
     assert "slice(0, 6)" not in page and "six teams on top" not in page and "Tap a week" in page
     assert "refresh" not in page.split("<body>")[0]
@@ -652,6 +742,7 @@ def main() -> None:
     test_live_playoff_week_keeps_a_chance()
     test_a_finished_playoff_game_closes_the_title()
     test_live_locks_a_game_whose_starters_are_done()
+    test_standings_live_uses_the_saved_fetch()
     test_live_view_keeps_the_finished_record()
     test_best_opponent_is_someone_else()
     test_rest_of_season_only_for_the_latest_week()
@@ -661,6 +752,7 @@ def main() -> None:
     test_build_and_breakdown()
     test_sacko_bracket()
     test_sacko_leaves_other_odds_alone()
+    test_playoff_byes_are_not_matchups()
     test_season_from_espn()
     test_a_blank_schedule_week_uses_the_box_score()
     test_picks_show_up_when_espn_changes_the_placeholder()

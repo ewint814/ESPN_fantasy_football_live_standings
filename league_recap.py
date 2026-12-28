@@ -17,7 +17,13 @@ from typing import Any
 from constants import NON_STARTER_SLOTS
 from league_moves import best_assignment
 from league_players import FIRST_WEEKLY_YEAR, _eligible
-from league_rules import fifth_place_week, playoff_round_name, regular_weeks_for, rules_for
+from league_rules import (
+    fifth_place_week,
+    playoff_game_week,
+    playoff_round_name,
+    regular_weeks_for,
+    rules_for,
+)
 
 _BLUNDER_LINE = re.compile(
     r"^(?P<bench>.+) \((?P<bench_pos>[^)]+)\) scored (?P<bench_points>\d+(?:\.\d+)?) "
@@ -284,9 +290,23 @@ def _side(team: Any, score: float, lineup: list[Any], weekly_score: bool, people
     return _Side(people(team), round(score, 2), round(projected, 2), tuple(lineup))
 
 
-def week_complete(boxes: list[Any]) -> bool:
-    """Every started player's game is over (players on bye don't count)."""
+def playing_boxes(boxes: list[Any], sitting: frozenset[int] | set[int] | None = None) -> list[Any]:
+    """Boxes for teams who have a real game. Playoff byes are left out."""
+    if not sitting:
+        return boxes
+    kept: list[Any] = []
     for box in boxes:
+        home = getattr(getattr(box, "home_team", None), "team_id", None)
+        away = getattr(getattr(box, "away_team", None), "team_id", None)
+        if home in sitting or away in sitting:
+            continue
+        kept.append(box)
+    return kept
+
+
+def week_complete(boxes: list[Any], sitting: frozenset[int] | set[int] | None = None) -> bool:
+    """Every started player's game is over (players on bye don't count)."""
+    for box in playing_boxes(boxes, sitting):
         for lineup in (box.home_lineup, box.away_lineup):
             for player in _starters(tuple(lineup)):
                 if getattr(player, "on_bye_week", False):
@@ -419,14 +439,16 @@ def week_recap(
     regular_season_weeks: int,
     weekly_score: bool,
     people: Any,
+    sitting: frozenset[int] | set[int] | None = None,
 ) -> Recap | None:
     """weekly_score: ESPN's matchup score is this week's alone (not a two-week total).
 
     people: team -> display name.
+    sitting: teams on a playoff bye. Their ESPN pairing is not a game.
     """
     games: list[_Game] = []
     sides: list[_Side] = []
-    for box in boxes:
+    for box in playing_boxes(boxes, sitting):
         if not box.home_team or not box.away_team:
             continue
         home = _side(box.home_team, box.home_score, box.home_lineup, weekly_score, people)
@@ -817,23 +839,7 @@ def recaps_from_record(record: Any, players: Any | None = None) -> list[Recap]:
 
 def _label_week(year: int, label: str) -> int:
     """NFL week for a one-week playoff game, when the label or the round says it."""
-    if fifth_place_week(label):
-        tail = label.split()[-1]
-        return int(tail) if tail.isdigit() else 0
-    regular = regular_weeks_for(year)
-    if year >= 2021:
-        if label == "Round 1":
-            return regular + 1
-        if label in ("Semifinal", "Round 2"):
-            return regular + 2
-        if label in ("Final", "3rd place", "Losers' final", "9th place", "Sacko"):
-            return regular + 3
-    elif year >= 2012:
-        if label == "Round 1":
-            return regular + 1
-        if label == "Round 2":
-            return regular + 2
-    return _week_number(label) or 0
+    return playoff_game_week(year, label)
 
 
 def _two_week_span(year: int, label: str) -> tuple[int, int] | None:
@@ -855,13 +861,50 @@ def _week_sums(players: Any, week: int) -> dict[int, float]:
     return dict(sums)
 
 
+def _fifth_place_people(record: Any, week: int) -> set[str]:
+    """Managers in that week's 5th-place game. Those scores stay off the record boards."""
+    people = {int(team.team_id): str(team.person) for team in record.teams}
+    year = int(record.year)
+    found: set[str] = set()
+    for game in record.games:
+        label = str(game.label)
+        if not fifth_place_week(label) or playoff_game_week(year, label) != week:
+            continue
+        home = people.get(int(game.home))
+        away = people.get(int(game.away))
+        if home:
+            found.add(home)
+        if away:
+            found.add(away)
+    return found
+
+
+def _without_fifth_place(
+    record: Any,
+    week: int,
+    scores: list[tuple[str, float]],
+    games: list[tuple[str, str, float, float]],
+) -> tuple[list[tuple[str, float]], list[tuple[str, str, float, float]]]:
+    sitting = _fifth_place_people(record, week)
+    if not sitting:
+        return scores, games
+    kept_scores = [row for row in scores if row[0] not in sitting]
+    kept_games = [game for game in games if game[0] not in sitting and game[1] not in sitting]
+    return kept_scores, kept_games
+
+
 def playoff_results(
     record: Any, players: Any | None
 ) -> dict[int, tuple[list[tuple[str, float]], list[tuple[str, str, float, float]]]]:
-    """Playoff weeks for records. Lineups from 2018, otherwise each one-week game."""
+    """Playoff weeks for records. The 5th-place weeks stay on the week card only."""
     lined = playoff_weeks(record, players)
     if lined:
-        return lined
+        kept: dict[int, tuple[list[tuple[str, float]], list[tuple[str, str, float, float]]]] = {}
+        for week, (scores, games) in lined.items():
+            scores, games = _without_fifth_place(record, week, scores, games)
+            if len(scores) >= 2 and games:
+                kept[week] = (scores, games)
+        return kept
     people = {int(team.team_id): str(team.person) for team in record.teams}
     year = int(record.year)
     grouped: dict[int, tuple[list[tuple[str, float]], list[tuple[str, str, float, float]]]] = {}
@@ -877,7 +920,12 @@ def playoff_results(
         scores.append((home, float(game.home_score)))
         scores.append((away, float(game.away_score)))
         games.append((home, away, float(game.home_score), float(game.away_score)))
-    return grouped
+    kept = {}
+    for week, (scores, games) in grouped.items():
+        scores, games = _without_fifth_place(record, week, scores, games)
+        if len(scores) >= 2 and games:
+            kept[week] = (scores, games)
+    return kept
 
 
 def playoff_weeks(
@@ -1322,6 +1370,8 @@ def _fill_playoffs(
     for game in record.games:
         if str(game.kind) == "regular" or _two_week_playoff(year, game):
             continue
+        if fifth_place_week(str(game.label)):
+            continue
         key, week, when = _playoff_key(year, game, sums)
         groups[key].append(game)
         keys[key] = (week, when)
@@ -1405,11 +1455,12 @@ def _apply_saved_scores(
     every: dict[str, list[_Raw]],
     year: int,
     recap: Recap,
+    record: Any | None = None,
 ) -> None:
     """A saved week with rows replaces that week. The card still wins the headline."""
     number = int(recap.week)
     if number > regular_weeks_for(year):
-        _apply_saved_playoff(weeks, every, year, recap)
+        _apply_saved_playoff(weeks, every, year, recap, record)
         return
     if recap.scores:
         pairs = [(item.person, float(item.score)) for item in recap.scores]
@@ -1445,12 +1496,18 @@ def _apply_saved_playoff(
     every: dict[str, list[_Raw]],
     year: int,
     recap: Recap,
+    record: Any | None = None,
 ) -> None:
     """A saved playoff week ranks with the postseason, not the regular season."""
     number = int(recap.week)
     key = f"{year}-{number}"
+    sitting = _fifth_place_people(record, number) if record is not None else set()
     if recap.scores:
-        pairs = [(item.person, float(item.score)) for item in recap.scores]
+        pairs = [
+            (item.person, float(item.score))
+            for item in recap.scores
+            if item.person not in sitting
+        ]
         if len(pairs) >= 2:
             rows = _score_rows(pairs, year, number, key, "")
             every["high"] = _drop_playoff_week(every["high"], year, number) + rows
@@ -1459,7 +1516,9 @@ def _apply_saved_playoff(
             weeks["low"][(year, number)] = min(rows, key=lambda row: row.value)
     if recap.games:
         margins = [
-            (game.win, float(game.win_score) - float(game.lose_score)) for game in recap.games
+            (game.win, float(game.win_score) - float(game.lose_score))
+            for game in recap.games
+            if game.win not in sitting and game.lose not in sitting
         ]
         if margins:
             rows = _score_rows(margins, year, number, key, "")
@@ -1469,12 +1528,28 @@ def _apply_saved_playoff(
             weeks["closest"][(year, number)] = min(rows, key=lambda row: row.value)
     cards = {card.label: card for card in recap.cards}
     for label, kind, _title, _every_title, _higher in _RANKED:
+        if kind == "player":
+            card = cards.get(label)
+            if card is None:
+                continue
+            named = _named(card.big, _SCORE_RE)
+            if named is not None:
+                weeks[kind][(year, number)] = _Raw(year, number, named[1], named[0], key, "")
+            continue
         card = cards.get(label)
-        if card is None:
+        if card is None or kind not in weeks or (year, number) not in weeks[kind]:
             continue
         named = _named(card.big, _BY_RE if kind in ("blowout", "closest") else _SCORE_RE)
-        if named is not None:
-            weeks[kind][(year, number)] = _Raw(year, number, named[1], named[0], key, "")
+        if named is None:
+            continue
+        who = named[0]
+        if kind in ("blowout", "closest"):
+            parts = who.split(" over ")
+            if any(part in sitting for part in parts):
+                continue
+        elif who in sitting:
+            continue
+        weeks[kind][(year, number)] = _Raw(year, number, named[1], named[0], key, "")
 
 
 def _board(rows: list[_Raw], higher: bool) -> dict[str, list[dict[str, Any]]]:
@@ -1527,7 +1602,7 @@ def build_ranks(
         _fill_playoffs(record, players.get(int(year)), weeks, every)
     for (year, _week), recap in sorted(extras.items()):
         if recap is not None:
-            _apply_saved_scores(weeks, every, int(year), recap)
+            _apply_saved_scores(weeks, every, int(year), recap, records.get(int(year)))
     if not any(weeks.values()):
         return None
     spots: dict[str, RankSpot] = {}

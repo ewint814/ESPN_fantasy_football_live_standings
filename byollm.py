@@ -725,7 +725,8 @@ SECTIONS: tuple[Section, ...] = (
     Section(
         "moves",
         "moves",
-        "Pickups, drops, trades and ESPN's season counters, plus the Moves page leaderboards.",
+        "Pickups, drops, trades and ESPN's season counters, plus the Moves page leaderboards. "
+        "A start counts only in a week the team had a game. A playoff bye is not a game.",
         _moves,
         _team_moves,
     ),
@@ -753,7 +754,14 @@ SECTIONS: tuple[Section, ...] = (
         _badges,
         _team_badges,
     ),
-    Section("recaps", "recap", "This season's weekly recap cards.", _recaps, _same(_recaps)),
+    Section(
+        "recaps",
+        "recap",
+        "This season's weekly recap cards. A playoff bye is left out, including the "
+        "losers' bracket byes ESPN still schedules.",
+        _recaps,
+        _same(_recaps),
+    ),
     Section(
         "season",
         "recap",
@@ -805,7 +813,9 @@ SECTIONS: tuple[Section, ...] = (
         "Power rankings and simulated playoff/bye/title odds by week. Sacko is the chance of "
         "losing the six-team losers' bracket. On the latest week, others is each other game's "
         "effect on that team after his own game; the other results interact, so they need not "
-        "add up exactly to the everyone-else part.",
+        "add up exactly to the everyone-else part. A playoff bye is not a matchup. "
+        "Live uses the standings fetch and updates "
+        "with those scores. A Live row can include the game so far and the same Why split.",
         _power,
         _team_power,
     ),
@@ -821,7 +831,8 @@ SECTIONS: tuple[Section, ...] = (
         "players",
         "players",
         "NFL players on end-of-season rosters 2011 on, with how those seasons ended, and each "
-        "manager's player profile (top scorers, best weeks, bench, players who got away).",
+        "manager's player profile (top scorers, best weeks, bench, players who got away). "
+        "A playoff bye week is left out.",
         _players,
         _team_players,
     ),
@@ -829,12 +840,13 @@ SECTIONS: tuple[Section, ...] = (
     Section(
         "team_page",
         "team",
-        "One manager's page: this season's team name, record and points when the league "
-        "is loaded, career record, titles and playoff trips, and the last finished season. "
-        "Recap counts are this season's finished weeks. Rivals are head-to-head against the "
-        "current league, split into overall, regular season, winners' bracket and losers' bracket. "
+        "One manager's page. It opens on how he does against every rival. "
+        "The head-to-head total and kryptonite are one short line. "
+        "Rivals are head-to-head against the current league, split into overall, "
+        "regular season, winners' bracket and losers' bracket. "
         "Edges are how opponents score against him in the regular season; plus means more than "
         "they usually do. The first edge is kryptonite and the last is the easiest matchup. "
+        "This season's recap counts, career record, and started players sit below. "
         "Players are his top scorers. A dash in years means that player is outside the short list.",
         _team_page_league,
         _team_page_one,

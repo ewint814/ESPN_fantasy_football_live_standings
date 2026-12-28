@@ -21,6 +21,7 @@ from league_players import (
     MIN_STARTS_PER_WEEK,
     PHASES,
     SIZES,
+    _player_rows,
     dump_players,
     load_players_snapshot,
     players_view,
@@ -56,6 +57,15 @@ def test_snapshot_round_trip() -> None:
         if year >= 2018:
             assert season.weeks, year
         assert season.final, year
+
+
+def test_losers_bye_weeks_stay_out() -> None:
+    rows = _player_rows(SEASONS, RECORDS, MOVES)
+    sitting = {(row.year, row.week, row.team_id) for row in rows}
+    assert (2025, 16, 2) not in sitting and (2025, 16, 3) not in sitting
+    assert (2024, 16, 2) not in sitting and (2024, 16, 10) not in sitting
+    assert (2025, 16, 1) in sitting
+    assert (2022, 17, 9) in sitting and (2018, 13, 3) in sitting
 
 
 def test_players_list() -> None:
@@ -145,6 +155,7 @@ def test_routes() -> None:
 def main() -> None:
     test_year_span()
     test_snapshot_round_trip()
+    test_losers_bye_weeks_stay_out()
     test_players_list()
     test_profiles()
     test_got_away()

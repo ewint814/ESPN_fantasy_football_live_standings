@@ -569,6 +569,7 @@
                 {% if live %}<button type="button" class="toggle-btn" id="live-btn" aria-pressed="false">Live</button>{% endif %}
             </div>
             <p class="note" id="lead"></p>
+            <p class="note" id="live-since" hidden></p>
             <div class="card table-wrap">
                 <table class="table{% if sacko %} wide{% endif %}">
                     <thead>
@@ -651,7 +652,8 @@
             return null;
         })();
         const WEEKS = SERVER_WEEKS && SERVER_WEEKS.length ? SERVER_WEEKS : (CACHED ? CACHED.weeks : []);
-        const LIVE = {{ live|tojson }} || (CACHED && CACHED.live) || null;
+        let LIVE = {{ live|tojson }} || (CACHED && CACHED.live) || null;
+        let LIVE_SINCE = {{ last_update|tojson }} || (CACHED && CACHED.live_since) || null;
         const CALIBRATION = {{ calibration|tojson }};
         const REGULAR = {{ regular|tojson }};
         const COLORS = ['#1565c0', '#c62828', '#2e7d32', '#ef6c00', '#6a1b9a', '#00838f', '#6d4c41', '#ad1457', '#283593', '#f57f17', '#455a64', '#558b2f'];
@@ -808,6 +810,7 @@
                 : current === 0
                 ? 'Before week 1. Ranked by title odds.'
                 : 'After week ' + current + '. Ranked by title odds.';
+            paintLiveSince();
             const body = document.getElementById('rows');
             body.textContent = '';
             const prevView = byWeek.get(current - 1);
@@ -959,27 +962,38 @@
         const FIELD_LABELS = { title: 'Title', playoffs: 'Playoffs', bye: 'Bye', top_five: 'Top 5', points_spot: '6th', sacko: 'Sacko' };
         let whyField = 'title';
         let sheetField = 'title';
+        let sheetTeam = null;
+
+        function partValue(values, field) {
+            const index = { playoffs: 0, title: 1, bye: 2, top_five: 3, points_spot: 4, sacko: 5 }[field];
+            return values.length > index ? values[index] : 0;
+        }
 
         // Each other game on top of his own result, biggest first. The other results also
         // interact, so whatever the games don't explain one at a time is the last line.
-        function otherGames(row, index, total) {
-            const key = index === 0 ? 'playoffs' : 'title';
+        function otherGames(row, field, total, live) {
             const list = el('div', { class: 'others' });
-            const games = [...row.others].sort((a, b) => Math.abs(b[key]) - Math.abs(a[key]));
+            const games = [...row.others].sort((a, b) => Math.abs(b[field] || 0) - Math.abs(a[field] || 0));
             let sum = 0;
             for (const game of games) {
-                sum += game[key];
+                const moved = game[field] || 0;
+                sum += moved;
                 const [home, away] = game.teams;
                 const [homeScore, awayScore] = game.scores;
-                const homeWon = homeScore >= awayScore;
-                const winner = homeWon ? home : away;
-                const loser = homeWon ? away : home;
                 const line = el('div', { class: 'other' });
-                const verb = homeScore === awayScore ? ' tied ' : ' beat ';
-                line.appendChild(el('span', {}, person(current, winner) + verb + person(current, loser) + ' '
-                    + Math.max(homeScore, awayScore).toFixed(1) + '–' + Math.min(homeScore, awayScore).toFixed(1)));
-                const amount = el('span', { class: 'num' }, signed(game[key]));
-                amount.style.color = tone(game[key]);
+                if (live) {
+                    line.appendChild(el('span', {}, person(current, home) + ' ' + homeScore.toFixed(1)
+                        + '–' + awayScore.toFixed(1) + ' ' + person(current, away)));
+                } else {
+                    const homeWon = homeScore >= awayScore;
+                    const winner = homeWon ? home : away;
+                    const loser = homeWon ? away : home;
+                    const verb = homeScore === awayScore ? ' tied ' : ' beat ';
+                    line.appendChild(el('span', {}, person(current, winner) + verb + person(current, loser) + ' '
+                        + Math.max(homeScore, awayScore).toFixed(1) + '–' + Math.min(homeScore, awayScore).toFixed(1)));
+                }
+                const amount = el('span', { class: 'num' }, signed(moved));
+                amount.style.color = tone(moved);
                 line.appendChild(amount);
                 list.appendChild(line);
             }
@@ -1006,8 +1020,7 @@
             return line;
         }
 
-        function steps(row, prev, weekLabel, prevLabel) {
-            const index = whyField === 'playoffs' ? 0 : 1;
+        function steps(row, prev, weekLabel, prevLabel, live) {
             const noun = FIELD_LABELS[whyField];
             const box = el('div', { class: 'steps' });
             const start = el('div', { class: 'step-end' });
@@ -1016,7 +1029,7 @@
             box.appendChild(start);
             const names = ['His game', 'Everyone else\'s games', 'Strength update'];
             row.parts.forEach((values, i) => {
-                const value = values[index];
+                const value = partValue(values, whyField);
                 const color = tone(value);
                 const step = el('div', { class: 'step' });
                 const opens = (i === 1 && row.others) || i === 2;
@@ -1041,7 +1054,7 @@
                 if (opens) {
                     const detail = el('div');
                     detail.hidden = true;
-                    if (i === 1) detail.appendChild(otherGames(row, index, value));
+                    if (i === 1) detail.appendChild(otherGames(row, whyField, value, live));
                     else detail.appendChild(el('p', { class: 'fine' }, strengthReason(row)));
                     top.addEventListener('click', () => {
                         const open = top.getAttribute('aria-expanded') === 'true';
@@ -1063,11 +1076,19 @@
         function openSheet(team) {
             const live = liveOn && LIVE;
             const view = live ? LIVE : byWeek.get(current);
-            if (playoffWeek(live ? LIVE.week : current) && sheetField !== 'title' && sheetField !== 'sacko') {
+            const sheetWeek = live ? LIVE.week : current;
+            const whyFields = shownColumns(sheetWeek).map(([field]) => field);
+            if (playoffWeek(sheetWeek) && sheetField !== 'title' && sheetField !== 'sacko') {
                 sheetField = 'title';
             }
-            if (playoffWeek(live ? LIVE.week : current) && whyField === 'playoffs') {
-                whyField = 'title';
+            if (!whyFields.includes(whyField)) whyField = whyFields[0] || 'title';
+            sheetTeam = team;
+            const backNow = document.getElementById('sheet-back');
+            const opened = [];
+            if (backNow && !backNow.hidden) {
+                document.querySelectorAll('#sheet-body .step-top').forEach((button, index) => {
+                    if (button.getAttribute('aria-expanded') === 'true') opened.push(index);
+                });
             }
             const row = view.rows.find((r) => r.team === team);
             const prevWeek = live ? latest : current - 1;
@@ -1079,7 +1100,7 @@
             const prevLabel = prevWeek === 0 ? 'before week 1' : 'after week ' + prevWeek;
             const title = document.getElementById('sheet-title');
             title.textContent = row.person;
-            if (!playoffWeek(live ? LIVE.week : current)) {
+            if (!playoffWeek(sheetWeek)) {
                 if (row.bye_settled === 'in') title.appendChild(el('span', { class: 'tag bye' }, 'BYE'));
                 else if (row.playoffs_settled === 'in') title.appendChild(el('span', { class: 'tag in' }, 'IN'));
                 else if (row.playoffs_settled === 'out') title.appendChild(el('span', { class: 'tag out' }, 'OUT'));
@@ -1101,25 +1122,31 @@
             head.appendChild(big);
             body.appendChild(head);
 
-            if (!row.game && playoffWeek(live ? LIVE.week : current) && row.parts) {
+            if (!row.game && playoffWeek(sheetWeek) && row.parts) {
                 body.appendChild(el('p', { class: 'fine' }, 'Bye this week.'));
             }
             if (row.game) {
                 const game = row.game;
-                const won = game.score > game.opponent_score;
-                const tied = game.score === game.opponent_score;
                 const box = el('div', { class: 'game-box' });
-                box.appendChild(el('div', { class: 'small' }, 'Week ' + current));
-                box.appendChild(el('div', { class: 'strong' }, (won ? 'W ' : tied ? 'T ' : 'L ') + game.score.toFixed(1) + '–'
-                    + game.opponent_score.toFixed(1) + ' vs ' + person(current, game.opponent)));
-                let note = signed(game.score - game.expected) + ' vs expected';
-                if (game.cut !== null) {
-                    note = (game.score >= game.cut ? 'Top-half W' : 'Top-half L') + ' (cut ' + game.cut.toFixed(1) + ') · ' + note;
-                }
-                box.appendChild(el('div', { class: 'muted' }, note));
-                if (row.previous_strength !== null) {
-                    box.appendChild(el('div', { class: 'muted' }, 'Strength ' + row.previous_strength.toFixed(1)
-                        + ' → ' + row.strength.toFixed(1) + ' pts/week'));
+                box.appendChild(el('div', { class: 'small' }, 'Week ' + sheetWeek));
+                if (live || game.live) {
+                    box.appendChild(el('div', { class: 'strong' }, game.score.toFixed(1) + '–'
+                        + game.opponent_score.toFixed(1) + ' vs ' + person(current, game.opponent)));
+                    box.appendChild(el('div', { class: 'muted' }, 'proj ' + game.expected.toFixed(1)));
+                } else {
+                    const won = game.score > game.opponent_score;
+                    const tied = game.score === game.opponent_score;
+                    box.appendChild(el('div', { class: 'strong' }, (won ? 'W ' : tied ? 'T ' : 'L ') + game.score.toFixed(1) + '–'
+                        + game.opponent_score.toFixed(1) + ' vs ' + person(current, game.opponent)));
+                    let note = signed(game.score - game.expected) + ' vs expected';
+                    if (game.cut !== null) {
+                        note = (game.score >= game.cut ? 'Top-half W' : 'Top-half L') + ' (cut ' + game.cut.toFixed(1) + ') · ' + note;
+                    }
+                    box.appendChild(el('div', { class: 'muted' }, note));
+                    if (row.previous_strength !== null) {
+                        box.appendChild(el('div', { class: 'muted' }, 'Strength ' + row.previous_strength.toFixed(1)
+                            + ' → ' + row.strength.toFixed(1) + ' pts/week'));
+                    }
                 }
                 body.appendChild(box);
             }
@@ -1129,7 +1156,7 @@
             oddsHead.appendChild(el('span', { class: 'strong' }, 'Odds'));
             if (prev) oddsHead.appendChild(el('span', { class: 'small' }, (prevWeek === 0 ? 'Pre' : 'Week ' + prevWeek) + ' → ' + (live ? 'Live' : 'Week ' + current)));
             odds.appendChild(oddsHead);
-            for (const [field, settle] of shownColumns(live ? LIVE.week : current)) {
+            for (const [field, settle] of shownColumns(sheetWeek)) {
                 const seed = seedField(field);
                 const line = el('div', { class: 'odds-line' });
                 line.appendChild(el('span', { class: 'label' }, FIELD_LABELS[field]));
@@ -1150,7 +1177,6 @@
                 const whyHead = el('div', { class: 'section-head' });
                 whyHead.appendChild(el('span', { class: 'strong' }, 'Why it moved'));
                 const switcher = el('span', { class: 'why-switch' });
-                const whyFields = playoffWeek(live ? LIVE.week : current) ? ['title'] : ['title', 'playoffs'];
                 if (whyFields.length > 1) {
                     for (const field of whyFields) {
                         const button = el('button', { type: 'button', class: 'word' + (whyField === field ? ' on' : ''), 'aria-pressed': whyField === field ? 'true' : 'false' }, FIELD_LABELS[field]);
@@ -1163,8 +1189,11 @@
                     whyHead.appendChild(switcher);
                 }
                 why.appendChild(whyHead);
-                why.appendChild(steps(row, prev, nowLabel, prevLabel));
+                why.appendChild(steps(row, prev, nowLabel, prevLabel, live));
                 body.appendChild(why);
+                document.querySelectorAll('#sheet-body .step-top').forEach((button, index) => {
+                    if (opened.includes(index)) button.click();
+                });
             }
 
             if (WEEKS.length > 1) {
@@ -1205,7 +1234,7 @@
                     legend.appendChild(item);
                     note.textContent = label + ' after ' + (week.week === 0 ? 'the preseason' : 'week ' + week.week) + '. Tap a week.';
                 }
-                for (const [field] of shownColumns(live ? LIVE.week : current)) {
+                for (const [field] of shownColumns(sheetWeek)) {
                     const button = el('button', {
                         type: 'button',
                         class: 'toggle-btn',
@@ -1224,7 +1253,8 @@
                 paintTeamChart();
             }
             const back = document.getElementById('sheet-back');
-            if (window.Motion) Motion.unhide(back);
+            const already = !back.hidden;
+            if (!already && window.Motion) Motion.unhide(back);
             back.hidden = false;
             document.body.style.overflow = 'hidden';
         }
@@ -1232,6 +1262,7 @@
         function closeSheet() {
             const back = document.getElementById('sheet-back');
             if (back.hidden) return;
+            sheetTeam = null;
             const done = () => {
                 back.hidden = true;
                 document.body.style.overflow = '';
@@ -1266,6 +1297,89 @@
             renderRace();
         }
 
+        function formatEasternClock(iso) {
+            const clock = new Intl.DateTimeFormat('en-US', {
+                timeZone: 'America/New_York',
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+                hour12: true,
+            }).format(new Date(iso));
+            return clock + ' ET';
+        }
+
+        function paintLiveSince() {
+            const stamp = document.getElementById('live-since');
+            if (!stamp) return;
+            if (liveOn && LIVE && LIVE_SINCE) {
+                stamp.hidden = false;
+                stamp.textContent = 'Live since ' + formatEasternClock(LIVE_SINCE);
+            } else {
+                stamp.hidden = true;
+                stamp.textContent = '';
+            }
+        }
+
+        function toggleLive() {
+            const liveButton = document.getElementById('live-btn');
+            if (!liveButton) return;
+            liveOn = !liveOn;
+            liveButton.classList.toggle('active', liveOn);
+            liveButton.setAttribute('aria-pressed', liveOn ? 'true' : 'false');
+            renderRows();
+        }
+
+        function ensureLiveButton() {
+            if (!LIVE || document.getElementById('live-btn')) return;
+            const liveButton = el('button', {
+                type: 'button',
+                class: 'toggle-btn',
+                id: 'live-btn',
+                'aria-pressed': 'false',
+            }, 'Live');
+            liveButton.addEventListener('click', toggleLive);
+            document.querySelector('.week-pick').appendChild(liveButton);
+        }
+
+        function rememberLive() {
+            try {
+                if (SERVER_WEEKS && SERVER_WEEKS.length) {
+                    localStorage.setItem('schmacked-power', JSON.stringify({
+                        weeks: SERVER_WEEKS,
+                        live: LIVE,
+                        live_since: LIVE_SINCE,
+                    }));
+                }
+            } catch (e) {}
+        }
+
+        function applyLiveUpdate(data) {
+            if (data.last_update) LIVE_SINCE = data.last_update;
+            if (data.live) {
+                const incoming = data.live.rows && data.live.rows.some((row) => row.parts);
+                const held = LIVE && LIVE.rows && LIVE.rows.some((row) => row.parts);
+                if (incoming || !held) LIVE = data.live;
+                ensureLiveButton();
+            }
+            if (liveOn && LIVE) {
+                renderRows();
+                const back = document.getElementById('sheet-back');
+                if (sheetTeam !== null && back && !back.hidden) openSheet(sheetTeam);
+            } else paintLiveSince();
+            rememberLive();
+        }
+
+        function connectLive() {
+            const source = new EventSource('/stream');
+            source.onmessage = function (event) {
+                applyLiveUpdate(JSON.parse(event.data));
+            };
+            source.onerror = function () {
+                source.close();
+                setTimeout(connectLive, 5000);
+            };
+        }
+
         select.addEventListener('change', () => {
             current = Number(select.value);
             liveOn = false;
@@ -1277,14 +1391,7 @@
             render();
         });
         const liveButton = document.getElementById('live-btn');
-        if (liveButton) {
-            liveButton.addEventListener('click', () => {
-                liveOn = !liveOn;
-                liveButton.classList.toggle('active', liveOn);
-                liveButton.setAttribute('aria-pressed', liveOn ? 'true' : 'false');
-                renderRows();
-            });
-        }
+        if (liveButton) liveButton.addEventListener('click', toggleLive);
         for (const button of document.querySelectorAll('#race-switch .toggle-btn')) {
             button.addEventListener('click', () => {
                 raceField = button.getAttribute('data-field');
@@ -1307,14 +1414,8 @@
         render();
         if (window.Motion) Motion.stagger(document.getElementById('rows').children);
         renderCalibration();
-        try {
-            if (SERVER_WEEKS && SERVER_WEEKS.length) {
-                localStorage.setItem('schmacked-power', JSON.stringify({
-                    weeks: SERVER_WEEKS,
-                    live: {{ live|tojson }},
-                }));
-            }
-        } catch (e) {}
+        rememberLive();
+        connectLive();
         }
     </script>
 </body>

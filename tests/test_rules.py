@@ -5,7 +5,7 @@ import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-from league_rules import playoff_round_name, regular_weeks_for, rules_for  # noqa: E402
+from league_rules import playoff_game_week, playoff_round_name, regular_weeks_for, rules_for  # noqa: E402
 
 
 def test_rule_timeline() -> None:
@@ -28,6 +28,9 @@ def test_rule_timeline() -> None:
     assert regular_weeks_for(2020) == 12 and regular_weeks_for(2026) == 14
     assert playoff_round_name(2026, 15) == "first round of the playoffs"
     assert playoff_round_name(2026, 14) == ""
+    assert playoff_game_week(2026, "Round 2") == 16
+    assert playoff_game_week(2026, "Week 16") == 16
+    assert playoff_game_week(2026, "5th place week 16") == 16
 
 
 if __name__ == "__main__":

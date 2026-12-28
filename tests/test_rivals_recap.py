@@ -520,7 +520,7 @@ def test_saved_week_12_matches_the_corner() -> None:
     assert player_rank is not None and player_rank.all_text == "14/120"
 
 
-def test_fifth_place_weeks_count_in_playoff_ranks() -> None:
+def test_fifth_place_weeks_stay_out_of_playoff_ranks() -> None:
     teams = (
         TeamRecord(1, "A", "Ann", 1, 0, 0, 100.0),
         TeamRecord(2, "B", "Bob", 0, 1, 0, 40.0),
@@ -549,10 +549,13 @@ def test_fifth_place_weeks_count_in_playoff_ranks() -> None:
     ranks = build_ranks({2024: SeasonRecord(2024, teams, games, weeks)}, {2024: players}, {})
     assert ranks is not None
     lows = ranks.boards["low"]["playoffs"]["week"]["all"]
-    assert {row["key"]: row["who"] for row in lows}["2024-16"] == "Di"
+    assert all(row["key"] != "2024-16" for row in lows)
     listed = ranks.boards["high"]["playoffs"]["every"]["all"]
-    assert {row["value"] for row in listed} >= {80.0, 60.0}
-    assert all(row["value"] not in (150.0, 140.0) for row in listed)
+    assert all(row["value"] not in (80.0, 60.0, 150.0, 140.0) for row in listed)
+    assert any(row["key"] == "2024-15" for row in listed)
+    recaps = recaps_from_record(SeasonRecord(2024, teams, games, weeks), players)
+    week = next(recap for recap in recaps if recap.week == 16)
+    assert any(game.win_score == 80.0 or game.lose_score == 80.0 for game in week.games)
 
 
 def test_two_week_playoff_never_counts_as_one_score() -> None:
@@ -794,6 +797,20 @@ def test_week_complete_waits_for_live_starters() -> None:
     assert week_complete([done])
 
 
+def test_playoff_bye_is_left_out_of_the_week() -> None:
+    boxes = [
+        box(1, 2, [player("Star", "WR", 40)], [player("Other", "WR", 10)]),
+        box(7, 12, [player("Bye high", "WR", 99)], [player("Bye low", "WR", 1, played=0)]),
+    ]
+    recap = week_recap(boxes, 16, 2026, 14, True, lambda team: f"P{team.team_id}", {7, 12})
+    assert recap is not None
+    assert {item.person for item in recap.scores} == {"P1", "P2"}
+    assert all({game.win, game.lose} != {"P7", "P12"} for game in recap.games)
+    assert recap.cards[0].big == "P1 40.0"
+    assert not week_complete(boxes)
+    assert week_complete(boxes, {7, 12})
+
+
 def main() -> None:
     test_rivals_json_lists_games_and_teams()
     test_two_week_game_reads_both_weeks_with_team_a_on_the_left()
@@ -807,7 +824,7 @@ def main() -> None:
     test_season_counts_add_up_the_weekly_cards()
     test_season_picker_sits_above_the_latest_week()
     test_corner_rank_uses_every_regular_week_and_since_2018()
-    test_fifth_place_weeks_count_in_playoff_ranks()
+    test_fifth_place_weeks_stay_out_of_playoff_ranks()
     test_two_week_playoff_never_counts_as_one_score()
     test_one_week_playoff_uses_the_week_the_lineups_add_up_to()
     test_cards_only_week_keeps_the_other_scores()
@@ -820,6 +837,7 @@ def main() -> None:
     test_two_week_recap_scores_the_week_alone_and_old_years_skip_top_half()
     test_recap_snapshot_round_trip()
     test_week_complete_waits_for_live_starters()
+    test_playoff_bye_is_left_out_of_the_week()
     print("rivals and recap ok")
 
 

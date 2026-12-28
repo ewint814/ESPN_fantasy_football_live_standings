@@ -393,7 +393,7 @@
       "location": "",
       "method": "GET",
       "path": "/history",
-      "sha256": "a220df3b74a1868ff3a714a835b3b558a8f11a40bb85a98d36d9d428b81583db",
+      "sha256": "b6e7e00cd82cf427003b85d0f08a0539b15d625cb4a9024c0245b02729357a9f",
       "status": 200,
       "vary": "",
       "www_authenticate": ""
@@ -603,7 +603,7 @@
       "location": "",
       "method": "GET",
       "path": "/moves",
-      "sha256": "8173fc16d8d3c1901b48c9b604504501692e0c15846f506862ca1bd6c51d3751",
+      "sha256": "66858834ea5d5a6d76ea6e8172abd787e0739e2c0cc5d28b968d19b7941a1566",
       "status": 200,
       "vary": "",
       "www_authenticate": ""
@@ -678,7 +678,7 @@
       "location": "",
       "method": "GET",
       "path": "/power",
-      "sha256": "96058b8d4adb3be0023b2c132ea6c9ab385b6ce6026c5b1cdfa1cdda8e975da1",
+      "sha256": "9c00e90e1f675776f90f9f499d7068f1a93474737acb808af6cc81ac6aaf0f98",
       "status": 200,
       "vary": "",
       "www_authenticate": ""
@@ -738,7 +738,7 @@
       "location": "",
       "method": "GET",
       "path": "/players",
-      "sha256": "9b964299de3d3bda1f9b93df3fe3082d8c7b324006068c52f99d65b17f7272aa",
+      "sha256": "bdb452c29e9e143f5036745bd86d5709294fde98d4be0461a32f2492b2ddd8f0",
       "status": 200,
       "vary": "",
       "www_authenticate": ""
@@ -753,7 +753,7 @@
       "location": "",
       "method": "GET",
       "path": "/team",
-      "sha256": "a57638c220ebeab02fdfef6daf18c8ce09e75a929c998cf697cf10c0c96f2dc8",
+      "sha256": "eba56c9a6bc46a966b0d1f566b80b08894061d3722668d530c7ce6dd8bf5055a",
       "status": 200,
       "vary": "",
       "www_authenticate": ""
@@ -768,7 +768,7 @@
       "location": "",
       "method": "GET",
       "path": "/team?p=Joe&kind=regular&sort=years&more=1",
-      "sha256": "45eb18f97fd8ab599b0e6ae02d5fe707d8e107d76b634d73b93db98e7810b5fe",
+      "sha256": "71c3bac0fe703b685be87b6a1dcbb57dd0665e86e65c03d0161f74345b25e0c9",
       "status": 200,
       "vary": "",
       "www_authenticate": ""
@@ -783,7 +783,7 @@
       "location": "",
       "method": "GET",
       "path": "/players/profiles.json",
-      "sha256": "64ac6675fa6c4bb5f48f5e6c06d2fe6939e4ab0be46c8bbe4d38de0ffd7f0dc8",
+      "sha256": "e4f904673bd24440c9171ddc550147ece68417bf0e3cd4818b9466f510859903",
       "status": 200,
       "vary": "",
       "www_authenticate": ""
@@ -828,7 +828,7 @@
       "location": "",
       "method": "GET",
       "path": "/byollm/league.json",
-      "sha256": "576f9df38fcc2a8f94182221fcd05435822607e21d206c8e106240911e9f2364",
+      "sha256": "207cb3539ff3f2c4d10ed5657d73c78564e8d88940fe0c8528ead9142370e3f6",
       "status": 200,
       "vary": "",
       "www_authenticate": ""
@@ -843,7 +843,7 @@
       "location": "",
       "method": "GET",
       "path": "/byollm/team.json?person=Bergel",
-      "sha256": "9a5aa3b40087fc4106a16be0042795a1d9a0cc80b0098ac46c9c7eb8abadf44a",
+      "sha256": "de8323dec802f234bff544100e691c5c598aea74a6495ba2893b373b7a8829ac",
       "status": 200,
       "vary": "",
       "www_authenticate": ""
@@ -1075,13 +1075,14 @@
     }
   ],
   "sse": [
-    "data: {\"scores\": [], \"last_update\": null}\n\n",
-    "data: {\"scores\": [], \"last_update\": null, \"week\": 14, \"nfl_year\": 2026, \"api_error\": \"\\u274c Configuration Error: Missing required environment variables: ESPN_LEAGUE_ID, ESPN_S2, ESPN_SWID\\n\\n\\ud83d\\udca1 Fix: Set ESPN_LEAGUE_ID, ESPN_S2, and ESPN_SWID in Render Dashboard \\u2192 Environment\"}\n\n"
+    "data: {\"scores\": [], \"last_update\": null, \"week\": 14, \"nfl_year\": 2026, \"api_error\": \"\\u274c Configuration Error: Missing required environment variables: ESPN_LEAGUE_ID, ESPN_S2, ESPN_SWID\\n\\n\\ud83d\\udca1 Fix: Set ESPN_LEAGUE_ID, ESPN_S2, and ESPN_SWID in Render Dashboard \\u2192 Environment\", \"live\": null}\n\n",
+    "data: {\"scores\": [], \"last_update\": null, \"week\": 14, \"nfl_year\": 2026, \"api_error\": \"\\u274c Configuration Error: Missing required environment variables: ESPN_LEAGUE_ID, ESPN_S2, ESPN_SWID\\n\\n\\ud83d\\udca1 Fix: Set ESPN_LEAGUE_ID, ESPN_S2, and ESPN_SWID in Render Dashboard \\u2192 Environment\", \"live\": null}\n\n"
   ],
   "threads": [
     "_update_scores",
     "_load_espn_history_then_moves",
     "_players_loop",
-    "_warm_loop"
+    "_warm_loop",
+    "_run_live"
   ]
 }

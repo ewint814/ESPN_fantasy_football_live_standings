@@ -24,6 +24,7 @@ from bracket import (
     combine_weeks,
     game_between,
     loser_id,
+    losers_bye_ids,
     losers_seeds,
     losers_six,
     owner_matches,
@@ -35,7 +36,7 @@ from bracket import (
     winners_six,
 )
 from league_history import champion, sheet_name_for
-from league_rules import FIFTH_PLACE_WEEK_PREFIX, rules_for
+from league_rules import FIFTH_PLACE_WEEK_PREFIX, playoff_game_week, rules_for
 from league_stats import (
     GameRecord,
     SeasonRecord,
@@ -225,19 +226,24 @@ def _season_record(
         ]
     else:
         seeded = set(seed_ids)
-        playoff_games = [
-            GameRecord(
-                "winners" if {game.home_id, game.away_id} <= seeded else "losers",
-                f"Week {index + 1}",
-                game.home_id,
-                game.away_id,
-                game.home_score,
-                game.away_score,
-            )
-            for index, week in zip(indexes, weeks, strict=True)
-            if index >= start
-            for game in week
-        ]
+        playoff_games = []
+        for index, week in zip(indexes, weeks, strict=True):
+            if index < start:
+                continue
+            sitting = sitting_teams(teams, year, index + 1, start)
+            for game in week:
+                if game.home_id in sitting or game.away_id in sitting:
+                    continue
+                playoff_games.append(
+                    GameRecord(
+                        "winners" if {game.home_id, game.away_id} <= seeded else "losers",
+                        f"Week {index + 1}",
+                        game.home_id,
+                        game.away_id,
+                        game.home_score,
+                        game.away_score,
+                    )
+                )
     return SeasonRecord(year, team_rows, tuple(games + playoff_games), tuple(week_rows))
 
 
@@ -498,6 +504,53 @@ def _played_weeks(teams: list[Any], year: int) -> tuple[list[int], list[list[Gam
             indexes.append(index)
             weeks.append(games)
     return indexes, weeks
+
+
+def sitting_teams(
+    teams: list[Any],
+    year: int,
+    week: int,
+    regular_season_weeks: int | None = None,
+) -> frozenset[int]:
+    """Teams on a playoff bye that week. ESPN may still pair the losers' byes."""
+    rules = rules_for(year)
+    if rules.byes == 0 or len(teams) < 12:
+        return frozenset()
+    regular = regular_season_weeks if regular_season_weeks is not None else rules.last_nfl_week - 3
+    try:
+        if week == regular + 1:
+            clubs = _clubs(teams, regular, year)
+            seeds = winners_seeds(clubs, year, 6)
+            if len(seeds) < 2:
+                return frozenset()
+            return frozenset(club.team_id for club in seeds[:2])
+        if week != regular + 2:
+            return frozenset()
+        clubs = _clubs(teams, regular, year)
+        opening = _games_at(teams, regular)
+        if not opening:
+            return frozenset()
+        seeds = _twelve_seeds(clubs, year, opening)
+        taken = {club.team_id for club in seeds}
+        field = [club for club in rank_clubs(clubs) if club.team_id not in taken]
+        found = losers_bye_ids(field, opening)
+        return found or frozenset()
+    except (AttributeError, IndexError, KeyError, TypeError, ValueError):
+        return frozenset()
+
+
+def playoff_week_teams(record: Any) -> dict[int, frozenset[int]]:
+    """Teams who played a real game each playoff week, from a season record."""
+    year = int(getattr(record, "year", 0) or 0)
+    found: dict[int, set[int]] = {}
+    for game in getattr(record, "games", ()) or ():
+        if str(getattr(game, "kind", "")) == "regular":
+            continue
+        week = playoff_game_week(year, str(getattr(game, "label", "")))
+        if not week:
+            continue
+        found.setdefault(week, set()).update((int(game.home), int(game.away)))
+    return {week: frozenset(teams) for week, teams in found.items()}
 
 
 def _games_at(teams: list[Any], index: int) -> list[Game]:

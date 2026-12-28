@@ -320,7 +320,7 @@ def _week_payload(tracker: Any, year: int, week: int) -> dict[str, Any]:
         if stored is not None and (stored.scores or stored.games):
             return recap_table(stored)
         league = tracker._recap_league()
-        if stored is None or league is None:
+        if league is None:
             return {"ready": False, "week": week}
         try:
             fresh = tracker._compute_recap(league, week, force=False)
@@ -596,6 +596,11 @@ def register_season(app: Flask, tracker: Any) -> None:
             live=power_json({tracker.power_live.week: tracker.power_live})[0]
             if getattr(tracker, "power_live", None) is not None
             else None,
+            last_update=(
+                tracker.last_update.isoformat()
+                if getattr(tracker, "last_update", None) is not None
+                else None
+            ),
         )
 
     @app.route("/power/whatif.json")

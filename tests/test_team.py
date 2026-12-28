@@ -191,13 +191,18 @@ def test_saved_seasons_match_the_career_board() -> None:
     assert "Show all" in html
     assert "Against you" not in html
     assert 'id="personA"' in html
+    assert 'id="personB"' in html
+    assert ">Overall</option>" in html
+    assert ">All games</option>" in html
     assert ">Eli</option>" in html
+    assert html.count(">Joe</option>") == 1
     assert 'id="kindPick"' in html
     assert 'href="/badges?p=Joe"' in html
     assert "History is still loading" not in html
     assert 'id="overall"' in html
     assert 'id="pair"' in html
-    assert "All rivals" in html
+    assert "All rivals" not in html
+    assert html.index('id="personB"') < html.index("This season") or page.marks == ()
     assert "This season" in html or page.marks == ()
     assert "Players" in html
     opened = team_page(

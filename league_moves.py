@@ -34,7 +34,7 @@ from zoneinfo import ZoneInfo
 from espn_api.football import League
 
 from constants import NON_STARTER_SLOTS
-from espn_history import _person
+from espn_history import _person, playoff_week_teams, sitting_teams
 from league_history import SHEET_ORDER
 from league_stats import SeasonRecord
 
@@ -443,6 +443,13 @@ def _fetch_schedule(
         for week in scoring:
             played.add((week, int(home)))
             played.add((week, int(away)))
+    year = int(getattr(league, "year", 0) or 0)
+    regular = int(getattr(getattr(league, "settings", None), "reg_season_count", 0) or 0) or None
+    teams = list(getattr(league, "teams", []) or [])
+    for week in {item[0] for item in played}:
+        sitting = sitting_teams(teams, year, week, regular)
+        if sitting:
+            played = {pair for pair in played if pair[0] != week or pair[1] not in sitting}
     return played, adjustments
 
 
@@ -967,10 +974,43 @@ class MovesView:
     people: tuple[str, ...]
 
 
+def without_playoff_byes(season: SeasonMoves, record: SeasonRecord | None) -> SeasonMoves:
+    """Drop playoff bye weeks that ESPN still listed as games."""
+    if record is None or not season.played:
+        return season
+    playing = playoff_week_teams(record)
+    bye_weeks = {season.regular_weeks + 1, season.regular_weeks + 2}
+    kept = tuple(
+        (week, team)
+        for week, team in season.played
+        if week not in bye_weeks
+        or week not in playing
+        or len(playing[week]) >= len(record.teams)
+        or team in playing[week]
+    )
+    if kept == season.played:
+        return season
+    return SeasonMoves(
+        season.year,
+        season.regular_weeks,
+        season.teams,
+        season.pickups,
+        season.trades,
+        season.lineups,
+        season.players,
+        season.notes,
+        season.drops,
+        kept,
+        season.weekly,
+        season.adjustments,
+    )
+
+
 def moves_view(
     seasons: dict[int, SeasonMoves], records: dict[int, SeasonRecord] | None = None
 ) -> MovesView:
-    ordered = [seasons[year] for year in sorted(seasons)]
+    book = records or {}
+    ordered = [without_playoff_byes(seasons[year], book.get(year)) for year in sorted(seasons)]
     trades = trade_ledger(ordered)
     bench, worst = bench_points(ordered)
     seeds = {

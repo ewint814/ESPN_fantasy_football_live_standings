@@ -794,6 +794,20 @@ def test_week_complete_waits_for_live_starters() -> None:
     assert week_complete([done])
 
 
+def test_playoff_bye_is_left_out_of_the_week() -> None:
+    boxes = [
+        box(1, 2, [player("Star", "WR", 40)], [player("Other", "WR", 10)]),
+        box(7, 12, [player("Bye high", "WR", 99)], [player("Bye low", "WR", 1, played=0)]),
+    ]
+    recap = week_recap(boxes, 16, 2026, 14, True, lambda team: f"P{team.team_id}", {7, 12})
+    assert recap is not None
+    assert {item.person for item in recap.scores} == {"P1", "P2"}
+    assert all({game.win, game.lose} != {"P7", "P12"} for game in recap.games)
+    assert recap.cards[0].big == "P1 40.0"
+    assert not week_complete(boxes)
+    assert week_complete(boxes, {7, 12})
+
+
 def main() -> None:
     test_rivals_json_lists_games_and_teams()
     test_two_week_game_reads_both_weeks_with_team_a_on_the_left()
@@ -820,6 +834,7 @@ def main() -> None:
     test_two_week_recap_scores_the_week_alone_and_old_years_skip_top_half()
     test_recap_snapshot_round_trip()
     test_week_complete_waits_for_live_starters()
+    test_playoff_bye_is_left_out_of_the_week()
     print("rivals and recap ok")
 
 

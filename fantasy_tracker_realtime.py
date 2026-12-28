@@ -32,7 +32,7 @@ from constants import (
     RECAP_RECHECK_SECONDS,
 )
 from espn_access import current_week, open_league, scoreboard_has_game
-from espn_history import _person, read_history
+from espn_history import _person, read_history, sitting_teams
 from game_clocks import (
     calculate_live_projection,
     clock_for_team,
@@ -656,17 +656,36 @@ class FantasyTracker:
             if cached is not None and cached[0] == key and now - cached[1] < 120:
                 return list(cached[2])
         weeks = list(range(1, current))
-        if current and week_complete(self._cached_boxes(league, current, refresh=refresh)):
+        sitting = self._sitting(league, current) if current else frozenset()
+        if current and week_complete(self._cached_boxes(league, current, refresh=refresh), sitting):
             weeks.append(current)
         with self.recap_lock:
             self.finished_cache = (key, time.monotonic(), list(weeks))
         return list(weeks)
 
+    def _sitting(self, league: League, week: int) -> frozenset[int]:
+        """Teams on a playoff bye that week. Empty when the bracket is not known yet."""
+        regular = int(getattr(league.settings, "reg_season_count", 0) or 0) or None
+        return sitting_teams(list(league.teams), int(league.year), week, regular)
+
+    def _recap_has_bye(self, recap: Recap, sitting: frozenset[int]) -> bool:
+        """A saved week that still counts a playoff bye as a game."""
+        if not sitting:
+            return False
+        playing = 12 - len(sitting)
+        return len(recap.scores) > playing or len(recap.games) > playing // 2
+
     def _stored_recap(self, week: int) -> Recap | None:
         """A recap already built. A tap must not wait on ESPN for a week it did not ask for."""
         key = (self.nfl_year, week)
         with self.recap_lock:
-            return self.recaps.get(key)
+            stored = self.recaps.get(key)
+        if stored is None:
+            return None
+        league = self._recap_league()
+        if league is not None and self._recap_has_bye(stored, self._sitting(league, week)):
+            return None
+        return stored
 
     def _compute_recap(self, league: League, week: int, *, force: bool) -> Recap | None:
         periods = getattr(league.settings, 'matchup_periods', {}) or {}
@@ -680,6 +699,7 @@ class FantasyTracker:
             int(getattr(league.settings, 'reg_season_count', 0) or 0),
             weekly_score,
             _person,
+            self._sitting(league, week),
         )
 
     def _remember_recap(self, key: tuple[int, int], summary: Recap | None) -> None:
@@ -697,9 +717,12 @@ class FantasyTracker:
 
     def _week_recap(self, league: League, week: int) -> Recap | None:
         key = (self.nfl_year, week)
+        sitting = self._sitting(league, week)
         with self.recap_lock:
             if key in self.recaps:
-                return self.recaps[key]
+                stored = self.recaps[key]
+                if stored is None or not self._recap_has_bye(stored, sitting):
+                    return stored
         summary = self._compute_recap(league, week, force=False)
         self._remember_recap(key, summary)
         return summary
@@ -714,8 +737,11 @@ class FantasyTracker:
             key = (year, week)
             with self.recap_lock:
                 stored = key in self.recaps
+                recap = self.recaps.get(key)
                 checked = self.recap_checked.get(key, 0.0)
-            if not stored:
+            if not stored or (
+                recap is not None and self._recap_has_bye(recap, self._sitting(league, week))
+            ):
                 missing.append(week)
             elif now - checked >= RECAP_RECHECK_SECONDS:
                 due.append(week)

@@ -182,6 +182,9 @@ use it instead of hard-coding years.
 
 - 2011: 8 teams. 2012–2020: 10 teams. 2021 on: 12 teams.
 - 2011–2020: 4 playoff teams, no byes. 2021 on: 6 playoff teams, seeds 1–2 get byes.
+  In the losers' bracket the best first-round winner and the worst first-round loser sit
+  the second playoff week. ESPN still pairs those two. Treat that pairing as a bye:
+  it is not a game, it stays off the week card, and it counts nowhere.
 - 2011 playoff rounds are two weeks added together.
 - 2023 on: a second weekly game, the top-half game (top half of scores win). Bracket reseeds
   after the first playoff week.

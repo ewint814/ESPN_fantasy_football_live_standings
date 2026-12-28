@@ -15,6 +15,7 @@ from types import SimpleNamespace
 
 import pytz
 from flask import Flask
+from test_bracket import set_game, twelve_team_season
 
 from clinch import Race, can_make, can_miss
 from league_rules import rules_for
@@ -522,6 +523,25 @@ def fake_league(played: int) -> SimpleNamespace:
     )
 
 
+def test_playoff_byes_are_not_matchups() -> None:
+    teams = twelve_team_season()
+    set_game(teams, 2, (7, 12, 50, 40))
+    league = SimpleNamespace(
+        year=2024,
+        teams=teams,
+        settings=SimpleNamespace(reg_season_count=1),
+    )
+
+    def boxes(_week: int) -> list:
+        return []
+
+    state = season_from_league(league, lambda team: f"P{team.team_id}", 3, False, boxes, 100.0)
+    assert (7, 12) not in state.playoff_games[1] and (12, 7) not in state.playoff_games[1]
+    assert (1, 2) not in {tuple(sorted(pair)) for pair in state.playoff_games[0]}
+    playing = {team for pair in state.playoff_games[1] for team in pair}
+    assert playing == {1, 2, 3, 4, 8, 9, 10, 11}
+
+
 def test_season_from_espn() -> None:
     league = fake_league(5)
 
@@ -732,6 +752,7 @@ def main() -> None:
     test_build_and_breakdown()
     test_sacko_bracket()
     test_sacko_leaves_other_odds_alone()
+    test_playoff_byes_are_not_matchups()
     test_season_from_espn()
     test_a_blank_schedule_week_uses_the_box_score()
     test_picks_show_up_when_espn_changes_the_placeholder()

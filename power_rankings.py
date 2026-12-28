@@ -34,6 +34,7 @@ from typing import Any
 
 from clinch import REALISTIC_SWING, SOLVE_SECONDS, Race, can_make, can_miss
 from constants import NON_STARTER_SLOTS
+from espn_history import sitting_teams
 from league_rules import Rules, rules_for
 from pick_odds import PICK_WEEKS, pick_order
 
@@ -1029,7 +1030,9 @@ def season_from_league(
         if index < regular:
             schedule.append(tuple(sorted(pairs)))
         else:
-            playoff_games.append(tuple(sorted(pairs)))
+            sitting = sitting_teams(teams, int(league.year), index + 1, regular)
+            kept = (pair for pair in pairs if pair[0] not in sitting and pair[1] not in sitting)
+            playoff_games.append(tuple(sorted(kept)))
     played = min(finished, last)
     projected: dict[int, dict[int, float]] = {}
     score_rows: list[dict[int, float]] = []
@@ -1650,6 +1653,10 @@ def reusable_weeks(snap: PowerSnapshot | None, season: Season) -> dict[int, Week
             continue
         if {row.team for row in view.rows} != teams:
             continue
+        if week > season.regular_weeks:
+            playing = {team for pair in week_pairs(season, week) for team in pair}
+            if any((row.game is not None) != (row.team in playing) for row in view.rows):
+                continue
         # The latest week is simulated with picks, rest-of-season projections, and set weeks.
         # Once a newer week exists, that copy is not the published view for the old week.
         saved_latest = week == snap.played or week == latest

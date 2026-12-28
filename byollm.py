@@ -725,7 +725,8 @@ SECTIONS: tuple[Section, ...] = (
     Section(
         "moves",
         "moves",
-        "Pickups, drops, trades and ESPN's season counters, plus the Moves page leaderboards.",
+        "Pickups, drops, trades and ESPN's season counters, plus the Moves page leaderboards. "
+        "A start counts only in a week the team had a game. A playoff bye is not a game.",
         _moves,
         _team_moves,
     ),
@@ -753,7 +754,14 @@ SECTIONS: tuple[Section, ...] = (
         _badges,
         _team_badges,
     ),
-    Section("recaps", "recap", "This season's weekly recap cards.", _recaps, _same(_recaps)),
+    Section(
+        "recaps",
+        "recap",
+        "This season's weekly recap cards. A playoff bye is left out, including the "
+        "losers' bracket byes ESPN still schedules.",
+        _recaps,
+        _same(_recaps),
+    ),
     Section(
         "season",
         "recap",
@@ -805,7 +813,8 @@ SECTIONS: tuple[Section, ...] = (
         "Power rankings and simulated playoff/bye/title odds by week. Sacko is the chance of "
         "losing the six-team losers' bracket. On the latest week, others is each other game's "
         "effect on that team after his own game; the other results interact, so they need not "
-        "add up exactly to the everyone-else part. Live uses the standings fetch and updates "
+        "add up exactly to the everyone-else part. A playoff bye is not a matchup. "
+        "Live uses the standings fetch and updates "
         "with those scores. A Live row can include the game so far and the same Why split.",
         _power,
         _team_power,
@@ -822,7 +831,8 @@ SECTIONS: tuple[Section, ...] = (
         "players",
         "players",
         "NFL players on end-of-season rosters 2011 on, with how those seasons ended, and each "
-        "manager's player profile (top scorers, best weeks, bench, players who got away).",
+        "manager's player profile (top scorers, best weeks, bench, players who got away). "
+        "A playoff bye week is left out.",
         _players,
         _team_players,
     ),

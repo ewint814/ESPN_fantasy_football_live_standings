@@ -320,7 +320,7 @@ def _week_payload(tracker: Any, year: int, week: int) -> dict[str, Any]:
         if stored is not None and (stored.scores or stored.games):
             return recap_table(stored)
         league = tracker._recap_league()
-        if stored is None or league is None:
+        if league is None:
             return {"ready": False, "week": week}
         try:
             fresh = tracker._compute_recap(league, week, force=False)

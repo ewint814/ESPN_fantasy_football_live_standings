@@ -603,7 +603,7 @@
       "location": "",
       "method": "GET",
       "path": "/moves",
-      "sha256": "8173fc16d8d3c1901b48c9b604504501692e0c15846f506862ca1bd6c51d3751",
+      "sha256": "66858834ea5d5a6d76ea6e8172abd787e0739e2c0cc5d28b968d19b7941a1566",
       "status": 200,
       "vary": "",
       "www_authenticate": ""
@@ -738,7 +738,7 @@
       "location": "",
       "method": "GET",
       "path": "/players",
-      "sha256": "9b964299de3d3bda1f9b93df3fe3082d8c7b324006068c52f99d65b17f7272aa",
+      "sha256": "bdb452c29e9e143f5036745bd86d5709294fde98d4be0461a32f2492b2ddd8f0",
       "status": 200,
       "vary": "",
       "www_authenticate": ""
@@ -783,7 +783,7 @@
       "location": "",
       "method": "GET",
       "path": "/players/profiles.json",
-      "sha256": "64ac6675fa6c4bb5f48f5e6c06d2fe6939e4ab0be46c8bbe4d38de0ffd7f0dc8",
+      "sha256": "e4f904673bd24440c9171ddc550147ece68417bf0e3cd4818b9466f510859903",
       "status": 200,
       "vary": "",
       "www_authenticate": ""
@@ -828,7 +828,7 @@
       "location": "",
       "method": "GET",
       "path": "/byollm/league.json",
-      "sha256": "3f3bf2550db5e319752f7667f3741a7b1398d80bd570427a9947007923e245c9",
+      "sha256": "00ea4ab08c1e46e6fc09144c8837fc3cf40aec308a84d33b42e0fb7b7af0a8ae",
       "status": 200,
       "vary": "",
       "www_authenticate": ""
@@ -843,7 +843,7 @@
       "location": "",
       "method": "GET",
       "path": "/byollm/team.json?person=Bergel",
-      "sha256": "9bad73afb7b77f057bb553f8fded04ee98b535eee2363d9daed846cf8b77ce49",
+      "sha256": "36db83b00ee272435e79fe65d38b6e8189b0c0eaea8f0b423e5b0a375188f587",
       "status": 200,
       "vary": "",
       "www_authenticate": ""

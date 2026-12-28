@@ -5,8 +5,16 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from bracket import BracketGame, Club, Game, losers_six, owner_matches, winners_seeds
-from espn_history import _clubs, _played_weeks, read_history, read_season
+from bracket import (
+    BracketGame,
+    Club,
+    Game,
+    losers_bye_ids,
+    losers_six,
+    owner_matches,
+    winners_seeds,
+)
+from espn_history import _clubs, _played_weeks, read_history, read_season, sitting_teams
 from league_history import sheet_name_for
 
 
@@ -97,6 +105,36 @@ def twelve_team_season() -> list[Team]:
         ],
     )
     return teams
+
+
+def test_losers_byes_sit_the_second_round() -> None:
+    teams = twelve_team_season()
+    assert sitting_teams(teams, 2024, 2, 1) == frozenset({1, 2})
+    assert sitting_teams(teams, 2024, 3, 1) == frozenset({7, 12})
+    clubs = _clubs(teams, 1, 2024)
+    field = [club for club in clubs if club.team_id >= 7]
+    opening = [
+        Game(7, 12, 40, 10),
+        Game(8, 11, 40, 10),
+        Game(9, 10, 40, 10),
+    ]
+    assert losers_bye_ids(sorted(field, key=lambda club: club.team_id), opening) == frozenset(
+        {7, 12}
+    )
+
+
+def test_unfinished_season_drops_the_losers_bye_game() -> None:
+    teams = twelve_team_season()
+    for team in teams:
+        team.scores = team.scores[:3]
+        team.outcomes = team.outcomes[:3]
+        team.schedule = team.schedule[:3]
+    set_game(teams, 2, (7, 12, 50, 40))
+    _title, record = read_history(teams, 2024, "Eli", 1)
+    assert record is not None
+    pairs = {(game.home, game.away) for game in record.games if game.label == "Week 3"}
+    assert (7, 12) not in pairs and (12, 7) not in pairs
+    assert any({game.home, game.away} == {8, 9} for game in record.games if game.label == "Week 3")
 
 
 def test_walk_matches_the_sheet_champion() -> None:
@@ -497,6 +535,8 @@ def main() -> None:
     test_fifth_place_is_the_two_week_total()
     test_two_week_rounds_walk_losers_from_single_weeks()
     test_two_week_rounds_without_single_weeks_say_so()
+    test_losers_byes_sit_the_second_round()
+    test_unfinished_season_drops_the_losers_bye_game()
     test_walk_matches_the_sheet_champion()
     test_walk_disagreement_engraves_nothing()
     test_unknown_champion_engraves_nothing()

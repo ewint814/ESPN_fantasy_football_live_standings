@@ -17,6 +17,7 @@ from typing import Any
 from espn_api.football import League
 
 from constants import NON_STARTER_SLOTS
+from espn_history import playoff_week_teams
 from league_moves import best_lineup, league_end_week
 
 logger = logging.getLogger(__name__)
@@ -284,8 +285,20 @@ def _player_rows(
             continue
         seeded = {team.team_id: bool(team.seed) for team in record.teams}
         played = set(getattr(moves.get(year), "played", ()) or ())
+        playoff = playoff_week_teams(record)
+        bye_weeks = (
+            {season.regular_weeks + 1, season.regular_weeks + 2}
+            if len(record.teams) >= 12
+            else set()
+        )
         for week, team_id, player_id, slot, points in season.weeks:
-            if played and (week, team_id) not in played:
+            sitting = (
+                week in bye_weeks
+                and week in playoff
+                and len(playoff[week]) < len(record.teams)
+                and team_id not in playoff[week]
+            )
+            if sitting or (played and (week, team_id) not in played):
                 continue
             phase = _phase(week, season.regular_weeks, seeded.get(team_id, False))
             rows.append(_WeekRow(year, week, team_id, player_id, slot, points, phase))

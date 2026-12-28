@@ -2,6 +2,7 @@
 
 - 2011: 8 teams. 2012-2020: 10 teams. From 2021: 12 teams.
 - 2011-2020: 4 playoff teams, no byes. From 2021: 6 playoff teams, seeds 1-2 get byes.
+  The losers' bracket also sits two teams in the second playoff week.
 - 2011's playoff rounds are two weeks added together.
 - From 2023, every regular-season week has a second game, the top-half game: the top
   half of that week's scores get a win, the rest a loss. Points are not added again.
@@ -84,6 +85,30 @@ def regular_weeks_for(year: int) -> int:
     rules = rules_for(year)
     span = 3 if rules.teams >= 12 else 4
     return rules.last_nfl_week - span
+
+
+def playoff_game_week(year: int, label: str) -> int:
+    """NFL week for a one-week playoff game, when the label or the round says it."""
+    if fifth_place_week(label):
+        tail = label.split()[-1]
+        return int(tail) if tail.isdigit() else 0
+    regular = regular_weeks_for(year)
+    if year >= TWELVE_TEAMS_FIRST_YEAR:
+        if label == "Round 1":
+            return regular + 1
+        if label in ("Semifinal", "Round 2"):
+            return regular + 2
+        if label in ("Final", "3rd place", "Losers' final", "9th place", "Sacko"):
+            return regular + 3
+    elif year >= TEN_TEAMS_FIRST_YEAR:
+        if label == "Round 1":
+            return regular + 1
+        if label == "Round 2":
+            return regular + 2
+    parts = label.split()
+    if len(parts) >= 2 and parts[0] == "Week" and parts[-1].isdigit():
+        return int(parts[-1])
+    return 0
 
 
 def playoff_round_name(year: int, week: int) -> str:

@@ -17,7 +17,7 @@ from typing import Any
 from constants import NON_STARTER_SLOTS
 from league_moves import best_assignment
 from league_players import FIRST_WEEKLY_YEAR, _eligible
-from league_rules import fifth_place_week, playoff_round_name, regular_weeks_for, rules_for
+from league_rules import playoff_game_week, playoff_round_name, regular_weeks_for, rules_for
 
 _BLUNDER_LINE = re.compile(
     r"^(?P<bench>.+) \((?P<bench_pos>[^)]+)\) scored (?P<bench_points>\d+(?:\.\d+)?) "
@@ -284,9 +284,23 @@ def _side(team: Any, score: float, lineup: list[Any], weekly_score: bool, people
     return _Side(people(team), round(score, 2), round(projected, 2), tuple(lineup))
 
 
-def week_complete(boxes: list[Any]) -> bool:
-    """Every started player's game is over (players on bye don't count)."""
+def playing_boxes(boxes: list[Any], sitting: frozenset[int] | set[int] | None = None) -> list[Any]:
+    """Boxes for teams who have a real game. Playoff byes are left out."""
+    if not sitting:
+        return boxes
+    kept: list[Any] = []
     for box in boxes:
+        home = getattr(getattr(box, "home_team", None), "team_id", None)
+        away = getattr(getattr(box, "away_team", None), "team_id", None)
+        if home in sitting or away in sitting:
+            continue
+        kept.append(box)
+    return kept
+
+
+def week_complete(boxes: list[Any], sitting: frozenset[int] | set[int] | None = None) -> bool:
+    """Every started player's game is over (players on bye don't count)."""
+    for box in playing_boxes(boxes, sitting):
         for lineup in (box.home_lineup, box.away_lineup):
             for player in _starters(tuple(lineup)):
                 if getattr(player, "on_bye_week", False):
@@ -419,14 +433,16 @@ def week_recap(
     regular_season_weeks: int,
     weekly_score: bool,
     people: Any,
+    sitting: frozenset[int] | set[int] | None = None,
 ) -> Recap | None:
     """weekly_score: ESPN's matchup score is this week's alone (not a two-week total).
 
     people: team -> display name.
+    sitting: teams on a playoff bye. Their ESPN pairing is not a game.
     """
     games: list[_Game] = []
     sides: list[_Side] = []
-    for box in boxes:
+    for box in playing_boxes(boxes, sitting):
         if not box.home_team or not box.away_team:
             continue
         home = _side(box.home_team, box.home_score, box.home_lineup, weekly_score, people)
@@ -817,23 +833,7 @@ def recaps_from_record(record: Any, players: Any | None = None) -> list[Recap]:
 
 def _label_week(year: int, label: str) -> int:
     """NFL week for a one-week playoff game, when the label or the round says it."""
-    if fifth_place_week(label):
-        tail = label.split()[-1]
-        return int(tail) if tail.isdigit() else 0
-    regular = regular_weeks_for(year)
-    if year >= 2021:
-        if label == "Round 1":
-            return regular + 1
-        if label in ("Semifinal", "Round 2"):
-            return regular + 2
-        if label in ("Final", "3rd place", "Losers' final", "9th place", "Sacko"):
-            return regular + 3
-    elif year >= 2012:
-        if label == "Round 1":
-            return regular + 1
-        if label == "Round 2":
-            return regular + 2
-    return _week_number(label) or 0
+    return playoff_game_week(year, label)
 
 
 def _two_week_span(year: int, label: str) -> tuple[int, int] | None:

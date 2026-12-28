@@ -285,6 +285,30 @@ def winners_four(
     )
 
 
+def losers_bye_ids(seeds: list[Club], opening: list[Game]) -> frozenset[int] | None:
+    """The two teams who sit in the second losers' round.
+
+    The best first-round winner waits for the losers' final. The worst first-round
+    loser waits for the Sacko. ESPN still pairs those two that week.
+    """
+    if len(seeds) != 6:
+        return None
+    one, two, three, four, five, six = seeds
+    games = [
+        game_between(opening, one.team_id, six.team_id),
+        game_between(opening, two.team_id, five.team_id),
+        game_between(opening, three.team_id, four.team_id),
+    ]
+    if any(game is None or winner_id(game) is None for game in games):
+        return None
+    seed_of = {club.team_id: index for index, club in enumerate(seeds)}
+    won = [winner_id(game) or 0 for game in games if game is not None]
+    lost = [loser_id(game) or 0 for game in games if game is not None]
+    bye = min(won, key=lambda team_id: seed_of[team_id])
+    sacko_bye = max(lost, key=lambda team_id: seed_of[team_id])
+    return frozenset({bye, sacko_bye})
+
+
 def losers_six(
     seeds: list[Club],
     rounds: list[list[Game]],

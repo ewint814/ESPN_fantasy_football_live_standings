@@ -9,6 +9,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from datetime import date, datetime
 
+from espn_history import load_snapshot
 from league_moves import (
     EASTERN,
     DraftEntries,
@@ -21,6 +22,7 @@ from league_moves import (
     read_season,
     read_transactions,
     roster_trades,
+    without_playoff_byes,
 )
 from league_stats import SeasonRecord, TeamRecord, WeekScores
 
@@ -436,6 +438,19 @@ def test_score_adjustments_count_in_the_lineup_check() -> None:
     assert (status.checked, status.matched) == (4, 4)
 
 
+def test_losers_bye_weeks_are_not_starts() -> None:
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    with open(os.path.join(root, "moves_snapshot.json"), encoding="utf-8") as handle:
+        moves = load_moves_snapshot(handle.read())
+    with open(os.path.join(root, "history_snapshot.json"), encoding="utf-8") as handle:
+        _titles, records = load_snapshot(handle.read())
+    cleaned = without_playoff_byes(moves[2025], records[2025])
+    played = {(week, team) for week, team in cleaned.played if week == 16}
+    assert played
+    assert all(team not in {2, 3} for _week, team in played)
+    assert (16, 2) in set(moves[2025].played)
+
+
 def test_starts_only_count_in_weeks_with_a_game() -> None:
     # Eli has a bye in week 3, so Ed RB's 12 for Eli that week doesn't count.
     schedule = [matchup(1, 1, 2), matchup(2, 1, 2), matchup(3, 1, None), matchup(3, 2, 9)]
@@ -494,6 +509,7 @@ def main() -> None:
     test_roster_trades_route_a_same_week_flip()
     test_moves_view_numbers()
     test_score_adjustments_count_in_the_lineup_check()
+    test_losers_bye_weeks_are_not_starts()
     test_starts_only_count_in_weeks_with_a_game()
     test_old_seasons_and_missing_counters()
     test_seasons_with_only_totals()

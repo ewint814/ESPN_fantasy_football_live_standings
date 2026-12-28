@@ -520,7 +520,7 @@ def test_saved_week_12_matches_the_corner() -> None:
     assert player_rank is not None and player_rank.all_text == "14/120"
 
 
-def test_fifth_place_weeks_count_in_playoff_ranks() -> None:
+def test_fifth_place_weeks_stay_out_of_playoff_ranks() -> None:
     teams = (
         TeamRecord(1, "A", "Ann", 1, 0, 0, 100.0),
         TeamRecord(2, "B", "Bob", 0, 1, 0, 40.0),
@@ -549,10 +549,13 @@ def test_fifth_place_weeks_count_in_playoff_ranks() -> None:
     ranks = build_ranks({2024: SeasonRecord(2024, teams, games, weeks)}, {2024: players}, {})
     assert ranks is not None
     lows = ranks.boards["low"]["playoffs"]["week"]["all"]
-    assert {row["key"]: row["who"] for row in lows}["2024-16"] == "Di"
+    assert all(row["key"] != "2024-16" for row in lows)
     listed = ranks.boards["high"]["playoffs"]["every"]["all"]
-    assert {row["value"] for row in listed} >= {80.0, 60.0}
-    assert all(row["value"] not in (150.0, 140.0) for row in listed)
+    assert all(row["value"] not in (80.0, 60.0, 150.0, 140.0) for row in listed)
+    assert any(row["key"] == "2024-15" for row in listed)
+    recaps = recaps_from_record(SeasonRecord(2024, teams, games, weeks), players)
+    week = next(recap for recap in recaps if recap.week == 16)
+    assert any(game.win_score == 80.0 or game.lose_score == 80.0 for game in week.games)
 
 
 def test_two_week_playoff_never_counts_as_one_score() -> None:
@@ -821,7 +824,7 @@ def main() -> None:
     test_season_counts_add_up_the_weekly_cards()
     test_season_picker_sits_above_the_latest_week()
     test_corner_rank_uses_every_regular_week_and_since_2018()
-    test_fifth_place_weeks_count_in_playoff_ranks()
+    test_fifth_place_weeks_stay_out_of_playoff_ranks()
     test_two_week_playoff_never_counts_as_one_score()
     test_one_week_playoff_uses_the_week_the_lineups_add_up_to()
     test_cards_only_week_keeps_the_other_scores()

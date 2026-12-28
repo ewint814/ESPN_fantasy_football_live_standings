@@ -350,7 +350,7 @@ def _records_for(records: list[SeasonRecord], kind: str) -> RecordsView:
         (record, game)
         for record in records
         for game in record.games
-        if kind == "overall" or game.kind == kind
+        if (kind == "overall" or game.kind == kind) and not fifth_place_week(game.label)
     ]
     two_week = [_is_two_week(record.year, game) for record, game in played]
     all_two_week = bool(played) and all(two_week)

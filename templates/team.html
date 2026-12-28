@@ -72,7 +72,7 @@
 
         .pickers {
             display: grid;
-            grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
             align-items: center;
             gap: 8px;
             margin-bottom: 14px;
@@ -622,22 +622,24 @@
         {% macro href(person, kind, sort, more, anchor) -%}
 /team?p={{ person|urlencode }}&kind={{ kind }}&sort={{ sort }}{% if more %}&more=1{% endif %}{% if anchor %}#{{ anchor }}{% endif %}
         {%- endmacro %}
-        <div class="pickers one">
+        <div class="pickers">
             <select id="personA" aria-label="Person">
                 {% for name in page.people %}
                 <option value="{{ name }}"{% if name == page.person %} selected{% endif %}>{{ name }}</option>
                 {% endfor %}
             </select>
+            <select id="personB" aria-label="Rival">
+                <option value="">Overall</option>
+                {% for person in people|default(page.people) %}
+                {% if person != page.person %}
+                <option value="{{ person }}">{{ person }}</option>
+                {% endif %}
+                {% endfor %}
+            </select>
         </div>
-        {% if page.record %}
-        <p class="line">{{ page.record }}{% if page.points %} <span>{{ page.points }}</span>{% endif %}</p>
-        <p class="note">{{ page.note }}{% if page.place %} · {{ page.place }}{% endif %}</p>
-        {% endif %}
-        <p class="meta">{{ page.career }} · {{ page.titles }} · {{ page.playoffs }}</p>
-        <p class="meta"><a class="more" href="/badges?p={{ page.person|urlencode }}">Badges</a></p>
-        {% if page.finished %}<p class="note">{{ page.finished }}</p>{% endif %}
         <div id="overall">
-            <div class="foes" id="foes" data-min-games="{{ min_games|default(page.min_games) }}"></div>
+            <p class="h2h-total" id="h2hTotal"></p>
+            <p class="note" id="foes" data-min-games="{{ min_games|default(page.min_games) }}">Kryptonite</p>
             <details class="foes-all" id="foesAll">
                 <summary>Show all</summary>
                 <div class="foes-scroll">
@@ -650,26 +652,25 @@
             <p class="note foes-note">Kryptonite: their score against you minus their own average that season, not counting that game. Regular season only, {{ min_games|default(page.min_games) }} or more games, so the games menu below doesn't change it.</p>
             <div class="pickers one">
                 <select id="kindPick" aria-label="Games">
-                    <option value="overall"{% if page.kind == "overall" %} selected{% endif %}>Overall</option>
+                    <option value="overall"{% if page.kind == "overall" %} selected{% endif %}>All games</option>
                     <option value="regular"{% if page.kind == "regular" %} selected{% endif %}>Regular season</option>
                     <option value="winners"{% if page.kind == "winners" %} selected{% endif %}>Winners' bracket</option>
                     <option value="losers"{% if page.kind == "losers" %} selected{% endif %}>Losers' bracket</option>
                 </select>
             </div>
-            <p class="h2h-total" id="h2hTotal"></p>
             <div id="h2hRows"></div>
         </div>
         <div id="pair" hidden>
-            <button type="button" class="back" id="backOverall">All rivals</button>
-            <div class="pickers">
-                <select id="personB" aria-label="Rival">
-                    <option value="">Pick a rival</option>
-                    {% for person in people|default(page.people) %}<option value="{{ person }}">{{ person }}</option>{% endfor %}
-                </select>
-            </div>
             <div id="rivalry" aria-live="polite"></div>
         </div>
         <div id="teamExtra">
+        {% if page.record %}
+        <p class="line">{{ page.record }}{% if page.points %} <span>{{ page.points }}</span>{% endif %}</p>
+        <p class="note">{{ page.note }}{% if page.place %} · {{ page.place }}{% endif %}</p>
+        {% endif %}
+        <p class="meta">{{ page.career }} · {{ page.titles }} · {{ page.playoffs }}</p>
+        <p class="meta"><a class="more" href="/badges?p={{ page.person|urlencode }}">Badges</a></p>
+        {% if page.finished %}<p class="note">{{ page.finished }}</p>{% endif %}
         {% if page.marks %}
         <section class="block">
             <h2>This season</h2>
@@ -812,31 +813,20 @@
                 return line[2] ? `${line[0]}-${line[1]}-${line[2]}` : `${line[0]}-${line[1]}`;
             }
 
-            function foeCard(cls, title, row) {
-                const card = document.createElement("div");
-                card.className = `foe ${cls}`;
-                card.innerHTML = `<div class="foe-label">${title}</div><div class="foe-name"></div><div class="foe-edge"></div><div class="foe-detail"></div>`;
-                card.querySelector(".foe-name").textContent = row.opponent;
-                card.querySelector(".foe-edge").textContent = `${signed(row.edge)} a game`;
-                card.querySelector(".foe-detail").textContent = `${row.against.toFixed(1)} against you, ${row.usual.toFixed(1)} usually · ${row.games} games`;
-                return card;
-            }
-
             function drawOverall() {
                 const person = selectA.value;
                 const inLeague = currentLeague.has(person);
                 const edgeRows = (foes[person] || []).filter((row) => !inLeague || currentLeague.has(row.opponent));
-                foesBox.replaceChildren();
                 foesRows.replaceChildren();
                 foesAll.hidden = edgeRows.length < 2;
                 if (!edgeRows.length) {
-                    const empty = document.createElement("p");
-                    empty.className = "h2h-empty";
-                    empty.textContent = `Not enough games yet for a kryptonite (${minGames} against one opponent).`;
-                    foesBox.appendChild(empty);
+                    foesBox.textContent = `Not enough games yet for a kryptonite (${minGames} against one opponent).`;
                 } else {
-                    foesBox.appendChild(foeCard("krypto", "Kryptonite", edgeRows[0]));
-                    if (edgeRows.length > 1) foesBox.appendChild(foeCard("easy", "Easiest matchup", edgeRows[edgeRows.length - 1]));
+                    const hard = edgeRows[0];
+                    const easy = edgeRows[edgeRows.length - 1];
+                    foesBox.textContent = edgeRows.length > 1
+                        ? `Kryptonite: ${hard.opponent}, ${signed(hard.edge)} a game · Easiest: ${easy.opponent}`
+                        : `Kryptonite: ${hard.opponent}, ${signed(hard.edge)} a game`;
                     edgeRows.forEach((row) => {
                         const tr = document.createElement("tr");
                         [row.opponent, String(row.games), row.against.toFixed(1), row.usual.toFixed(1), signed(row.edge)].forEach((text, index) => {
@@ -1126,10 +1116,6 @@
             });
             selectB.value = rivals.includes(params.get("b")) ? params.get("b") : "";
             selectB.addEventListener("change", render);
-            document.getElementById("backOverall").addEventListener("click", () => {
-                selectB.value = "";
-                render();
-            });
             rowsBox.addEventListener("click", (event) => {
                 const row = event.target.closest("[data-rival]");
                 if (!row) return;

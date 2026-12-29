@@ -49,7 +49,9 @@
         .line span { font-weight: 500; color: #444; }
         .meta { color: #666; font-size: 0.92em; margin-top: 6px; }
         .block { margin-top: 26px; }
-        .block h2 { font-size: 1.05em; margin-bottom: 8px; }
+        .block h2, #overall h2 { font-size: 1.05em; margin-bottom: 8px; }
+        #overall { margin-top: 26px; }
+        #teamLead .line { margin-top: 0; }
         table { width: 100%; border-collapse: collapse; background: #fff; }
         th, td {
             text-align: left;
@@ -637,7 +639,16 @@
                 {% endfor %}
             </select>
         </div>
+        <div id="teamLead">
+        {% if page.record %}
+        <p class="line">{{ page.record }}{% if page.points %} <span>{{ page.points }}</span>{% endif %}</p>
+        <p class="note">{{ page.note }}{% if page.place %} · {{ page.place }}{% endif %}</p>
+        {% endif %}
+        <p class="meta">{{ page.career }} · {{ page.titles }} · {{ page.playoffs }}</p>
+        {% if page.finished %}<p class="note">{{ page.finished }}</p>{% endif %}
+        </div>
         <div id="overall">
+            <h2>Head to head</h2>
             <p class="h2h-total" id="h2hTotal"></p>
             <p class="note" id="foes" data-min-games="{{ min_games|default(page.min_games) }}">Kryptonite</p>
             <details class="foes-all" id="foesAll">
@@ -664,13 +675,6 @@
             <div id="rivalry" aria-live="polite"></div>
         </div>
         <div id="teamExtra">
-        {% if page.record %}
-        <p class="line">{{ page.record }}{% if page.points %} <span>{{ page.points }}</span>{% endif %}</p>
-        <p class="note">{{ page.note }}{% if page.place %} · {{ page.place }}{% endif %}</p>
-        {% endif %}
-        <p class="meta">{{ page.career }} · {{ page.titles }} · {{ page.playoffs }}</p>
-        <p class="meta"><a class="more" href="/badges?p={{ page.person|urlencode }}">Badges</a></p>
-        {% if page.finished %}<p class="note">{{ page.finished }}</p>{% endif %}
         {% if page.marks %}
         <section class="block">
             <h2>This season</h2>
@@ -682,6 +686,7 @@
             </table>
         </section>
         {% endif %}
+        <p class="meta"><a class="more" href="/badges?p={{ page.person|urlencode }}">Badges</a></p>
 
         {% if page.players or page.hidden %}
         <section class="block" id="players">
@@ -894,10 +899,12 @@
                 else url.searchParams.delete("b");
                 window.history.replaceState(null, "", url);
                 const extra = document.getElementById("teamExtra");
+                const lead = document.getElementById("teamLead");
                 if (!b || b === a) {
                     overall.hidden = false;
                     pair.hidden = true;
                     if (extra) extra.hidden = false;
+                    if (lead) lead.hidden = false;
                     drawOverall();
                     window.scrollTo(0, 0);
                     return;
@@ -905,6 +912,7 @@
                 overall.hidden = true;
                 pair.hidden = false;
                 if (extra) extra.hidden = true;
+                if (lead) lead.hidden = true;
                 window.scrollTo(0, 0);
                 current = meetings(a, b);
                 if (a === b) {

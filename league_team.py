@@ -1,4 +1,4 @@
-"""One manager's page: this season, career, head to head, and players.
+"""One manager's page: this season's record, career, head to head, and players.
 
 Numbers come from the same boards as History, Rivals, Recap, and Players.
 """

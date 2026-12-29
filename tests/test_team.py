@@ -201,9 +201,16 @@ def test_saved_seasons_match_the_career_board() -> None:
     assert "History is still loading" not in html
     assert 'id="overall"' in html
     assert 'id="pair"' in html
+    assert 'id="teamLead"' in html
     assert "All rivals" not in html
-    assert html.index('id="personB"') < html.index("This season") or page.marks == ()
+    assert html.index('id="teamLead"') < html.index('id="overall"')
+    assert html.index('id="overall"') < html.index('id="teamExtra"')
+    assert html.index('id="personB"') < html.index("Head to head")
+    if page.record:
+        assert html.index(page.record) < html.index("Head to head")
+    assert html.index("Head to head") < html.index("This season") or page.marks == ()
     assert "This season" in html or page.marks == ()
+    assert html.index('href="/badges?p=Joe"') > html.index("Head to head")
     assert "Players" in html
     opened = team_page(
         records,

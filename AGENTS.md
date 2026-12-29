@@ -170,12 +170,12 @@ Events, no page reloads. Private league. Phone-first UI.
   them again. A week saved before the rows existed is fetched once, on the tap or
   on the six-hour check.
 - Team (`/team`, `league_team.py`) is one manager. It opens on the current
-  standings leader, with a Person menu and a Rival menu. Overall is how that
-  person does against every team. The head-to-head total and kryptonite are one
-  short line. A Games menu picks Overall, Regular season, Winners' bracket, or
-  Losers' bracket. One rival opens that pair's meetings and lineups. This
-  season, a Badges link, and the players he has started sit below. `/rivals`
-  redirects to `/team`.
+  standings leader, with a Person menu and a Rival menu. This season's record
+  and the career line come first. Overall is how that person does against every
+  team. The head-to-head total and kryptonite are one short line. A Games menu
+  picks All games, Regular season, Winners' bracket, or Losers' bracket. One
+  rival opens that pair's meetings and lineups. This season's marks, a Badges
+  link, and the players he has started sit below. `/rivals` redirects to `/team`.
 - The two weeks of the 5th-place game stay on the week card. They stay out of
   the playoff record boards, including high score, low score, blowout, and
   nail-biter. The two-week total stays out of the one-week records.

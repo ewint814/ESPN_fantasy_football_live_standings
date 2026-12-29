@@ -10,7 +10,7 @@ Five items sit in a bar at the bottom. The selected one is gold.
 - **Recap** opens the finished-week recap.
 - **Rankings** opens the rankings page. Tap it again for Rankings, What-if, and Picks. What-if is on the Picks page.
 - **History** opens the history page. Tap it again for History, Moves, Drafts, and Players.
-- **Team** opens one manager against every rival. Tap it again for Team and Badges.
+- **Team** opens one manager on that team's record. Tap it again for Team and Badges.
 - **Export** opens BYOLLM.
 
 ## What it shows
@@ -32,7 +32,7 @@ The other chips, each page at its own URL:
 - **Rankings** — playoff and title odds after each finished week. The title chart draws every manager and can switch to playoff odds. Tap a week to show that week. Live, next to the week menu, uses this week's live projections as the expected finish. Those projections and scores come from the same ESPN fetch as the standings page, and Live updates on that same cadence. An open Rankings page follows along. Live since is that fetch time, Eastern. Points already scored stay locked, and a game still being played keeps a chance to go either way. A title or Sacko that cannot happen shows 0%. The record stays the last finished week. The arrows on Live compare to that last finished week. Tap a team on Live to see this week's score, opponent, and projection, and why the odds moved from the last finished week. Why switches match the columns on the table. Older weeks fill in after the latest one is up. Finished weeks are saved in `power_snapshot.json`. Commit that file after a week finishes so the next deploy keeps it. Above 99% means a simulation missed. 100% means every simulation made it and falling out would take more than 165 points in a week.
 - **Picks** — weeks 12–14 pick-your-opponent odds. What-if is on this page: set a matchup, or tap Best for the opponent that helps that team's playoff chance the most.
 - **History** — careers, records, streaks, and season results.
-- **Team** — opens on that manager against every rival. The head-to-head total and kryptonite are one short line. Pick one rival for every meeting, and tap a meeting for the lineups. This season, Badges, and the players he has started sit below.
+- **Team** — opens on that manager's record and career. Head to head against every rival sits below, with the total and kryptonite on one short line. Pick one rival for every meeting, and tap a meeting for the lineups. This season's marks, Badges, and the players he has started sit below that.
 - **Badges** — the shelf. Tiered bars are bronze, silver, gold, platinum, set so the leaders just reach silver.
 - **Rivals** — the Team page. `/rivals` opens Team.
 - **Moves** — pickups, trades, and bench points
@@ -118,7 +118,7 @@ There is no `src/` package and no Dockerfile. Render runs Python directly. `guni
 | `/version` | Deploy id. `Cache-Control: no-store` |
 | `/manifest.webmanifest` | Add to Home Screen manifest |
 | `/history`, `/history/data.json` | History page and its snapshot download |
-| `/team` | One manager: overall rivals, this season, badges, and players |
+| `/team` | One manager: record, career, rivals, badges, and players |
 | `/badges` | Badge shelf |
 | `/moves`, `/moves/data.json` | Moves page and its snapshot download |
 | `/picks` | Pick-your-opponent odds, and the what-if matchups |

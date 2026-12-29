@@ -815,7 +815,8 @@ SECTIONS: tuple[Section, ...] = (
         "effect on that team after his own game; the other results interact, so they need not "
         "add up exactly to the everyone-else part. A playoff bye is not a matchup. "
         "Live uses the standings fetch and updates "
-        "with those scores. A Live row can include the game so far and the same Why split.",
+        "with those scores. Live arrows compare to the last finished week. "
+        "A Live row can include the game so far and the same Why split.",
         _power,
         _team_power,
     ),

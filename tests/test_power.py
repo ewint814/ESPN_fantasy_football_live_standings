@@ -685,6 +685,7 @@ def test_power_page() -> None:
     assert 'id="race-bye"' in page and 'id="race-top-five"' in page and 'id="race-sacko"' in page
     assert '<th class="seed-col">Playoffs</th>' in page and "<th>Sacko</th>" in page
     assert "playoffWeek" in page and "Live chances for week" in page and "title_closed" in page
+    assert "byWeek.get(liveOn && LIVE ? latest : current - 1)" in page
     assert 'id="live-since"' in page and "Live since" in page and "EventSource('/stream')" in page
     assert "whyFields" in page and "partValue" in page and "proj " in page
     assert "Strength is the average score with 22 weeks" in page

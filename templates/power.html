@@ -813,7 +813,7 @@
             paintLiveSince();
             const body = document.getElementById('rows');
             body.textContent = '';
-            const prevView = byWeek.get(current - 1);
+            const prevView = byWeek.get(liveOn && LIVE ? latest : current - 1);
             const final = !(liveOn && LIVE) && seedsFinal(current);
             const columns = shownColumns(shownWeek);
             for (const row of view.rows) {

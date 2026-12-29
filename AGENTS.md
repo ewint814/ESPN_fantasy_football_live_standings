@@ -107,6 +107,7 @@ Events, no page reloads. Private league. Phone-first UI.
   Points already scored stay locked. The live projection is the expected finish, and
   only the points still to come vary, so a team projected to lose keeps a chance to win.
   A finished game uses the real score. The record stays the last finished week.
+  Live arrows compare to that last finished week.
   Live does not print IN. A title or Sacko that cannot happen shows 0%.
   Tapping a team on Live shows this week's score, opponent, and projection, and
   Why it moved from the last finished week to Live. Why switches match the columns
